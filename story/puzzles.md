@@ -4,6 +4,36 @@
 
 Each act is a chapter of two to four pages. Each page is one puzzle made of a few small steps, and you solve it by clicking things in the pop-up. Page numbers match the spreads in [the story](one-more-time.md). Where this differs from a *[PLAY]* note there, this wins.
 
+## Update: no words in the book
+
+The playable version changes three things in this first pass. Where the page sections below mention the poem on the page, the button or the pocket, this section and the table at its end win.
+
+- **The words float above the book.** One or two lines at a time hang in the air over the pop-up. Each waits in pencil and inks in as it is said, then moves up and fades when the next comes, so they never cover the book. Characters' lines float in their own colour, and whoever is speaking wobbles. The book itself has no words in it: the pull-tabs carry pictures (an arrow, a jump, a heart, a run), the month sign shows weather, and the little storybook has page dots, scribbles and the fox's red **!**.
+- **No button and no pocket.**
+  - *Say it* by clicking the one who says it.
+  - *Mean it* by holding them: while you hold, the floating "one more time" grows into capitals, and when it is full they shout it (Pages 2 and 12). Let go early and it comes out small.
+  - *Carry* a thing by picking up the pop-up itself. Click it and it lifts off the page and follows the pointer; click where it goes. Click anywhere else to put it back.
+  - *Found words* fly up out of the book into the floating line.
+- **The punctuation is a pop-up.** Each act card stands its mark up on the page. On Act III's card the **?** folds down into a **.**, and on Act IV's a small hand tugs a tail out of the full stop.
+
+| Where | First pass | Playable version |
+|---|---|---|
+| Page 1 | Click **[MORE]** | Click Mum or the baby |
+| Page 2 | ONE and TIME slide onto the button; **[!]** asks for another throw; capitalize, then **[!]** | ONE and TIME fly up either side of a floating MORE; click the kid to ask for another throw; hold the kid until ONE MORE TIME is all capitals |
+| Page 3 | The fox goes in the pocket; **[!]** asks again | Carry the fox from the slippers to the book; click the bed to ask again |
+| Page 4 | Swap **[!]** for **[?]** | Click yourself and you shout it; a **?** comes up out of the sea, and you carry it to yourself |
+| Page 5 | Click **[?]** | Click the two of you to ask |
+| Page 6 | **[?]** for each song; drop *Every* on the button | Click the couple or the phone for each song; carry the little box to them; the vow floats up with three gaps, and the menu, the uncles and the rota each fill one |
+| Page 7 | Click **[.]**, and hold | Hold the hand |
+| Page 8 | Each YES goes in the pocket | Each YES flies up into the air, and you say it |
+| Page 9 | The torch goes in the pocket; the drawer holds the words *next week* | You carry the torch in your hand: click the monsters, then the story; the drawer holds a calendar page with a day ringed |
+| Page 10 | Put the **[.]** at the end of the poem | A red dot rises from the page; click it and it flies up to the end of "you put them down" |
+| Page 11 | Your grandkid presses the button; tape from the pocket | Click the grandkid or the book to read again; carry the tape roll to each loose page, and at the end to the grandkid's open hand |
+| Page 12 | Swap in **[!]** and capitalize | Hold yourself until ONE MORE TIME is all capitals |
+| Page 13 | Swap in **[?]**; turn the tiles over | Click the bed to ask; ONE MORE TIME floats up, and each squeeze of their hand turns one word over: I, LOVE, YOU. They turn back as the last line is said |
+| Page 14 | "What goes away" gets its dots on the page | "What goes away" stays up in the air and gets one dot per breath |
+| Back cover | Click the button | The kid pops up; click them (or the fox) to start again |
+
 ## How it works
 
 **The poem is the hint.** Each page's poem is printed around the pop-up in faint pencil. When you make a stanza come true, it inks in and the narrator performs it. You can always read the pencil ahead to see what the page wants. When the whole page is in ink, its corner lifts and you can turn it.

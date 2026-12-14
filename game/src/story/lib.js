@@ -54,18 +54,19 @@ export function magnets(word, o = {}) {
   return { inner, box: [-w / 2 - 2, -s - 4, w + 4, s + 6], labels };
 }
 
-// A pull-tab: sticks out of the front edge of a page.
+// A pull-tab: sticks out of the front edge of a page, with a picture of what it does.
+const TAB_ICONS = {
+  up: `<path d="M0 -37 L12 -24 L5 -24 L5 -9 L-5 -9 L-5 -24 L-12 -24 Z" fill="#8C6F3E"/>`,
+  go: `<path d="M-14 -13 Q-6 -40 9 -21" fill="none" stroke="#8C6F3E" stroke-width="4" stroke-linecap="round"/><path d="M13 -15 L3 -19 L12 -27 Z" fill="#8C6F3E"/>` +
+    `<path d="M-15 -7 q4 -3 8 0 t8 0 t8 0 t8 0" fill="none" stroke="#5C88A6" stroke-width="2.6" stroke-linecap="round"/>`,
+  kiss: `<path d="M0 -11 C-16 -21 -13 -38 0 -29 C13 -38 16 -21 0 -11 Z" fill="${C.red}" stroke="${C.ink}" stroke-width="1.6"/>`,
+  run: `<path d="M-13 -33 L-3 -22 L-13 -11 M1 -33 L11 -22 L1 -11" fill="none" stroke="#8C6F3E" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>`,
+};
 export function tabArt(o = {}) {
-  const { label = 'PULL', fill = '#F0D9A8' } = o;
+  const { icon = 'up', fill = '#F0D9A8' } = o;
   const inner = K.P('M-26 0 L26 0 L26 -52 Q26 -64 14 -64 L-14 -64 Q-26 -64 -26 -52 Z', { fill, sw: 2 }) +
-    `<circle cx="0" cy="-48" r="7" fill="${C.table}" stroke="${C.ink}" stroke-width="1.6"/>`;
-  return { inner, box: [-28, -66, 56, 68], labels: [{ t: label, x: 0, y: -20, size: 12, weight: 800, color: '#8C6F3E', ls: 1.5 }] };
-}
-
-// An <img> for the pocket, from kit art.
-export function icon(inner, box) {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box.join(' ')}">${inner}</svg>`;
-  return `<img alt="" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}">`;
+    `<circle cx="0" cy="-50" r="6" fill="${C.table}" stroke="${C.ink}" stroke-width="1.6"/>` + (TAB_ICONS[icon] || '');
+  return { inner, box: [-28, -66, 56, 68] };
 }
 
 // Glowing window grid for the city in Act III.
@@ -83,32 +84,15 @@ export function cityArt(lit = 0) {
   return { inner, box: [-112, -92, 224, 94] };
 }
 
-// A typed act card: the numeral and the voice line printed on the left page,
-// the punctuation popping up out of the fold.
-export function actPage(num, line, sub) {
-  return {
-      draw: (ctx, { W, H }) => {
-        ctx.save();
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#2E2A26';
-        ctx.font = '600 58px Fraunces';
-        ctx.letterSpacing = '14px';
-        ctx.fillText('ACT ' + num, W / 2, H * 0.3);
-        ctx.letterSpacing = '0px';
-        ctx.font = 'italic 400 64px Fraunces';
-        ctx.fillText(line, W / 2, H * 0.5);
-        ctx.font = 'italic 400 38px Fraunces';
-        ctx.fillStyle = 'rgba(80,70,58,0.8)';
-        sub.forEach((s, i) => ctx.fillText(s, W / 2, H * 0.62 + i * 50));
-        ctx.strokeStyle = 'rgba(46,42,38,0.35)'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.moveTo(W * 0.38, H * 0.36); ctx.lineTo(W * 0.62, H * 0.36); ctx.stroke();
-        ctx.restore();
-      },
-  };
+// An act card: a plain page, the punctuation popping up out of the fold, and the
+// act's name floating above the book.
+export function actTitle(d, num, sub) {
+  return d.lines.title([`ACT ${num}`, sub.join(' ')]);
 }
 export async function actCard(d, o) {
-  const { num, ch, line, sub, voice, mood, age, extra } = o;
-  await d.spread({ mood, age, cues: [], pencil: false, left: actPage(num, line, sub) });
+  const { num, ch, sub, voice, mood, age, extra } = o;
+  await d.spread({ mood, age, cues: [] });
+  actTitle(d, num, sub);
   const m = await d.add(Object.assign({ id: 'actmark', art: () => markArt(ch), h: 0.62, x: 0.42, z: 0.05, hidden: true }, o.markOpts || {}));
   await d.wait(0.3);
   await d.rise(m, { dur: 1.0 });
@@ -175,19 +159,30 @@ export async function shrink(d, p, dur = 0.5) {
 export function hop(d, p, h = 0.06, dur = 0.45) {
   return d.stage.animate(dur, t => { p.lift = Math.sin(Math.PI * t) * h; }, ease.linear);
 }
-// The button: set ONE MORE TIME with a mark.
-export function button(d, mark = '!', words = ['ONE', 'MORE', 'TIME']) {
-  d.tiles([...words, mark]);
+// Say it like you mean it: press and hold the one who's saying it. The words
+// float above the book in small letters and grow into capitals while you hold.
+// ch: d.lines.charge(...). Resolves true if you held on until they all were.
+export async function holdToShout(d, piece, ch, { need = 0.9 } = {}) {
+  let wt = 0;
+  const nudge = d.stage.every(dt => { wt += dt; if (d.idle > 6 && wt > 6) { wt = 0; ch.pulse(); } });
+  const h = await d.hold(piece);
+  nudge();
+  const n = ch.row.words.length, k0 = piece.body.scale.x;
+  let step = 0;
+  const grow = d.stage.every(() => {
+    const t = h.held();
+    const s = Math.min(n, Math.floor((t / need) * n + 1e-6));
+    if (s > step) { step = s; ch.set(step); d.sfx.tick(); piece.poke(); }
+    piece.body.scale.setScalar(k0 * (1 + 0.16 * Math.min(1, t / need)));
+  });
+  await h.released;
+  grow();
+  const s0 = piece.body.scale.x;
+  d.stage.animate(0.35, t => piece.body.scale.setScalar(lerp(s0, k0, t)), ease.back);
+  if (step < n) ch.set(0);
+  return step >= n;
 }
-// Flip the three word tiles to lower case (soft) or capitals (shout).
-export function lowerTiles(d) { for (const id of ['one', 'more', 'time']) d.hud.setText(id, id); }
-export async function capitalize(d, ids = ['one', 'more', 'time']) {
-  const left = new Set(ids);
-  while (left.size) {
-    const id = await d.tile([...left, 'mark']);
-    if (id === 'mark') { d.markPressed?.(); continue; }
-    d.hud.setText(id, id.toUpperCase());
-    d.sfx.tick();
-    left.delete(id);
-  }
+// A word (or a mark) lifts off a piece and floats up into the words above the book.
+export function flyUp(d, piece, row, text, { at = 'end', cls = '', art } = {}) {
+  return d.lines.fly(row, text, d.screenOf(piece, art), { at, cls });
 }

@@ -1,6 +1,6 @@
 // Act IV — ,  (Read It Again, The Best Lie There Is)
-import { K, C, figure, tag, tabArt, icon, actCard, toss, slideTo, spinTo, pull, hop, button, lowerTiles, flipCard, mood, shrink, queue, ease } from './lib.js';
-import { markItem } from '../director.js';
+import { K, C, figure, actCard, toss, slideTo, spinTo, hop, holdToShout, shrink, queue, ease } from './lib.js';
+import { foxSays, pagePips } from './act1.js';
 
 const YOU = C.blue, KID = C.gkid, GKID = C.kid, SKIN = '#F3D9C0', OLD = C.grey;
 
@@ -23,31 +23,27 @@ function oldBookArt(s) {
   let inner = K.L(-30, 0, 0, -12, { sw: 3, stroke: C.wood }) + K.L(30, 0, 0, -12, { sw: 3, stroke: C.wood });
   inner += K.P(`M0 -${h + 6} L${-w / 2} -${h + 12} L${-w / 2} -6 L0 0 Z`, { fill: paper, sw: 1.5 });
   inner += K.P(`M0 -${h + 6} L${w / 2} -${h + 12} L${w / 2} -6 L0 0 Z`, { fill: paper, sw: 1.5 });
-  const labels = [];
   const page = s.page || 1;
-  labels.push({ t: String(page * 2 - 1), x: -w / 2 + 10, y: -12, size: 9, weight: 700, color: '#8E877C' });
-  labels.push({ t: String(page * 2), x: w / 2 - 10, y: -12, size: 9, weight: 700, color: '#8E877C' });
+  inner += pagePips(-38, -13, page) + pagePips(38, -13, page);
   if (page < 4) {
     const pics = [
       () => K.cloud(-38, -44, 0.5) + K.O(38, -46, 10, { fill: C.yellow, sw: 1.2 }),
       () => K.P('M-60 -20 Q-40 -50 -20 -20 Z', { fill: '#7FA06A', sw: 1.2 }) + K.P('M20 -20 Q40 -56 60 -20 Z', { fill: '#6E9460', sw: 1.2 }),
       () => K.E(-38, -34, 18, 10, { fill: '#5C5048', sw: 1.2 }) + K.P('M20 -24 L40 -56 L60 -24 Z', { fill: '#7FA06A', sw: 1.2 }),
     ];
-    inner += pics[page - 1]();
-    labels.push({ t: ['Once upon a time…', 'Over the hill…', 'Down by the den…'][page - 1], x: -38, y: -66, size: 9, weight: 400, family: 'Fraunces', style: 'italic' });
+    inner += pics[page - 1]() + K.scribble(-62, -68, 40, 1) + K.scribble(18, -68, 40, 1);
   } else {
     const lean = s.lean || 0;
     inner += K.E(-40, -26, 22, 10, { fill: '#5C5048', sw: 1.2 });
     inner += K.fox(-40, -30, 1.1, { lean: [72, 48, 24, 0][lean], fill: '#C9733A' });
-    labels.push(lean >= 3 ? { t: 'HELLO AGAIN!', x: 36, y: -44, size: 13, weight: 800, color: C.red } : { t: '…', x: 36, y: -44, size: 14, weight: 800, color: '#8E877C' });
-    labels.push({ t: 'page four', x: 36, y: -66, size: 9, weight: 400, family: 'Fraunces', style: 'italic' });
+    inner += foxSays(36, -42, lean >= 3 ? 'again' : 'there') + K.scribble(18, -68, 40, 1);
   }
   for (let i = 0; i < Math.min(s.tape || 0, TAPE.length); i++) inner += K.tapeStrip(...TAPE[i]);
-  return { inner, box: [-w / 2 - 4, -h - 16, w + 8, h + 18], labels };
+  return { inner, box: [-w / 2 - 4, -h - 16, w + 8, h + 18] };
 }
 function sheetArt() { return { inner: K.looseSheet(0, -18, 14, 30, 38), box: [-22, -42, 44, 46] }; }
 function tapeTableArt() { return { inner: K.table(0, 0, 50, 36), box: [-28, -44, 56, 46] }; }
-const tapeIcon = thin => icon(K.tapeRoll(0, 0, 9, { thin }), [-11, -11, 22, 22]);
+function rollArt(s) { return { inner: K.tapeRoll(0, -10, 9, { thin: !!s.thin }), box: [-11, -21, 22, 22] }; }
 function doorwayArt(s) {
   const f = figure({ body: KID, hair: 'temples', h: 112, arms: [14, s.mouthing ? 14 : 40], armLen: 1, eyes: s.mouthing ? 'closed' : 'open', mouth: s.mouthing ? 'o' : 'flat' });
   const ph = s.mouthing ? '' : K.R(18, -66, 8, 13, { fill: '#3A3A3A', sw: 1, rx: 1.5 });
@@ -56,22 +52,20 @@ function doorwayArt(s) {
 
 export const act4 = {
   id: 'act4', title: 'Act IV — ,', kind: 'act',
-  enter(d) { d.tiles([]); d.give('!'); d.give('?'); },
   async run(d) {
-    d.tiles([]);
     const commaArt = s => {
       const sw = 22, iw = 13;
       let inner = `<circle cx="0" cy="-30" r="16" fill="${C.red}" stroke="${C.ink}" stroke-width="4.5"/>`;
       if (s.tail) inner += `<path d="M10 -26 Q12 -4 -6 8" fill="none" stroke="${C.ink}" stroke-width="${sw}" stroke-linecap="round"/><path d="M10 -26 Q12 -4 -6 8" fill="none" stroke="${C.red}" stroke-width="${iw}" stroke-linecap="round"/><circle cx="0" cy="-30" r="14" fill="${C.red}"/>`;
       return { inner, box: [-32, -56, 64, 78] };
     };
-    const m = await actCard(d, { num: 'IV', ch: '.', line: '“One more time, Granddad!”', sub: ['a comma.', 'the sentence wasn’t over after all.'], mood: 'afternoon', age: 0.55, markOpts: { art: commaArt, state: { tail: false }, h: 0.4 } });
+    const m = await actCard(d, { num: 'IV', ch: '.', sub: ['a comma.', 'the sentence wasn’t over after all.'], mood: 'afternoon', age: 0.55, markOpts: { art: commaArt, state: { tail: false }, h: 0.4 } });
     const hand = await d.add({ id: 'little-hand', parent: m, atArt: [6, -18], art: () => ({ inner: K.L(0, 0, 40, 10, { sw: 12, stroke: C.ink }) + K.L(0, 0, 40, 10, { sw: 9, stroke: GKID }) + K.E(-2, 0, 8, 7, { fill: SKIN, sw: 1.3 }), box: [-12, -9, 56, 22] }), pivot: [0, 0], h: 0.07, depth: 0.012, hidden: true });
     await d.click(m);
     // somebody small grabs the full stop, and tugs a little tail out of it
     const cue = d.voice.cue('act4.comma');
     const tugAt = (() => { for (const l of cue?.lines || []) for (const w of l.words) if (/^tugs/i.test(w[0])) return w[2]; return 9; })();
-    const said = d.say('act4.comma', { caption: true });
+    const said = d.say('act4.comma');
     await d.wait(Math.max(0, tugAt - 2.2));
     hand.slide = [0.08, 0]; hand.setVisible(true);
     await slideTo(d, hand, 0, 0, 0.8, ease.out);
@@ -84,9 +78,7 @@ export const act4 = {
     hand.setVisible(false);
     await hop(d, m, 0.04, 0.4);
     await said;
-    d.caption.hide();
     await d.bark('act4.card', m, { cls: 'shout' });
-    d.tiles(['ONE', 'MORE', 'TIME', ',', 'GRANDDAD']);
     await d.wait(0.8);
   },
 };
@@ -94,15 +86,13 @@ export const act4 = {
 // ------------------------------------------------------------------ Page 11 · Read It Again
 export const page11 = {
   id: 'p11', title: '11 · Read It Again', kind: 'page',
-  enter(d) { d.tiles(['ONE', 'MORE', 'TIME', ',', 'GRANDDAD']); d.give('!'); d.give('?'); },
   async run(d) {
     await d.spread({ mood: 'afternoon', age: 0.62, cues: ['p11.fox', 'p11.heart', 'p11.tape', 'p11.give'], preload: ['p11.gk.read', 'p11.gk.omt', 'p11.gk.me', 'p11.you.fox'] });
-    if (!d.hud.tile('granddad')) d.tiles(['ONE', 'MORE', 'TIME', ',', 'GRANDDAD']);
     const chair = await d.add({ id: 'you', art: chairArt, state: {}, h: 0.56, x: -0.62, z: 0.04, hidden: true });
     const glasses = await d.add({ id: 'glasses', parent: chair, atArt: [0, -107], art: glassesArt, pivot: 'center', h: 0.04, depth: 0.004, click: false });
     const gk = await d.add({ id: 'grandkid', parent: chair, atArt: [24, -36], art: grandkidArt, state: {}, h: 0.19, ax: 0, depth: 0.016, poke: (p, d) => { d.sfx.laughTiny(); hop(d, p, 0.02, 0.3); } });
     const side = await d.add({ id: 'side-table', art: tapeTableArt, h: 0.17, x: -1.06, z: 0.08, hidden: true });
-    const roll = await d.add({ id: 'tape', parent: side, atArt: [0, -44], art: () => ({ inner: K.tapeRoll(0, -10, 9), box: [-11, -21, 22, 22] }), h: 0.06, depth: 0.008 });
+    const roll = await d.add({ id: 'tape', parent: side, atArt: [0, -44], art: rollArt, state: {}, h: 0.06, depth: 0.008, carry: true });
     const lamp = await d.add({ id: 'lamp', art: () => ({ inner: K.L(0, -110, 0, 0, { sw: 2.4 }) + K.R(-14, 0, 28, 4, { fill: C.ink, sw: 1 }) + K.P('M-9 -110 L9 -110 L18 -90 L-18 -90 Z', { fill: C.yellow, sw: 1.4 }), box: [-20, -112, 40, 118] }), h: 0.42, x: -0.22, z: -0.28, hidden: true });
     const book = await d.add({ id: 'book', art: oldBookArt, state: { page: 1, lean: 0, tape: 3 }, h: 0.36, x: 0.42, z: 0.06, hidden: true });
     const sheet = await d.add({ id: 'sheet', parent: book, atArt: [56, -10], art: sheetArt, h: 0.17, depth: 0.012, hidden: true });
@@ -117,8 +107,9 @@ export const page11 = {
       d.sfx.fold();
       await Promise.all([slideTo(d, sheet, 0.02, -0.02, 0.6, ease.in), spinTo(d, sheet, -0.3, 0.6, ease.in)]);
     };
+    // take the tape off the side table and put it on the loose page; it goes back after
     const tapeIt = async () => {
-      await d.use('tape', [book, sheet]);
+      await d.use(roll, [book, sheet], { consume: false });
       d.sfx.tape();
       sheet.setVisible(false);
       await book.draw({ tape: book.state.tape + 1 });
@@ -129,10 +120,6 @@ export const page11 = {
     await d.click(book);
     d.sfx.flip();
     await looseSheet();
-    await d.click(roll);
-    d.sfx.pop();
-    roll.setVisible(false);
-    d.give({ id: 'tape', label: tapeIcon(false), kind: 'thing' });
     await tapeIt();
     while (book.state.page < 4) {
       await d.click(book);
@@ -145,27 +132,25 @@ export const page11 = {
       d.sfx.creakSoft();
       await book.draw({ lean: l });
     }
-    await q(() => d.bark('p11.you.fox', chair, { at: [0, -128] }));
+    await q(() => d.bark('p11.you.fox', chair));
 
-    // 2. Again, and again: every read, another page comes loose
-    const thin = [false, true, true];
-    for (const [i, cue] of ['p11.heart', 'p11.tape'].entries()) {
-      await d.tile(['mark', 'granddad']);
+    // 2. Again, and again: every read, another page comes loose, and the tape gets thinner
+    for (const cue of ['p11.heart', 'p11.tape']) {
+      await d.click([gk, book]);
       await d.bark('p11.gk.omt', gk, { cls: 'shout' });
       await book.draw({ page: 1, lean: 0 });
       d.sfx.flip();
       for (let p = 2; p <= 4; p++) { await d.wait(0.5); d.sfx.flip(); await book.draw({ page: p }); }
       await looseSheet();
       await tapeIt();
-      d.hud.setItemLabel('tape', tapeIcon(thin[i + 1]));
+      await roll.draw({ thin: true });
       await book.draw({ lean: 3 });
       await d.say(cue);
     }
 
     // 3. Give it away: a small hand held out, palm up
     await gk.draw({ palm: true });
-    await d.use('tape', gk);
-    d.take('tape');
+    await d.use(roll, gk);
     await gk.draw({ palm: false, arms: [150, 150], mouth: 'grin', eyes: 'happy' });
     await d.bark('p11.gk.me', gk, { cls: 'shout' });
     for (let i = 0; i < 4; i++) { d.sfx.tape(); await book.draw({ tape: book.state.tape + 3 }); await d.wait(0.25); }
@@ -198,10 +183,8 @@ function tellArt() {
 
 export const page12 = {
   id: 'p12', title: '12 · The Best Lie There Is', kind: 'page',
-  enter(d) { d.tiles(['ONE', 'MORE', 'TIME', ',', 'GRANDDAD']); d.give('!'); d.give('?'); },
   async run(d) {
     await d.spread({ mood: 'golden', age: 0.7, cues: ['p12.intro', 'p12.lying', 'p12.glasses', 'p12.tell', 'p12.dont', 'p12.shout', 'p12.end'], preload: ['p12.gk', 'p12.kid.last', 'p12.kid.groan', 'p12.you.soft', 'p12.you.shout'] });
-    d.tiles(['ONE', 'MORE', 'TIME', ',']);
     const win = await d.add({ id: 'window', art: windowArt12, h: 0.4, x: -0.62, z: -0.47, fall: 'forward', hidden: true });
     const you = await d.add({ id: 'you', art: chairArt, state: {}, h: 0.52, x: -0.7, z: 0.04, hidden: true });
     const glasses = await d.add({ id: 'glasses', parent: you, atArt: [0, -107], art: glassesArt, pivot: 'center', h: 0.04, depth: 0.004 });
@@ -241,37 +224,18 @@ export const page12 = {
     await you.draw({ mouth: 'smile', eyes: 'open' });
     await d.say('p12.dont');
 
-    // 3. Shout it: swap in the old [!], and every letter a capital
-    lowerTiles(d);
-    d.sfx.fold();
-    const caps = new Set(['one', 'more', 'time']);
+    // 3. Shout it: hold on to yourself, and say it with every letter a capital
+    const ch = d.lines.charge(['one', 'more', 'time'], { speaker: 'you_old' });
+    d.lines.pin(ch.row);
     for (;;) {
-      const marks = d.hud.items.filter(i => i.kind === 'mark').map(i => i.id);
-      const useFirst = !caps.size && d.mark().text !== '!';
-      const mk = () => d.tile([...caps, 'mark']), mu = () => d.use(marks, ['mark']);
-      const a = useFirst ? mu() : mk(), b = useFirst ? mk() : mu();
-      const r = await d.race([a, b]);
-      const ev = r.v;
-      if (typeof ev === 'object') {
-        // a mark from the pocket onto the button; the old one goes back in the pocket
-        const it = d.hud.items.find(i => i.id === ev.item);
-        const old = d.mark().text;
-        d.hud.removeItem(ev.item);
-        d.hud.setText('mark', it.label);
-        d.give(markItem(old));
-        continue;
-      }
-      if (ev === 'mark') {
-        if (d.mark().text === '!' && !caps.size) break;
-        await d.bark('p12.you.soft', you, { at: [0, -128], cls: 'soft' });
-        continue;
-      }
-      if (caps.has(ev)) { caps.delete(ev); d.hud.setText(ev, ev.toUpperCase()); d.sfx.tick(); }
+      if (await holdToShout(d, you, ch)) break;
+      await d.bark('p12.you.soft', you, { cls: 'soft' });
     }
+    d.lines.clear();
     await you.draw({ arms: [150, 150], mouth: 'grin' });
     await d.say('p12.shout');
     d.bark('p12.gk', gk, { cls: 'shout', wait: false });
-    await d.bark('p12.you.shout', you, { at: [0, -128], cls: 'shout' });
+    await d.bark('p12.you.shout', you, { cls: 'shout' });
     await kid.draw({ groan: true });
     d.sfx.creak(1.0, 0.9);
     await d.bark('p12.kid.groan', kid);

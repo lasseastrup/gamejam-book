@@ -1,21 +1,19 @@
 // Act II — ?  (The Pier, The Bike Shed, All of Them)
-import { K, C, figure, tag, tabArt, actCard, slideTo, spinTo, pull, hop, button, flipCard, mood, shrink, ease } from './lib.js';
+import { K, C, figure, markArt, tabArt, actCard, slideTo, spinTo, pull, hop, flipCard, mood, ease } from './lib.js';
 
 const YOU = C.blue, PERSON = C.yellow;
 
 export const act2 = {
   id: 'act2', title: 'Act II — ?', kind: 'act',
-  enter(d) { button(d, '!'); },
   async run(d) {
-    const m = await actCard(d, { num: 'II', ch: '?', line: '“One more time?”', sub: ['a question. a dare.', 'a held breath.'], voice: 'act2.card', mood: 'noon', age: 0.1 });
+    const m = await actCard(d, { num: 'II', ch: '?', sub: ['a question. a dare.', 'a held breath.'], voice: 'act2.card', mood: 'noon', age: 0.1 });
     await d.click(m);
-    // the question mark uncurls and drops into your pocket
+    // the question mark tips its hat, and waits to be asked
     d.sfx.whoosh(false);
-    const sp = spinTo(d, m, 0.8, 0.5, ease.in);
-    await shrink(d, m, 0.5);
-    await sp;
-    d.give('?');
-    await d.wait(0.8);
+    await spinTo(d, m, -0.35, 0.35, ease.out);
+    hop(d, m, 0.06, 0.5);
+    await spinTo(d, m, 0, 0.6, ease.back);
+    await d.wait(0.6);
   },
 };
 
@@ -40,7 +38,21 @@ export function pierArt() {
   inner += K.L(72, -48, 72, -150, { sw: 3 }) + K.P('M64 -150 L80 -150 L77 -160 L67 -160 Z', { fill: C.glow, sw: 1.3 });
   return { inner, box: [-100, -164, 200, 166] };
 }
-function signArt(s) { return tag(s.month || 'APRIL', { w: 66, h: 24, size: 15, fill: '#F6EFD9' }); }
+// The month, as weather on a little card: April rain, May sun behind a cloud, June sun.
+function signArt(s) {
+  const m = s.month || 'APRIL';
+  let inner = K.R(-34, -26, 68, 26, { fill: '#F6EFD9', sw: 1.4, rx: 4 }) + K.L(0, 0, 0, 10, { sw: 2 });
+  if (m === 'APRIL') {
+    inner += K.cloud(0, -16, 0.42);
+    for (const x of [-10, -2, 6, 14]) inner += K.L(x, -7, x - 2, -2, { sw: 1.4, stroke: '#5C88A6' });
+  } else if (m === 'MAY') {
+    inner += K.O(8, -16, 7, { fill: C.yellow, sw: 1.2 }) + K.cloud(-4, -11, 0.36);
+  } else {
+    inner += K.O(0, -13, 8, { fill: C.yellow, sw: 1.3 });
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; inner += K.L(Math.cos(a) * 11, -13 + Math.sin(a) * 9, Math.cos(a) * 15, -13 + Math.sin(a) * 11.5, { sw: 1.4, stroke: '#C98A1E' }); }
+  }
+  return { inner, box: [-36, -28, 72, 40] };
+}
 function ladderArt() { return { inner: K.ladder(0, -70, 0), box: [-12, -72, 24, 74] }; }
 function friendsArt(s) {
   const warm = !s.summer;
@@ -91,14 +103,12 @@ function seaPrint(ctx, { xy, W }) {
 
 export const page4 = {
   id: 'p4', title: '4 · The Pier', kind: 'page',
-  enter(d) { button(d, '!'); d.give('?'); },
   async run(d) {
     await d.spread({
       mood: 'noon', age: 0.12, cues: ['p4.intro', 'p4.june', 'p4.jump', 'p4.splash', 'p4.ask', 'p4.yes'],
       preload: ['p4.you.shout', 'p4.you.ask', 'p4.friends.five', 'p4.friends.yes', 'p4.friends.go', 'p4.you.cold'],
       left: { draw: seaPrint }, right: { draw: seaPrint },
     });
-    if (!d.mark()) button(d, '!');
     d.sfx.sea(true, 0.1);
     const friends = await d.add({ id: 'friends', art: friendsArt, state: {}, h: 0.6, x: -0.68, z: 0.02, hidden: true, poke: (p, d) => { d.sfx.laughTiny(); hop(d, p, 0.02, 0.3); } });
     const gull = await d.add({ id: 'gull', art: gullArt, state: { chip: false }, h: 0.17, x: -0.16, z: -0.3, hidden: true, poke: async (p, d) => { d.sfx.gull(); hop(d, p, 0.05, 0.4); await p.draw({ chip: !p.state.chip }); } });
@@ -110,7 +120,9 @@ export const page4 = {
     const you = await d.add({ id: 'you', parent: pier, atArt: [-40, -48], art: teenArt, state: {}, h: 0.42, depth: 0.014, ax: 0 });
     const swim = await d.add({ id: 'swim', art: swimmersArt, state: {}, h: 0.09, x: 0.26, z: 0.13, hidden: true, click: false });
     const splash = await d.add({ id: 'splash', art: splashArt, h: 0.16, x: 0.26, z: 0.12, hidden: true, click: false });
-    const tab = await d.add({ id: 'tab', art: () => tabArt({ label: 'GO' }), h: 0.12, x: 1.08, z: 0.57, flatClick: true, hidden: true });
+    const tab = await d.add({ id: 'tab', art: () => tabArt({ icon: 'go' }), h: 0.12, x: 1.08, z: 0.57, flatClick: true, hidden: true });
+    // a question mark, waiting under the water until shouting stops working
+    const ask = await d.add({ id: 'ask', art: () => markArt('?'), h: 0.15, x: 0.3, z: -0.04, hidden: true, carry: true });
     await d.rise([friends, gull, ice, ice2, pier]);
     tab.setVisible(true);
     await d.say('p4.intro');
@@ -186,16 +198,29 @@ export const page4 = {
     you.setVisible(true);
     await hop(d, you, 0.04, 0.4);
     await friends.draw({ summer: true, cheer: false });
-    for (;;) {
-      await d.tile('mark');
-      if (d.mark().text === '?') break;
+    const shout = async () => {
       await d.bark('p4.you.shout', you, { cls: 'shout' });
       await friends.draw({ summer: true, roll: true });
       await d.bark('p4.friends.five', friends);
       await friends.draw({ summer: true });
-      if (!d.flow.isInked('p4.ask')) await d.say('p4.ask');
-      await d.swapMark('?');
+    };
+    await d.click(you);
+    await shout();
+    await d.say('p4.ask');
+    // the question comes up out of the sea: give it to yourself
+    ask.setVisible(true);
+    d.sfx.splash();
+    await ask.rise(0.7);
+    let gt = 0;
+    const shimmer = d.stage.every(dt => { gt += dt; ask.glow = 0.1 + 0.08 * Math.sin(gt * 2.6); });
+    for (;;) {
+      const r = await d.race([d.use(ask, you), d.click(you)]);
+      if (r.i === 0) break;
+      await shout();
     }
+    shimmer();
+    d.sfx.sparkle();
+    hop(d, you, 0.03, 0.35);
     await d.bark('p4.you.ask', you);
     await friends.draw({ summer: true, cheer: true });
     await d.bark('p4.friends.yes', friends, { cls: 'shout' });
@@ -238,17 +263,15 @@ function shedDoorArt(s) { return { inner: K.door(-28, -100, 56, 100, { open: !!s
 
 export const page5 = {
   id: 'p5', title: '5 · The Bike Shed', kind: 'page',
-  enter(d) { button(d, '?'); d.give('!'); },
   async run(d) {
     await d.spread({ mood: 'afternoon', age: 0.15, cues: ['p5.disaster', 'p5.bell', 'p5.saysit', 'p5.door', 'p5.palm', 'p5.yes'], preload: ['p5.you.ask', 'p5.person.um', 'p5.person.yes'] });
-    if (d.mark()?.text !== '?') button(d, '?');
     d.sfx.rain(true, 0.035);
     const shed = await d.add({ id: 'shed', art: shedArt, h: 0.44, x: 0.6, z: -0.47, fall: 'forward', hidden: true, poke: (p, d) => { d.sfx.rain(true, 0.07); setTimeout(() => d.sfx.rain(true, 0.035), 2500); } });
     const bikes = await d.add({ id: 'bikes', art: bikesArt, state: {}, h: 0.22, x: -0.7, z: 0.0, hidden: true });
     const door = await d.add({ id: 'door', art: shedDoorArt, state: {}, h: 0.42, x: -0.3, z: -0.26, hidden: true, poke: (p, d) => d.sfx.creakSoft() });
     const you = await d.add({ id: 'you', art: teenArt, state: {}, h: 0.5, x: 0.34, z: 0.1, ax: 0, hidden: true });
     const them = await d.add({ id: 'them', art: personArt, state: {}, h: 0.5, x: 0.82, z: 0.112, ax: 0, hidden: true, poke: (p, d) => d.sfx.laughTiny() });
-    const tab = await d.add({ id: 'tab', art: () => tabArt({ label: 'KISS' }), h: 0.12, x: 1.08, z: 0.57, flatClick: true, hidden: true });
+    const tab = await d.add({ id: 'tab', art: () => tabArt({ icon: 'kiss' }), h: 0.12, x: 1.08, z: 0.57, flatClick: true, hidden: true });
     await d.rise([shed, bikes, door, you, them]);
     tab.setVisible(true);
     // the bikes fall over like dominoes
@@ -293,23 +316,22 @@ export const page5 = {
     await Promise.all([you.draw({ mouth: 'smile', eyes: 'open' }), them.draw({ mouth: 'smile', eyes: 'open' })]);
 
     // 3. Ask the right way: like a door left open, like a hand held out
-    await d.tile('mark');
+    await d.click([you, them]);
     await d.bark('p5.you.ask', you);
     await d.bark('p5.person.um', them);
     await d.say('p5.saysit');
     let doorOpen = false, palmUp = false;
-    while (!(doorOpen && palmUp)) {
+    for (;;) {
       const waits = [];
       if (!doorOpen) waits.push(['door', d.click(door)]);
-      if (!palmUp) waits.push(['palm', d.click(you)]);
-      waits.push(['ask', d.tile('mark')]);
+      waits.push(['you', d.click(you)]);
       const r = await d.race(waits.map(w => w[1]));
       const k = waits[r.i][0];
       if (k === 'door') { doorOpen = true; d.sfx.creakSoft(); await door.draw({ open: true }); await d.say('p5.door'); }
-      else if (k === 'palm') { palmUp = true; d.sfx.tick(); await you.draw({ arms: [14, 62], palm: true }); await d.say('p5.palm'); }
+      else if (!palmUp) { palmUp = true; d.sfx.tick(); await you.draw({ arms: [14, 62], palm: true }); await d.say('p5.palm'); }
+      else if (doorOpen) break;
       else { await d.bark('p5.you.ask', you); await d.bark('p5.person.um', them); }
     }
-    await d.tile('mark');
     await d.bark('p5.you.ask', you);
     await them.draw({ arms: [16, 58], mouth: 'grin' });
     await d.bark('p5.person.yes', them);
@@ -358,41 +380,49 @@ function cakeArt(s) {
   const inner = K.table(0, 0, 70, 30) + tier(50, -36, 0.3) + tier(38, -52, 0.7) + tier(26, -68, 1.2) + K.G(K.L(0, -84, 0, -92, { sw: 1.4 }) + K.O(0, -94, 2.5, { fill: C.red, sw: 0.8 }), `translate(${sag * 1.6} 0) rotate(${sag * 1.5})`);
   return { inner, box: [-48, -102, 96, 104] };
 }
+// The menu card: a plate, a knife and fork, and lines of something delicious.
 function menuArt() {
-  return tag('WEDDING BREAKFAST', { w: 100, h: 42, size: 9, fill: '#FFFDF6', extra: K.L(-30, -12, 30, -12, { sw: 0.8, stroke: '#8E877C' }) + K.L(-22, -7, 22, -7, { sw: 0.8, stroke: '#8E877C' }) });
+  let inner = K.R(-30, -42, 60, 42, { fill: '#FFFDF6', sw: 1.3, rx: 2 }) + K.O(0, -26, 9, { fill: '#F4F1E8', sw: 1.2 }) + K.O(0, -26, 5, { fill: '#FFFDF6', sw: 0.8 });
+  inner += K.L(-15, -34, -15, -18, { sw: 1.6 }) + K.L(15, -34, 15, -18, { sw: 1.6 }) + K.L(-17, -34, -17, -29, { sw: 0.9 }) + K.L(-13, -34, -13, -29, { sw: 0.9 });
+  inner += K.L(-18, -10, 18, -10, { sw: 0.8, stroke: '#8E877C' }) + K.L(-12, -6, 12, -6, { sw: 0.8, stroke: '#8E877C' });
+  return { inner, box: [-32, -44, 64, 46] };
 }
+// The rota on the wall, with one day ringed in red.
 function rotaArt() {
-  return { inner: K.rota(-36, -54, 72, 54), box: [-38, -56, 76, 58], labels: [{ t: 'ROTA', x: 0, y: -47, size: 8, weight: 800 }, { t: 'Tues', x: -22, y: -33, size: 8, weight: 700, color: C.red }, { t: 'Wed', x: -22, y: -20, size: 8, weight: 700, color: '#8E877C' }] };
+  let inner = K.rota(-36, -54, 72, 54);
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) inner += K.R(-3 + c * 8, -50 + r * 13.5, 5, 5, { fill: (r + c) % 3 ? '#E9E1CF' : '#C9D7DF', sw: 0.6 });
+  inner += K.L(-30, -43, -18, -43, { sw: 1.4, stroke: '#8E877C' }) + K.L(-30, -29, -20, -29, { sw: 1.4, stroke: '#8E877C' });
+  inner += K.E(-24, -16, 10, 6, { fill: 'none', stroke: C.red, sw: 1.8 });
+  return { inner, box: [-38, -56, 76, 58] };
 }
 
 export const page6 = {
   id: 'p6', title: '6 · All of Them', kind: 'page',
-  enter(d) { button(d, '?'); d.give('!'); },
   async run(d) {
     await d.spread({ mood: 'lamp', age: 0.18, cues: ['p6.intro', 'p6.lights', 'p6.dance', 'p6.promise', 'p6.vow'], preload: ['p6.you.song', 'p6.staff', 'p6.uncle.a', 'p6.uncle.b', 'p6.you.every', 'p6.person.every'] });
-    if (d.mark()?.text !== '?') button(d, '?');
-    for (const w of [1, 3, 5]) d.flow.blank('p6.vow', 1, w);
     const lights = await d.add({ id: 'lights', art: lightsArt, state: {}, h: 0.44, x: -0.6, z: -0.47, fall: 'forward', hidden: true, poke: (p, d) => d.sfx.sparkle() });
     const staff = await d.add({ id: 'staff', art: staffArt, state: {}, h: 0.5, x: -1.02, z: 0.0, ax: 0, hidden: true });
     const uncles = await d.add({ id: 'uncles', art: unclesArt, h: 0.5, x: -0.5, z: 0.06, hidden: true });
     const row = await d.add({ id: 'row', parent: uncles, atArt: [4, -118], art: bubbleArt, h: 0.13, depth: 0.01 });
     const cake = await d.add({ id: 'cake', art: cakeArt, state: { sag: 0 }, h: 0.3, x: -0.1, z: -0.2, hidden: true });
     cake.o.poke = async (p, d) => { d.sfx.creakSoft(); await p.draw({ sag: (p.state.sag || 0) + 1 }); };
-    const menu = await d.add({ id: 'menu', art: menuArt, h: 0.1, x: -0.16, z: 0.12, hidden: true });
+    const menu = await d.add({ id: 'menu', art: menuArt, h: 0.11, x: -0.16, z: 0.12, hidden: true });
     const rota = await d.add({ id: 'rota', art: rotaArt, h: 0.22, x: 1.02, z: -0.44, fall: 'forward', hidden: true });
     const couple = await d.add({ id: 'couple', art: coupleArt, state: {}, h: 0.6, x: 0.46, z: 0.1, hidden: true });
     const phone = await d.add({ id: 'phone', art: phoneTableArt, state: {}, h: 0.3, x: 0.98, z: 0.04, hidden: true });
+    // a little box, for a promise
+    const box = await d.add({ id: 'box', art: s => ({ inner: K.littleBox(0, 0, { open: !!s.open, glow: true }), box: [-24, -34, 48, 36] }), state: { open: false }, h: 0.1, x: 0.16, z: 0.16, hidden: true, carry: true });
     await d.rise([lights, staff, uncles, cake, menu, rota, couple, phone]);
     // the uncles argue louder whenever you look at them
     let louder = 0;
-    uncles.o.poke = async (p, d) => { louder++; await d.bark(louder % 2 ? 'p6.uncle.a' : 'p6.uncle.b', p, { wait: false }); };
+    uncles.o.poke = async (p, d) => { louder++; await d.bark(louder % 2 ? 'p6.uncle.a' : 'p6.uncle.b', p, { wait: false, ambient: true }); };
     row.o.poke = uncles.o.poke;
     d.sfx.song({ mode: 'phone', notes: 9, tempo: 150 });
     await d.say('p6.intro');
 
     // 1. One more song, three times; on the fourth the battery dies
     for (let i = 0; i < 4; i++) {
-      await d.tile('mark');
+      await d.click([couple, phone]);
       await d.bark('p6.you.song', couple);
       if (i < 3) { d.sfx.song({ mode: 'phone', notes: 9, tempo: 150 }); hop(d, couple, 0.02, 0.5); await d.wait(1.2); }
     }
@@ -408,9 +438,8 @@ export const page6 = {
     await d.bark('p6.staff', staff);
     await d.say('p6.lights');
 
-    // 2. Keep dancing anyway: the button does nothing now
-    const oldIdle = d.onTileIdle;
-    d.onTileIdle = id => { d.hud.wiggleTile(id); couple.poke(); };
+    // 2. Keep dancing anyway, with no music at all
+    phone.o.poke = (p, d) => d.sfx.tick();
     await d.click(couple);
     let sway = 0;
     const stopSway = d.stage.every(dt => { sway += dt; couple.spin = Math.sin(sway * 1.6) * 0.05; });
@@ -420,30 +449,30 @@ export const page6 = {
     lights.draw({ bright: false });
     await d.say('p6.dance');
 
-    // 3. Promise every time: lift the word out of the poem
+    // 3. Promise every time: carry the little box to them
     await d.say('p6.promise');
-    const every = await d.add({ id: 'word-every', art: () => tag('Every', { w: 74, h: 30, size: 21, family: 'Fraunces', style: 'italic', weight: 400 }), h: 0.075, x: 0.14, z: 0.15, hidden: true });
-    await d.rise(every);
-    await d.click(every);
-    d.sfx.pop();
-    await shrink(d, every, 0.3);
-    d.give({ id: 'word-every', label: '<i>Every</i>', kind: 'word' });
-    await d.use('word-every', ['one', 'more']);
-    d.take('word-every');
-    d.tiles(['EVERY', 'TIME', '?']);
-    d.onTileIdle = oldIdle;
-    await d.tile('mark');
-    await d.bark('p6.you.every', couple, { at: [-18, -120] });
-    await d.bark('p6.person.every', couple, { at: [18, -116] });
+    await d.rise(box);
+    let gt = 0;
+    const shimmer = d.stage.every(dt => { gt += dt; if (d.carried?.p !== box) box.glow = 0.08 + 0.07 * Math.sin(gt * 2.4); });
+    await d.use(box, couple, { consume: false });
+    shimmer();
+    box.glow = 0;
+    d.sfx.chime();
+    await box.draw({ open: true });
+    await d.bark('p6.you.every', couple);
+    await d.bark('p6.person.every', couple);
 
     // 4. Name them: every breakfast, every argument, every Tuesday
+    const vow = d.lines.prompt('p6.vow', d.voice.cue('p6.vow'), 1, [1, 3, 5]);
+    const into = p => { d.sfx.sparkle(); hop(d, box, 0.03, 0.3); };
     await d.each([
-      [menu, async () => { d.sfx.sparkle(); hop(d, menu, 0.04, 0.4); d.flow.fill('p6.vow', 1, 1); }],
-      [[uncles, row], async () => { d.sfx.sparkle(); hop(d, row, 0.04, 0.4); d.flow.fill('p6.vow', 1, 3); }],
-      [rota, async () => { d.sfx.sparkle(); rota.poke(); d.flow.fill('p6.vow', 1, 5); }],
+      [menu, async () => { into(); hop(d, menu, 0.04, 0.4); vow.fill(1); }],
+      [[uncles, row], async () => { into(); hop(d, row, 0.04, 0.4); vow.fill(3); }],
+      [rota, async () => { into(); rota.poke(); vow.fill(5); }],
     ]);
-    const box = await d.add({ id: 'box', art: s => ({ inner: K.littleBox(0, 0, { open: s.open !== false, glow: true }), box: [-24, -34, 48, 36] }), state: { open: true }, h: 0.1, x: 0.2, z: 0.14, hidden: true });
-    await d.rise(box);
+    await d.wait(1.4);
+    d.lines.clear();
+    await d.wait(0.5);
     await d.say('p6.vow');
     await box.draw({ open: false });
     d.sfx.thump();

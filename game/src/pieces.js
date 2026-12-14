@@ -223,7 +223,7 @@ export class Piece {
     this.body.position.set(this.slide[0], this.lift + this.slide[1], 0);
     this.body.rotation.z = this.spin + Math.sin(this.wobT * 17) * 0.03 * this.wob;
     const em = this.hover && this.clickable ? 0.06 : 0;
-    const g = this.glow || 0;   // a warm glow, for things that call to you
+    const g = (this.glow || 0) + (this.lit ? 0.14 : 0);   // a warm glow, for things that call to you
     if (this.front) this.front.material.emissive.setRGB(em + g, em + g * 0.8, em + g * 0.45);
   }
 

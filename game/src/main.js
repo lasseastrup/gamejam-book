@@ -2,16 +2,17 @@
 // (sound needs one), then plays the chapters in order.
 import { Stage } from './stage.js';
 import { Book } from './book.js';
-import { TextFlow, Caption } from './text.js';
+import { Lines } from './text.js';
 import { Voice } from './voice.js';
 import { Hud } from './hud.js';
 import { Sfx } from './sfx.js';
-import { Director, tileSpec, markItem } from './director.js';
+import { Director } from './director.js';
 import { chapters } from './story/index.js';
 
+// The book sits low in the frame, so the words have the sky above it to themselves.
 export const POSE = {
-  closed: { pos: [0.64, 1.85, 1.95], look: [0.64, 0.02, 0.02] },
-  open: { pos: [0, 2.3, 2.12], look: [0, 0.05, 0.07] },
+  closed: { pos: [0.64, 2.1, 1.85], look: [0.64, 0.2, -0.1] },
+  open: { pos: [0, 2.7, 1.95], look: [0, 0.3, -0.14] },
 };
 
 const frame = document.getElementById('frame');
@@ -34,12 +35,9 @@ stage.sfx = sfx;
 const book = new Book(stage);
 const voice = new Voice();
 const hud = new Hud(frame);
-const flow = new TextFlow(book, voice);
-const caption = new Caption(hud.captionEl);
-const d = new Director({ stage, book, hud, voice, sfx, flow, caption });
+const lines = new Lines(hud.linesEl);
+const d = new Director({ stage, book, hud, voice, sfx, lines });
 d.POSE = POSE;
-d.tileSpec = tileSpec;
-d.markItem = markItem;
 if (fast) { stage.speed = +opts.get('speed') || 6; voice.silent = true; }
 if (opts.has('auto')) d.auto = true;
 if (opts.has('dt')) stage.maxDt = +opts.get('dt') || 0.5;
@@ -54,7 +52,7 @@ const pose = startIndex > 0 ? POSE.open : POSE.closed;
 stage.camPose.pos.set(...pose.pos);
 stage.camPose.look.set(...pose.look);
 
-window.__game = { stage, book, d, voice, hud, flow, chapters, get chapter() { return chapters[current]?.id; }, errors: [] };
+window.__game = { stage, book, d, voice, hud, lines, chapters, get chapter() { return chapters[current]?.id; }, errors: [] };
 window.addEventListener('error', e => window.__game.errors.push(String(e.message)));
 window.addEventListener('unhandledrejection', e => window.__game.errors.push(String(e.reason?.stack || e.reason)));
 
