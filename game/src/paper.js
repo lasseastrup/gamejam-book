@@ -110,29 +110,47 @@ export function clothCanvas(W, H, color = '#34506A', o = {}) {
   ctx.fillStyle = wear;
   ctx.fillRect(0, 0, W, H);
   if (o.title) {
-    // debossed title, a pressed line and the three words
-    const ink = (dx, dy, col) => {
+    // the title, pressed into the cloth in gold: "One more time" in script,
+    // little rays either side, a curl with a heart under it, and the subtitle
+    const cx = W / 2, cy = H * 0.43;
+    const draw = (dx, dy, fill, line) => {
       ctx.save();
-      ctx.translate(W / 2 + dx, H * 0.44 + dy);
-      ctx.fillStyle = col;
-      ctx.strokeStyle = col;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.font = `600 ${Math.round(W * 0.105)}px Fraunces`;
-      ctx.letterSpacing = `${Math.round(W * 0.012)}px`;
-      ctx.fillText('ONE', 0, -W * 0.13);
-      ctx.fillText('MORE', 0, 0);
-      ctx.fillText('TIME', 0, W * 0.13);
-      ctx.lineWidth = W * 0.004;
-      ctx.strokeRect(-W * 0.34, -W * 0.26, W * 0.68, W * 0.52);
+      ctx.translate(cx + dx, cy + dy);
+      ctx.fillStyle = fill; ctx.strokeStyle = line;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = `700 ${Math.round(W * 0.15)}px "Dancing Script", Fraunces, cursive`;
+      ctx.fillText('One more time', 0, 0);
+      ctx.lineCap = 'round';
+      ctx.lineWidth = W * 0.0075;
+      const tw = Math.min(W * 0.4, ctx.measureText('One more time').width / 2) + W * 0.04;
+      for (const sx of [-1, 1]) {
+        for (const [a, b, c2, d2] of [[0.02, -0.075, 0.055, -0.11], [0.03, 0, 0.08, 0], [0.02, 0.075, 0.055, 0.11]]) {
+          ctx.beginPath(); ctx.moveTo(sx * (tw + W * a), H * b); ctx.lineTo(sx * (tw + W * c2), H * d2); ctx.stroke();
+        }
+      }
+      ctx.lineWidth = W * 0.0055;
+      const y = H * 0.12;
+      for (const sx of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(sx * W * 0.26, y);
+        ctx.bezierCurveTo(sx * W * 0.19, y - H * 0.035, sx * W * 0.12, y + H * 0.04, sx * W * 0.035, y);
+        ctx.stroke();
+      }
+      const hs = W * 0.024;
+      ctx.beginPath();
+      ctx.moveTo(0, y + hs * 0.9);
+      ctx.bezierCurveTo(-hs * 1.3, y, -hs * 0.9, y - hs * 0.9, 0, y - hs * 0.35);
+      ctx.bezierCurveTo(hs * 0.9, y - hs * 0.9, hs * 1.3, y, 0, y + hs * 0.9);
+      ctx.fill();
       ctx.font = `italic 400 ${Math.round(W * 0.034)}px Fraunces`;
-      ctx.letterSpacing = '0px';
-      ctx.fillText('a life in a pop-up book', 0, W * 0.33);
+      ctx.fillText('a life in a pop-up book', 0, H * 0.27);
       ctx.restore();
     };
-    ink(-2, -2, 'rgba(255,255,255,0.10)');
-    ink(2, 2, 'rgba(0,0,0,0.35)');
-    ink(0, 0, o.titleColor || 'rgba(232,214,170,0.92)');
+    draw(-2, -2, 'rgba(255,255,255,0.10)', 'rgba(255,255,255,0.10)');
+    draw(2, 3, 'rgba(0,0,0,0.38)', 'rgba(0,0,0,0.38)');
+    const gold = ctx.createLinearGradient(0, cy - H * 0.12, 0, cy + H * 0.3);
+    gold.addColorStop(0, '#F7E2A8'); gold.addColorStop(0.45, '#E2B866'); gold.addColorStop(1, '#C8954A');
+    draw(0, 0, o.titleColor || gold, o.titleColor || gold);
   }
   return c;
 }
@@ -141,11 +159,13 @@ export function edgesCanvas(W = 512, H = 64) {
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#efe6d2';
+  ctx.fillStyle = '#F2E8D2';
   ctx.fillRect(0, 0, W, H);
-  for (let y = 0; y < H; y += 2) {
-    ctx.fillStyle = `rgba(110,90,60,${0.08 + Math.random() * 0.12})`;
-    ctx.fillRect(0, y, W, 1);
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+  for (let y = 0; y < H; y += 1.5) {
+    ctx.fillStyle = `rgba(120,96,64,${0.05 + rnd() * 0.16})`;
+    ctx.fillRect(0, y, W, 0.7);
   }
   return c;
 }

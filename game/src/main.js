@@ -10,15 +10,18 @@ import { Director } from './director.js';
 import { chapters } from './story/index.js';
 
 // The book sits low in the frame, so the words have the sky above it to themselves.
+// The camera looks across the book from low down, as you would at a real pop-up.
 export const POSE = {
-  closed: { pos: [0.64, 2.1, 1.85], look: [0.64, 0.2, -0.1] },
-  open: { pos: [0, 2.7, 1.95], look: [0, 0.3, -0.14] },
+  closed: { pos: [0.64, 1.75, 2.2], look: [0.64, 0.16, -0.08] },
+  open: { pos: [0, 1.7, 2.95], look: [0, 0.3, -0.1] },
 };
 
 const frame = document.getElementById('frame');
 const canvas = document.getElementById('gl');
 const opts = new URLSearchParams(location.hash.slice(1));
 const fast = opts.has('fast') || window.OMT_FAST;
+// #cam=px,py,pz,lx,ly,lz tries another open pose (for lining up shots)
+if (opts.has('cam')) { const v = opts.get('cam').split(',').map(Number); POSE.open = { pos: v.slice(0, 3), look: v.slice(3, 6) }; }
 
 let stage;
 try {
@@ -73,6 +76,7 @@ async function boot() {
     document.fonts.load('italic 600 40px Fraunces'), document.fonts.load('600 40px Fraunces'),
     document.fonts.load('800 20px "Nunito Sans"'), document.fonts.load('700 20px "Nunito Sans"'),
     document.fonts.load('400 20px Caveat'), document.fonts.load('600 20px Caveat'),
+    document.fonts.load('700 40px "Dancing Script"'), document.fonts.load('600 40px "Dancing Script"'),
   ]);
   // repaint the cover now the fonts are in
   book.refreshCover?.();
@@ -88,7 +92,7 @@ async function boot() {
 
   if (!opts.has('auto')) {
     await hud.startScreen({
-      title: 'ONE MORE TIME',
+      title: 'One more time',
       sub: 'a life in a pop-up book',
       button: startIndex > 0 ? 'Continue' : 'Open',
       note: 'Best with sound · early version, free voices',

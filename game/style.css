@@ -1,3 +1,5 @@
+@font-face { font-family: 'Dancing Script'; font-style: normal; font-weight: 600; font-display: block; src: url('vendor/fonts/dancing-script-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Dancing Script'; font-style: normal; font-weight: 700; font-display: block; src: url('vendor/fonts/dancing-script-latin-700-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Fraunces'; font-style: normal; font-weight: 400; font-display: block; src: url('vendor/fonts/fraunces-latin-400-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Fraunces'; font-style: italic; font-weight: 400; font-display: block; src: url('vendor/fonts/fraunces-latin-400-italic.woff2') format('woff2'); }
 @font-face { font-family: 'Fraunces'; font-style: normal; font-weight: 600; font-display: block; src: url('vendor/fonts/fraunces-latin-600-normal.woff2') format('woff2'); }
@@ -93,12 +95,12 @@ body { font-family: 'Nunito Sans', system-ui, sans-serif; color: var(--ink); -we
 .toast.on { opacity: 1; transform: translate(-50%, 0); }
 
 /* ---------- start screen */
-.start { position: absolute; inset: 0; pointer-events: auto; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 60%, rgba(10,8,6,.25), rgba(10,8,6,.78) 75%); transition: opacity .9s; }
+.start { position: absolute; inset: 0; pointer-events: auto; display: grid; place-items: end center; background: radial-gradient(ellipse at 50% 48%, rgba(10,8,6,0) 30%, rgba(10,8,6,.55) 85%); transition: opacity .9s; }
 .start.out { opacity: 0; pointer-events: none; }
-.start-card { text-align: center; color: #F3EAD6; transform: translateY(calc(var(--u) * -150)); }
-.start h1 { margin: 0; font: 600 max(calc(var(--u) * 112), 34px) Fraunces, serif; letter-spacing: calc(var(--u) * 10); text-shadow: 0 calc(var(--u) * 6) calc(var(--u) * 30) rgba(0,0,0,.6); }
-.start .sub { margin: calc(var(--u) * 6) 0 calc(var(--u) * 40); font: italic 400 max(calc(var(--u) * 36), 15px) Fraunces; color: #D9CBB0; }
-.start .go { pointer-events: auto; cursor: pointer; padding: max(calc(var(--u) * 16), 10px) max(calc(var(--u) * 56), 34px); font: 600 max(calc(var(--u) * 40), 18px) Fraunces; letter-spacing: calc(var(--u) * 4); color: var(--ink); background: linear-gradient(#FFFDF6, #F1E6CF); border: calc(var(--u) * 2) solid #A39784; border-radius: calc(var(--u) * 8); box-shadow: 0 calc(var(--u) * 7) 0 #CDBF9F, 0 calc(var(--u) * 16) calc(var(--u) * 40) rgba(0,0,0,.45); transition: transform .2s; }
+/* the cover is the title page: the card under it only holds the button */
+.start-card { text-align: center; color: #F3EAD6; margin-bottom: calc(var(--u) * 52); }
+.start h1, .start .sub { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.start .go { pointer-events: auto; cursor: pointer; padding: max(calc(var(--u) * 14), 10px) max(calc(var(--u) * 60), 34px); font: 700 max(calc(var(--u) * 50), 22px) 'Dancing Script', cursive; letter-spacing: calc(var(--u) * 1); color: #5A2A22; background: linear-gradient(#FFF8EA, #F2E2C4); border: calc(var(--u) * 2) solid #C9A97A; border-radius: calc(var(--u) * 40); box-shadow: 0 calc(var(--u) * 6) 0 #B88E5E, 0 calc(var(--u) * 16) calc(var(--u) * 40) rgba(0,0,0,.5); transition: transform .2s; }
 .start .go:hover { transform: translateY(calc(var(--u) * -4)) rotate(-1deg); }
 .start .note { margin-top: calc(var(--u) * 34); font: 700 max(calc(var(--u) * 21), 11px) 'Nunito Sans'; color: #BDAE94; letter-spacing: calc(var(--u) * 1); }
 

@@ -5,7 +5,7 @@ import { paintPaper, clothCanvas, edgesCanvas } from './paper.js';
 import { ease, clamp, lerp } from './stage.js';
 
 export const PW = 1.25, PD = 1.0;          // one page: width (x) and depth (z)
-export const BOARD = 0.02, BLOCK = 0.034;  // board and page-block thickness
+export const BOARD = 0.022, BLOCK = 0.05;   // board and page-block thickness
 export const YS = BOARD + BLOCK;           // height of the page surface
 const OVER = 0.03;                         // how far the boards overhang the pages
 export const TEX = { w: 1280, h: 1024 };   // page canvas size (1024 px per unit)
@@ -31,16 +31,17 @@ export class Book {
     const g = this.group = new THREE.Group();
     stage.scene.add(g);
 
-    const edges = new THREE.CanvasTexture(edgesCanvas());
+    const edges = new THREE.CanvasTexture(edgesCanvas(512, 128));
     edges.colorSpace = THREE.SRGBColorSpace;
     const edgeMat = new THREE.MeshStandardMaterial({ map: edges, roughness: 0.95 });
     const paperTop = new THREE.MeshStandardMaterial({ color: 0xf3ecdc, roughness: 0.95 });
 
-    const cloth = new THREE.CanvasTexture(clothCanvas(512, 512, '#34506A'));
+    const CLOTH = '#86302A';   // red book cloth
+    const cloth = new THREE.CanvasTexture(clothCanvas(512, 512, CLOTH));
     cloth.colorSpace = THREE.SRGBColorSpace;
-    const boardMat = new THREE.MeshStandardMaterial({ map: cloth, roughness: 0.82 });
-    const coverTex = new THREE.CanvasTexture(clothCanvas(1024, 820, '#34506A', { title: true }));
-    this.refreshCover = () => { coverTex.image = clothCanvas(1024, 820, '#34506A', { title: true }); coverTex.needsUpdate = true; };
+    const boardMat = new THREE.MeshStandardMaterial({ map: cloth, roughness: 0.78 });
+    const coverTex = new THREE.CanvasTexture(clothCanvas(1024, 820, CLOTH, { title: true }));
+    this.refreshCover = () => { coverTex.image = clothCanvas(1024, 820, CLOTH, { title: true }); coverTex.needsUpdate = true; };
     coverTex.colorSpace = THREE.SRGBColorSpace;
     coverTex.anisotropy = 8;
     coverTex.center.set(0.5, 0.5);

@@ -42,7 +42,7 @@ export class Hud {
     const panel = el('div', 'menu-panel');
     const list = chapters.map((c, i) => `<button class="ch ${c.kind || ''}" data-i="${i}">${c.title}</button>`).join('');
     panel.innerHTML = `<h3>Chapters</h3><div class="ch-list">${list}</div><label class="mute"><input type="checkbox" ${muted ? 'checked' : ''}> Mute</label>` +
-      `<p class="credits">Early version. Placeholder voices made with Piper: “Cori” (LibriVox recordings, public domain), VCTK (University of Edinburgh, CC BY 4.0) and Northern English Male (OpenSLR 83, CC BY-SA 4.0). Wood texture: Poly Haven (CC0). Type: Fraunces, Nunito Sans and Caveat (SIL OFL). 3D: three.js (MIT). Sound effects are made in the browser.</p>`;
+      `<p class="credits">Early version. Placeholder voices made with Piper: “Cori” (LibriVox recordings, public domain), VCTK (University of Edinburgh, CC BY 4.0) and Northern English Male (OpenSLR 83, CC BY-SA 4.0). Wood texture: Poly Haven (CC0). Type: Fraunces, Nunito Sans, Caveat and Dancing Script (SIL OFL). 3D: three.js (MIT). Sound effects are made in the browser.</p>`;
     this.root.append(btn, panel);
     btn.addEventListener('click', ev => { ev.stopPropagation(); panel.classList.toggle('open'); this.markChapter(current()); });
     panel.addEventListener('click', ev => ev.stopPropagation());
