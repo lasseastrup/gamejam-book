@@ -4,6 +4,15 @@ The story, played on and inside a 3D pop-up book. It covers the whole thing, fro
 
 There are no words in the book. What is said floats above it, one or two lines at a time: a line rises into place in pencil and inks in word by word as it is spoken. When the next one comes, the lines scroll up together, and the oldest drifts up and fades out. Characters' lines are in their own colour, and the one speaking wobbles.
 
+## How it looks
+
+A hand-made pop-up book on a dark walnut table in late-afternoon light: window light falls across the table in long warm streaks, and the book sits in a pool of sun. The light changes with the time of day in the story (`morning`, `noon`, `afternoon`, `golden`, and `lamp` for nights, when a warm lamp lights the scene from the front and the moon comes in cool from the side).
+
+- **The book** has a red cloth cover with the title in gold script, and a thick block of cream pages.
+- **Every spread is a scene.** A painted backdrop stands along the back of each page (a sky with a scalloped, cloud-shaped top, or a papered wall with a picture or two), low hills with trees stand in front of it outdoors, and the pages are printed with a painted ground: grass and flowers, floorboards and rugs, tiles, sand and sea. The scenery is drawn in code in `src/art/scenery.js`; each spread names its scene, for example `d.spread({ scene: 'nursery', … })`.
+- **Every picture is a cut-out card** with a thick cream die-cut border, a little paint grain, light from above, and a cut edge that catches the light.
+- **A last pass** over the picture adds a soft glow to bright things, soft focus at the far and near edges, a warm grade and a gentle vignette (`src/post.js`). On a slow device the game first draws at a lower resolution, then drops this pass, and never steps back up.
+
 ## Playing
 
 Everything is a tap (or a click), and it plays the same with a mouse or on a phone held sideways.
@@ -34,6 +43,10 @@ Opening the file directly (`file://`) won't work, because the browser blocks the
   - `fast` plays at six times speed with silent voices.
   - `speed=2` sets the `fast` speed.
   - `dt=0.3` caps one frame's step, for slow headless browsers.
+  - `nopost` turns the last pass (glow, soft focus, grade) off.
+  - `cam=x,y,z,lx,ly,lz` moves the camera for the open book (position, then the point it looks at).
+
+  `fast` also turns off the automatic step down in quality, so tests always see the full picture.
 
   For example, `#start=p7&auto&fast` plays Act III by itself.
 
@@ -42,14 +55,17 @@ Opening the file directly (`file://`) won't work, because the browser blocks the
 | File | What it does |
 |---|---|
 | `src/main.js` | Start-up, the start screen and the chapter loop |
-| `src/stage.js` | three.js renderer, camera, light moods (`morning` … `dark`), tweens |
+| `src/stage.js` | three.js renderer, camera, the table and its window light, light moods (`morning` … `dark`), tweens, the automatic quality step |
+| `src/post.js` | The last pass: glow, soft focus, warm grade, tone mapping, vignette and grain |
 | `src/book.js` | The book: cover, pages, page turns, opening and closing |
+| `src/paper.js` | Paper, book cloth, the page edges and the cover title |
 | `src/pieces.js` | Pop-up pieces: SVG art cut out as paper cards that fold up from the page |
 | `src/director.js` | What the chapters script with: say and bark (voice and floating text), taps and what glows, forgiving hit tests, hints, spreads, page ends |
 | `src/text.js` | The floating lines: pencil to ink in time with the voice, act titles, found words flying up out of the book, the phrase that grows tap by tap |
 | `src/hud.js` | The layer over the 3D view: the veil behind the floating lines, the start screen and the menu |
 | `src/sfx.js` | Every sound effect and the music box, synthesized with WebAudio |
-| `src/art/kit.js` | The drawing kit: people, props and scenery as SVG |
+| `src/art/kit.js` | The drawing kit: people and props as SVG |
+| `src/art/scenery.js` | The scenes: painted skies, walls and hills as SVG, and the grounds painted on the pages |
 | `src/story/act1.js` … `act5.js` | One file per act: each page's pieces and puzzle, written as a short async script |
 
 Each chapter is an object with `run(d)`, which plays it from its first spread, so you can jump straight to any of them.
@@ -58,5 +74,5 @@ Each chapter is an object with `run(d)`, which plays it from its first spread, s
 
 - Voices: [Piper](https://github.com/OHF-Voice/piper1-gpl) with the “Cori” voice (LibriVox recordings, public domain), VCTK (University of Edinburgh, CC BY 4.0) and Northern English Male (OpenSLR 83, CC BY-SA 4.0)
 - Wood texture: “Wood Table 001” from [Poly Haven](https://polyhaven.com) (CC0)
-- Type: Fraunces, Nunito Sans and Caveat (SIL Open Font License; licences in `vendor/fonts`)
+- Type: Fraunces, Nunito Sans, Caveat and Dancing Script (SIL Open Font License; licences in `vendor/fonts`)
 - 3D: [three.js](https://threejs.org) (MIT; licence in `vendor`)

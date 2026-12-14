@@ -11,6 +11,11 @@ export function rng(seed = 1) {
   return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296);
 }
 const pick = (arr, rnd) => arr[Math.floor(rnd() * arr.length) % arr.length];
+const mix = (a, b, k) => {
+  const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+  const ch = sh => Math.round(((pa >> sh) & 255) * (1 - k) + ((pb >> sh) & 255) * k);
+  return '#' + [16, 8, 0].map(sh => ch(sh).toString(16).padStart(2, '0')).join('');
+};
 const f2 = v => (Math.round(v * 100) / 100).toString();
 const circ = (x, y, r, fill, op) => `<circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" fill="${fill}"${op != null ? ` opacity="${f2(op)}"` : ''}/>`;
 
@@ -279,7 +284,7 @@ export function wallArt(tone = 'living', o = {}) {
   for (const fr of frames) s += framed(fr.x - fr.w / 2, -fr.y - fr.h / 2, fr.w, fr.h, fr.kind);
   s += `<rect x="${n(-W / 2)}" y="-24" width="${n(W)}" height="24" fill="${t.base}"/><rect x="${n(-W / 2)}" y="-24" width="${n(W)}" height="3.5" fill="${t.baseHi}" opacity="0.8"/>`;
   s += `</g>`;
-  return { inner: s, box: [-W / 2, -H, W, H], cut: { backColor: '#E4D8C4' } };
+  return { inner: s, box: [-W / 2, -H, W, H], cut: { backColor: mix(t.c, '#F3EBDD', 0.5) } };
 }
 
 // ------------------------------------------------------------------ scenes

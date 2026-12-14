@@ -193,7 +193,7 @@ function foxMemoryArt() {
 export const page14 = {
   id: 'p14', title: '14 · One More Breath', kind: 'page',
   async run(d) {
-    await d.spread({ scene: 'memories', mood: 'lamp', age: 0.9, cues: ['p14.in1', 'p14.out1', 'p14.in2', 'p14.in3', 'p14.in4', 'p14.in5', 'p14.in6', 'p14.close'], preload: ['p14.in7', 'p14.in8', 'p14.in9', 'p14.out'] });
+    await d.spread({ scene: 'oldroom', mood: 'lamp', age: 0.9, cues: ['p14.in1', 'p14.out1', 'p14.in2', 'p14.in3', 'p14.in4', 'p14.in5', 'p14.in6', 'p14.close'], preload: ['p14.in7', 'p14.in8', 'p14.in9', 'p14.out'] });
     const { win, lamp, side, bed, coat } = await bedroom(d, { sleep: true });
     await d.rise([win, lamp, side, bed, coat]);
 

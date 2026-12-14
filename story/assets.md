@@ -11,7 +11,7 @@ The game is a 3D pop-up book on a table. Each picture is a **paper cut-out**. It
 **Format.** This list assumes 2D painted cut-outs, because that is what the engine does now. If you would rather model in 3D (GLB), the same list works as a list of models.
 
 - **PNG with transparency**, one file per picture.
-- **Front view.** The camera looks down at the book from about 50°, so standing cut-outs are seen a little from above. Paint them straight on anyway, like a real pop-up.
+- **Front view.** The camera looks down at the book from about 25°, so standing cut-outs are seen nearly straight on and a little from above. Paint them straight on, like a real pop-up.
 - **Standing on the bottom edge.** The bottom of the image is where the card meets the page. Leave no gap under the feet.
 - **No paper border needed.** The game cuts a white paper edge around the shape, and adds the card's thickness and shadow. If you want your own hand-cut edge instead, paint it, and I'll switch the automatic one off.
 - **No words in the book.** The only lettering is in the found words: the ONE magnets, the TIME card, the YES magnets, the YES card and the YES in the groan. Everything else tells it in pictures. The poem floats above the book in the game's own type.
@@ -48,6 +48,37 @@ The most visible art, in order:
 | Page paper | Blank page texture, seamless if possible. The game warms and spots it with age. | 2500 × 2000 px |
 | Page edges | The stacked page block seen from the side | a seamless strip |
 | Table | The wood under the book. Optional: there's a photo texture now. | seamless, 2048 px |
+
+## Scenery
+
+Every spread is set in a scene, drawn in code for now (`game/src/art/scenery.js`). Each scene has up to three layers, and any of them can be replaced by a painting:
+
+- **Backdrops:** one panel standing along the back of each page, **24 × 11–12 cm** (2400 × 1150 px). Skies have a scalloped, cloud-shaped top edge; walls have a lace of small scallops, a skirting board and maybe a framed picture. Paint the top edge into the shape; the game cuts the paper border around it.
+- **Hills:** a low layer just in front of the backdrop outdoors, **24 × 4 cm** (2400 × 400 px), with trees and bushes poking up from it.
+- **Ground:** printed on the pages edge to edge, **2500 × 2000 px** per page, like the flat page prints above. Keep it calm where the cast stands, because the cut-outs stand on it.
+- **Tufts:** little clumps of grass and flowers at the front corners of outdoor pages, about **2 cm** tall.
+
+| Spread | Backdrop | Ground |
+|---|---|---|
+| Act I card | dawn sky, spring hills | meadow |
+| 1 · Peekaboo | nursery wall: butter yellow, little stars | floorboards, round pink rug |
+| 2 · The Top of the World | kitchen wall: mint stripes | cream and terracotta tiles |
+| 3 · The Fox on Page Four | bedroom wall at night: dusky blue, stars | floorboards, round blue rug |
+| Act II card | summer sky, hills | meadow |
+| 4 · The Pier | summer sky with the sea on the horizon, an island and a sailboat | sea, foam and sand |
+| 5 · The Bike Shed | grey rain sky, hills on the left | wet grass with puddles |
+| 6 · All of Them | party wall: plum with gold diamonds | dark floorboards with confetti |
+| Act III card | sunset sky, golden hills | golden meadow |
+| 7 · One More Push | hospital wall: pale mint with a band | big mint tiles |
+| 8 · The Bottom of the Sky | the kitchen again, papered butter yellow | cream and sage tiles |
+| 9 · Nobody Rings a Bell | summer sky, hills with trees | meadow (the road is printed on top) |
+| 10 · Full Stop | living room wall: peach with little flowers | floorboards, long red rug |
+| Act IV card | morning sky, autumn hills | autumn meadow with leaves |
+| 11 · Read It Again | living room wall: sage with little flowers | pale floorboards, round green rug |
+| 12 · The Best Lie There Is | living room wall: blue stripes | floorboards, long blue rug |
+| Act V card | night sky with the moon, dark hills | meadow at night |
+| 13 · The Last One, 14 · One More Breath | bedroom wall: dusty rose stripes | sage carpet, long rose rug |
+| The back cover | morning sky, spring hills | meadow |
 
 ## The cast
 

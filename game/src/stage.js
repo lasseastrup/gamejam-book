@@ -86,6 +86,10 @@ export class Stage {
     // the finish (glow, focus, grade, vignette); #nopost turns it off
     this.post = new Post(r);
     this.post.enabled = !new URLSearchParams(location.hash.slice(1)).has('nopost');
+    // Quality steps down on a slow device, and never back up (no flicker):
+    // 1 draws at a lower resolution, 2 drops the soft-focus and glow pass.
+    this.quality = { level: 0, maxPr: 2, last: 0, since: 0, times: [] };
+    this.autoQuality = !new URLSearchParams(location.hash.slice(1)).has('fast');
 
     const scene = this.scene = new THREE.Scene();
     scene.background = new THREE.Color(MOODS.morning.bg);
@@ -178,7 +182,7 @@ export class Stage {
     if (fh > h) { fh = h; fw = Math.round(h * 16 / 9); }
     Object.assign(this.frame.style, { width: fw + 'px', height: fh + 'px', left: Math.round((w - fw) / 2) + 'px', top: Math.round((h - fh) / 2) + 'px' });
     this.frame.style.setProperty('--u', (fw / 1920).toFixed(5) + 'px');
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.quality.maxPr));
     this.renderer.setSize(fw, fh, false);
     const pr = this.renderer.getPixelRatio();
     this.post.setSize(Math.round(fw * pr), Math.round(fh * pr));
@@ -240,7 +244,27 @@ export class Stage {
     return { x: (p.x + 1) / 2 * this.width, y: (1 - p.y) / 2 * this.height, behind: p.z > 1 };
   }
 
+  // Watch real frame times: if the middle frame time of the last 60 is slow
+  // (under about 28 frames a second), take a step down. The median shrugs off
+  // the odd long frame while a page is being built.
+  _watchQuality() {
+    const q = this.quality, now = performance.now(), ft = now - (q.last || now);
+    q.last = now;
+    if (!this.autoQuality || q.level >= 2 || document.hidden || ft <= 0) return;
+    if ((q.since += ft) < 2500) return;          // let things settle after a start or a step
+    (q.times ||= []).push(ft);
+    if (q.times.length < 60) return;
+    const med = q.times.slice().sort((x, y) => x - y)[30];
+    q.times.length = 0;
+    if (med < 36) return;
+    q.level++; q.since = 0;
+    if (q.level === 1 && (window.devicePixelRatio || 1) > 1.05) { q.maxPr = 1; this.resize(); }
+    else { q.level = 2; this.post.enabled = false; }
+    console.info('quality step', q.level, 'median frame', med.toFixed(1), 'ms');
+  }
+
   _tick() {
+    this._watchQuality();
     // paused (a phone held upright): keep drawing, but time stands still
     const dt = this.paused ? (this.clock.getDelta(), 0) : Math.min(this.clock.getDelta(), this.maxDt) * this.speed;
     this.time += dt;

@@ -52,16 +52,30 @@ function grain() {
   grainTile = c;
   return c;
 }
-function canvasOf(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+// Two scratch canvases, reused by every card (fewer canvases alive at once is
+// kinder to phones, which cap the memory all canvases can use together).
+const scratch = [];
+function scratchOf(i, w, h) {
+  const c = scratch[i] || (scratch[i] = document.createElement('canvas'));
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  const ctx = c.getContext('2d');
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.clearRect(0, 0, w, h);
+  return c;
+}
+// Let go of a canvas's pixels now, rather than whenever it is collected.
+function release(c) { if (c && c.width !== undefined && !scratch.includes(c)) { c.width = 0; c.height = 0; } }
 
 // Paint and light on a cut-out: a gouache grain, a soft fall of light from the
 // top (light: 0..1), and the cut edge catching the light along the top and in
 // shade along the bottom (edge: band width in pixels; 0 for none).
 function finishCard(c, { edge = 2, light = 1, grainScale = 1 } = {}) {
   const w = c.width, h = c.height, ctx = c.getContext('2d');
-  const sil = canvasOf(w, h), sctx = sil.getContext('2d');
+  const sil = scratchOf(0, w, h), sctx = sil.getContext('2d');
   sctx.drawImage(c, 0, 0);
-  const t = canvasOf(w, h), tc = t.getContext('2d');
+  const t = scratchOf(1, w, h), tc = t.getContext('2d');
   const pat = tc.createPattern(grain(), 'repeat');
   if (grainScale !== 1) pat.setTransform(new DOMMatrix().scale(grainScale));
   tc.fillStyle = pat;
@@ -301,7 +315,7 @@ export class Piece {
       this.back.userData.isBack = true;
     } else {
       this.front.geometry.dispose(); this.back.geometry.dispose();
-      this.front.material.map?.dispose(); this.back.material.map?.dispose();
+      for (const m of [this.front, this.back]) { const map = m.material.map; if (map) { map.dispose(); release(map.image); } }
       this.front.geometry = geo; this.back.geometry = bgeo;
     }
     this.front.material.map = ftex; this.front.material.needsUpdate = true;
@@ -321,7 +335,9 @@ export class Piece {
       this.halo.visible = false;
       this.body.add(this.halo);
     } else {
-      this.halo.geometry.dispose(); this.halo.material.map?.dispose();
+      this.halo.geometry.dispose();
+      const old = this.halo.material.map;
+      if (old) { old.dispose(); release(old.image); }
       this.halo.geometry = hgeo; this.halo.material.map = htex; this.halo.material.needsUpdate = true;
     }
     this.size = { w, h, off };
@@ -413,7 +429,11 @@ export class Piece {
     this.root.parent?.remove(this.root);
     for (const m of [this.front, this.back, this.halo]) {
       if (!m) continue;
-      m.geometry.dispose(); m.material.map?.dispose(); m.material.dispose();
+      const map = m.material.map;
+      m.geometry.dispose(); map?.dispose(); m.material.dispose();
+      release(map?.image);
     }
+    release(this.backCanvas);
+    this.canvas = this.backCanvas = null;
   }
 }
