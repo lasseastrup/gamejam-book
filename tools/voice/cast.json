@@ -1,0 +1,27 @@
+{
+  "narrator":      {"model": "en_GB-cori-high", "length_scale": 1.06},
+
+  "kid":           {"model": "en_GB-vctk-medium", "speaker": "p225", "pitch": 4.5, "length_scale": 0.95},
+  "you_teen":      {"model": "en_GB-vctk-medium", "speaker": "p254"},
+  "you":           {"model": "en_GB-vctk-medium", "speaker": "p254", "pitch": -1, "length_scale": 1.04},
+  "you_old":       {"model": "en_GB-northern_english_male-medium", "length_scale": 1.12, "pitch": -1},
+
+  "mum":           {"model": "en_GB-vctk-medium", "speaker": "p276"},
+  "dad":           {"model": "en_GB-vctk-medium", "speaker": "p227"},
+  "dad_old":       {"model": "en_GB-vctk-medium", "speaker": "p227", "length_scale": 1.12, "pitch": -1.5},
+  "person":        {"model": "en_GB-vctk-medium", "speaker": "p257"},
+
+  "friend":        {"model": "en_GB-vctk-medium", "speaker": "p243"},
+  "friends":       {"model": "en_GB-vctk-medium", "speaker": ["p243", "p269", "p278", "p250"]},
+  "uncle_a":       {"model": "en_GB-vctk-medium", "speaker": "p256"},
+  "uncle_b":       {"model": "en_GB-vctk-medium", "speaker": "p270"},
+  "staff":         {"model": "en_GB-vctk-medium", "speaker": "p273"},
+  "midwife":       {"model": "en_GB-vctk-medium", "speaker": "p267"},
+
+  "your_kid":      {"model": "en_GB-vctk-medium", "speaker": "p228", "pitch": 4, "length_scale": 0.95},
+  "your_kid_grown":{"model": "en_GB-vctk-medium", "speaker": "p232"},
+  "grandkid":      {"model": "en_GB-vctk-medium", "speaker": "p229", "pitch": 5, "length_scale": 0.95},
+
+  "fox":           {"model": "en_GB-vctk-medium", "speaker": "p226", "pitch": 3},
+  "moon":          {"model": "en_GB-vctk-medium", "speaker": "p240", "pitch": 6, "length_scale": 1.2}
+}

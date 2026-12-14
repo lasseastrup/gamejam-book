@@ -1,0 +1,119 @@
+// One More Time: start-up. Builds the stage and the book, waits for a click
+// (sound needs one), then plays the chapters in order.
+import { Stage } from './stage.js';
+import { Book } from './book.js';
+import { TextFlow, Caption } from './text.js';
+import { Voice } from './voice.js';
+import { Hud } from './hud.js';
+import { Sfx } from './sfx.js';
+import { Director, tileSpec, markItem } from './director.js';
+import { chapters } from './story/index.js';
+
+export const POSE = {
+  closed: { pos: [0.64, 1.85, 1.95], look: [0.64, 0.02, 0.02] },
+  open: { pos: [0, 2.3, 2.12], look: [0, 0.05, 0.07] },
+};
+
+const frame = document.getElementById('frame');
+const canvas = document.getElementById('gl');
+const opts = new URLSearchParams(location.hash.slice(1));
+const fast = opts.has('fast') || window.OMT_FAST;
+
+const stage = new Stage(canvas, frame);
+// Sound starts after the first click; until then this stands in for it.
+let real = null;
+const sfx = new Proxy({}, { get: (_, k) => (...a) => (real && typeof real[k] === 'function' ? real[k](...a) : 0) });
+stage.sfx = sfx;
+const book = new Book(stage);
+const voice = new Voice();
+const hud = new Hud(frame);
+const flow = new TextFlow(book, voice);
+const caption = new Caption(hud.captionEl);
+const d = new Director({ stage, book, hud, voice, sfx, flow, caption });
+d.POSE = POSE;
+d.tileSpec = tileSpec;
+d.markItem = markItem;
+if (fast) { stage.speed = +opts.get('speed') || 6; voice.silent = true; }
+if (opts.has('auto')) d.auto = true;
+if (opts.has('dt')) stage.maxDt = +opts.get('dt') || 0.5;
+
+// #p9 (or #start=p9) opens the book at that chapter
+const plain = decodeURIComponent(location.hash.slice(1));
+const startId = opts.get('start') || (chapters.some(c => c.id === plain) ? plain : null);
+let startIndex = Math.max(0, chapters.findIndex(c => c.id === startId));
+let current = startIndex;
+
+const pose = startIndex > 0 ? POSE.open : POSE.closed;
+stage.camPose.pos.set(...pose.pos);
+stage.camPose.look.set(...pose.look);
+
+window.__game = { stage, book, d, voice, hud, flow, chapters, get chapter() { return chapters[current]?.id; }, errors: [] };
+window.addEventListener('error', e => window.__game.errors.push(String(e.message)));
+window.addEventListener('unhandledrejection', e => window.__game.errors.push(String(e.reason?.stack || e.reason)));
+
+async function boot() {
+  await Promise.all([
+    voice.load(),
+    document.fonts.load('italic 400 40px Fraunces'), document.fonts.load('400 40px Fraunces'),
+    document.fonts.load('italic 600 40px Fraunces'), document.fonts.load('600 40px Fraunces'),
+    document.fonts.load('800 20px "Nunito Sans"'), document.fonts.load('700 20px "Nunito Sans"'),
+    document.fonts.load('400 20px Caveat'), document.fonts.load('600 20px Caveat'),
+  ]);
+  // repaint the cover now the fonts are in
+  book.refreshCover?.();
+  document.getElementById('loading').classList.add('done');
+
+  hud.menu({
+    chapters: chapters.map(c => ({ title: c.title, kind: c.kind })),
+    current: () => current,
+    onJump: i => { location.hash = chapters[i].id; location.reload(); },
+    onMute: m => { if (master) master.gain.value = m ? 0 : 1; },
+    muted: false,
+  });
+
+  if (!opts.has('auto')) {
+    await hud.startScreen({
+      title: 'ONE MORE TIME',
+      sub: 'a life in a pop-up book',
+      button: startIndex > 0 ? 'Continue' : 'Open',
+      note: 'Best with sound · early version, free voices',
+    });
+  }
+  startAudio();
+
+  // jumping in part-way: set the stage as that chapter expects it
+  if (startIndex > 0) {
+    book.setOpen(1);
+    chapters[startIndex].enter?.(d);
+  }
+  for (let i = startIndex; i < chapters.length; i++) {
+    current = i;
+    hud.markChapter(i);
+    await chapters[i].run(d);
+  }
+}
+
+let master = null;
+function startAudio() {
+  if (fast) return;
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    ctx.resume();
+    master = ctx.createGain();
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -14; comp.ratio.value = 3;
+    master.connect(comp).connect(ctx.destination);
+    voice.attach(ctx, master);
+    real = new Sfx(ctx, master);
+    window.__game.audio = ctx;
+  } catch (e) {
+    console.warn('no audio', e);
+    voice.silent = true;
+  }
+}
+
+boot().catch(e => {
+  console.error(e);
+  window.__game.errors.push(String(e.stack || e));
+  document.getElementById('loading').innerHTML = '<span>Something went wrong opening the book.</span>';
+});
