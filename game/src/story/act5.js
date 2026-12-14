@@ -3,7 +3,7 @@ import { K, C, actTitle, markArt, toss, hop, mood, queue, ease, lerp } from './l
 import { mumArt, dadArt, kidArt } from './act1.js';
 import { pierArt, shedArt } from './act2.js';
 
-const SKIN = '#F3D9C0', THEIR_HAIR = '#D9D4CC';
+const SKIN = C.skin, THEIR_HAIR = '#D9D4CC';
 const heart = (x, y, s = 1) => K.G(K.P('M0 -3 C-5 -11 -14 -3 0 8 C14 -3 5 -11 0 -3 Z', { fill: C.red, sw: 1.2 }), `translate(${x} ${y}) scale(${s})`);
 const lineStart = (d, id, l) => d.voice.cue(id)?.lines[l]?.start ?? 0;
 
@@ -17,7 +17,7 @@ function bedArt(s) {
   inner += K.E(-40, -86, 36, 14, { fill: '#FFFDF6', sw: 1.3 }) + K.E(40, -86, 36, 14, { fill: '#FFFDF6', sw: 1.3 });
   const r = 15, hy = -98;
   const eyes = s.kiss || s.sleep ? 'closed' : 'open';
-  const head = (x, hair, color, glasses, tilt) => K.G(K.O(x, hy, r, { sh: false }) + K.hairShape(x, hy, r, hair, color) + K.face(x, hy, r, eyes, 'smile') + (glasses ? K.glassesShape(x, hy - 1, 1.3) : ''), `rotate(${tilt} ${x} ${hy + r})`);
+  const head = (x, hair, color, glasses, tilt) => K.G(K.O(x, hy, r, { sh: false, fill: C.skin }) + K.hairShape(x, hy, r, hair, color) + K.face(x, hy, r, eyes, 'smile') + (glasses ? K.glassesShape(x, hy - 1, 1.3) : ''), `rotate(${tilt} ${x} ${hy + r})`);
   inner += head(-36 + k * 15, 'short', C.grey, !s.sleep, k * 16);
   inner += head(36 - k * 15, 'long', THEIR_HAIR, false, -k * 16);
   inner += K.P('M-106 -78 Q0 -90 106 -78 L102 -16 L-102 -16 Z', { fill: '#B7C7D6', sw: 1.6 });
@@ -73,7 +73,7 @@ async function bedroom(d, { sleep = false } = {}) {
 export const act5 = {
   id: 'act5', title: 'Act V — …', kind: 'act',
   async run(d) {
-    await d.spread({ mood: 'lamp', age: 0.82, cues: [], pencil: false });
+    await d.spread({ scene: 'card-night', mood: 'lamp', age: 0.82, cues: [] });
     actTitle(d, 'V', ['a promise kept.', 'a sentence trailing off into somebody else’s mouth.']);
     const dots = [];
     for (const [i, x] of [0.22, 0.42, 0.62].entries()) dots.push(await d.add({ id: 'dot' + i, art: () => markArt('.'), h: 0.2, x, z: 0.05, hidden: true }));
@@ -96,7 +96,7 @@ export const act5 = {
 export const page13 = {
   id: 'p13', title: '13 · The Last One', kind: 'page',
   async run(d) {
-    await d.spread({ mood: 'lamp', age: 0.86, cues: ['p13.room', 'p13.window', 'p13.lamp', 'p13.coat', 'p13.hand', 'p13.promise', 'p13.left', 'p13.ask', 'p13.yes', 'p13.words'], preload: ['p13.you.ask', 'p13.person.yes'] });
+    await d.spread({ scene: 'oldroom', mood: 'lamp', age: 0.86, cues: ['p13.room', 'p13.window', 'p13.lamp', 'p13.coat', 'p13.hand', 'p13.promise', 'p13.left', 'p13.ask', 'p13.yes', 'p13.words'], preload: ['p13.you.ask', 'p13.person.yes'] });
     const { win, lamp, box, bed, hands, coat, side } = await bedroom(d);
     d.sfx.rain(true, 0.025);
     await d.rise([win, lamp, side, bed, coat]);
@@ -193,7 +193,7 @@ function foxMemoryArt() {
 export const page14 = {
   id: 'p14', title: '14 · One More Breath', kind: 'page',
   async run(d) {
-    await d.spread({ mood: 'lamp', age: 0.9, cues: ['p14.in1', 'p14.out1', 'p14.in2', 'p14.in3', 'p14.in4', 'p14.in5', 'p14.in6', 'p14.close'], preload: ['p14.in7', 'p14.in8', 'p14.in9', 'p14.out'] });
+    await d.spread({ scene: 'memories', mood: 'lamp', age: 0.9, cues: ['p14.in1', 'p14.out1', 'p14.in2', 'p14.in3', 'p14.in4', 'p14.in5', 'p14.in6', 'p14.close'], preload: ['p14.in7', 'p14.in8', 'p14.in9', 'p14.out'] });
     const { win, lamp, side, bed, coat } = await bedroom(d, { sleep: true });
     await d.rise([win, lamp, side, bed, coat]);
 
@@ -307,7 +307,7 @@ export const backCover = {
     await d.say('back.1');
     await d.wait(0.8);
     // the book opens on its own, on the words it closed on
-    await d.spread({ mood: 'morning', age: 0.04, cues: ['back.comes'] });
+    await d.spread({ scene: 'back-cover', mood: 'morning', age: 0.04, cues: ['back.comes'] });
     const [away] = d.lines.title(['What goes away…'], { kind: 'narr', head: false });
     d.lines.pin(away);
     const fox = await d.add({ id: 'fox', art: backFoxArt, state: { lean: 0 }, h: 0.3, x: 0.44, z: 0.0, hidden: true });

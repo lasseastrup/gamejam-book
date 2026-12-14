@@ -26,7 +26,7 @@ const MOODS = {
   noon:      { sun: 0xfff0dc, sunI: 3.5, sunPos: [-0.9, 3.6, 2.7], hemiSky: 0xf2eadb, hemiGround: 0x3e2e22, hemiI: 1.05, env: 0.34, lamp: 0, bg: 0x1e160f, exposure: 1.03, glow: 0.12 },
   afternoon: { sun: 0xffd6a6, sunI: 3.5, sunPos: [2.3, 2.9, 2.6], hemiSky: 0xf3dbbb, hemiGround: 0x3a281c, hemiI: 0.95, env: 0.28, lamp: 0, bg: 0x1c130d, exposure: 1.04, glow: 0.15 },
   golden:    { sun: 0xffb26e, sunI: 3.8, sunPos: [3.0, 2.2, 2.4], hemiSky: 0xf1c99d, hemiGround: 0x34211a, hemiI: 0.85, env: 0.24, lamp: 0, bg: 0x1a110b, exposure: 1.05, glow: 0.18 },
-  lamp:      { sun: 0x92a6d6, sunI: 1.0, sunPos: [-2.6, 2.9, -0.4], hemiSky: 0x58648c, hemiGround: 0x1a130e, hemiI: 0.42, env: 0.1, lamp: 7.5, bg: 0x0e0b09, exposure: 1.1, glow: 0.22 },
+  lamp:      { sun: 0x8f9fd0, sunI: 1.1, sunPos: [-2.5, 2.8, 1.4], hemiSky: 0x7a6c8a, hemiGround: 0x1c140f, hemiI: 0.5, env: 0.12, lamp: 9, bg: 0x0e0b09, exposure: 1.1, glow: 0.22 },
   dark:      { sun: 0x6f7fa8, sunI: 0.25, sunPos: [-2.6, 2.9, -0.4], hemiSky: 0x303850, hemiGround: 0x0c0a09, hemiI: 0.12, env: 0.05, lamp: 0, bg: 0x070606, exposure: 0.9, glow: 0.1 },
 };
 const SUN_DIST = 7.5;   // how far off the window light sits (it's a spotlight with a window in it)
@@ -119,7 +119,7 @@ export class Stage {
 
     // A bedside lamp for the last act.
     const lamp = this.lamp = new THREE.PointLight(0xffc77a, 0, 6, 1.6);
-    lamp.position.set(1.9, 1.5, -0.6);
+    lamp.position.set(1.75, 1.3, 1.45);
     lamp.castShadow = true;
     lamp.shadow.mapSize.set(1024, 1024);
     lamp.shadow.bias = -0.002;

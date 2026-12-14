@@ -76,7 +76,7 @@ export function actTitle(d, num, sub) {
 }
 export async function actCard(d, o) {
   const { num, ch, sub, voice, mood, age, extra } = o;
-  await d.spread({ mood, age, cues: [] });
+  await d.spread({ mood, age, cues: [], scene: o.scene });
   actTitle(d, num, sub);
   const m = await d.add(Object.assign({ id: 'actmark', art: () => markArt(ch), h: 0.62, x: 0.42, z: 0.05, hidden: true }, o.markOpts || {}));
   await d.wait(0.3);

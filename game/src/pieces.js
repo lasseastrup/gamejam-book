@@ -18,6 +18,88 @@ export async function rasterize(svg, w, h) {
   return c;
 }
 
+// The die-cut border round every card, in world units (smaller on tiny cards),
+// and the darker cut edge just outside it.
+const BORDER = 0.017, CUT_EDGE = 0.0028;
+
+// A seamless tile of gouache: soft blotches at two sizes and a fine grain,
+// grey around 128 so it can be laid on with soft-light.
+let grainTile = null;
+function grain() {
+  if (grainTile) return grainTile;
+  const S = 256;
+  let seed = 4242;
+  const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+  const grid = (g) => { const a = new Float32Array(g * g); for (let i = 0; i < a.length; i++) a[i] = rnd() * 2 - 1; return a; };
+  const sample = (a, g, x, y) => {
+    const fx = x * g / S, fy = y * g / S, i = Math.floor(fx), j = Math.floor(fy);
+    const u = fx - i, v = fy - j, su = u * u * (3 - 2 * u), sv = v * v * (3 - 2 * v);
+    const at = (ii, jj) => a[((jj % g + g) % g) * g + ((ii % g + g) % g)];
+    return (at(i, j) * (1 - su) + at(i + 1, j) * su) * (1 - sv) + (at(i, j + 1) * (1 - su) + at(i + 1, j + 1) * su) * sv;
+  };
+  const g1 = grid(8), g2 = grid(32);
+  const c = document.createElement('canvas');
+  c.width = c.height = S;
+  const ctx = c.getContext('2d');
+  const img = ctx.createImageData(S, S);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const v = 128 + 26 * sample(g1, 8, x, y) + 14 * sample(g2, 32, x, y) + (rnd() - 0.5) * 22;
+    const k = (y * S + x) * 4;
+    img.data[k] = img.data[k + 1] = img.data[k + 2] = Math.max(0, Math.min(255, v));
+    img.data[k + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  grainTile = c;
+  return c;
+}
+function canvasOf(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+
+// Paint and light on a cut-out: a gouache grain, a soft fall of light from the
+// top (light: 0..1), and the cut edge catching the light along the top and in
+// shade along the bottom (edge: band width in pixels; 0 for none).
+function finishCard(c, { edge = 2, light = 1, grainScale = 1 } = {}) {
+  const w = c.width, h = c.height, ctx = c.getContext('2d');
+  const sil = canvasOf(w, h), sctx = sil.getContext('2d');
+  sctx.drawImage(c, 0, 0);
+  const t = canvasOf(w, h), tc = t.getContext('2d');
+  const pat = tc.createPattern(grain(), 'repeat');
+  if (grainScale !== 1) pat.setTransform(new DOMMatrix().scale(grainScale));
+  tc.fillStyle = pat;
+  tc.fillRect(0, 0, w, h);
+  if (light > 0) {
+    const g = tc.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, `rgba(255,248,235,${0.34 * light})`);
+    g.addColorStop(0.5, 'rgba(128,128,128,0)');
+    g.addColorStop(1, `rgba(40,25,15,${0.3 * light})`);
+    tc.fillStyle = g;
+    tc.fillRect(0, 0, w, h);
+  }
+  tc.globalCompositeOperation = 'destination-in';
+  tc.drawImage(sil, 0, 0);
+  ctx.save();
+  ctx.globalCompositeOperation = 'soft-light';
+  ctx.drawImage(t, 0, 0);
+  ctx.globalCompositeOperation = 'destination-in';
+  ctx.drawImage(sil, 0, 0);
+  ctx.restore();
+  if (edge > 0) {
+    for (const [dy, col, a] of [[edge, '#FFFDF6', 0.75], [-edge * 0.8, '#4A3326', 0.28]]) {
+      tc.globalCompositeOperation = 'copy';
+      tc.drawImage(sil, 0, 0);
+      tc.globalCompositeOperation = 'source-in';
+      tc.fillStyle = col;
+      tc.fillRect(0, 0, w, h);
+      tc.globalCompositeOperation = 'destination-out';
+      tc.drawImage(sil, 0, dy);
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.globalCompositeOperation = 'source-atop';
+      ctx.drawImage(t, 0, 0);
+      ctx.restore();
+    }
+  }
+}
+
 // Draw text labels (in art units) onto a canvas made from an art box.
 function drawLabels(ctx, labels, vb, sx, sy, mirror = false) {
   for (const l of labels || []) {
@@ -27,7 +109,7 @@ function drawLabels(ctx, labels, vb, sx, sy, mirror = false) {
     if (l.rot) ctx.rotate(l.rot * Math.PI / 180);
     const size = (l.size || 12) * sy;
     ctx.font = `${l.style || 'normal'} ${l.weight || 800} ${size}px ${l.family || '"Nunito Sans"'}`;
-    ctx.fillStyle = l.color || '#2E2A26';
+    ctx.fillStyle = l.color || '#3B2C24';
     ctx.textAlign = l.align || 'center';
     ctx.textBaseline = 'middle';
     if (l.ls) ctx.letterSpacing = (l.ls * sy) + 'px';
@@ -132,8 +214,15 @@ export class Piece {
   async draw(state) {
     if (state) Object.assign(this.state, state);
     const a = this.o.art(this.state);
-    const cut = cutout(a.inner, a.box, Object.assign({ px: 64 }, this.o.cut || {}, a.cut || {}));
     const scale = this.o.scale || (this.o.h / a.box[3]);
+    // the border is the same width in the world on every card, thinner on tiny ones
+    const co = Object.assign({ px: 64 }, this.o.cut || {}, a.cut || {});
+    if (co.margin == null) {
+      const small = Math.min(a.box[2], a.box[3]) * scale;
+      co.margin = Math.min(BORDER, 0.002 + 0.075 * small) / scale;
+      co.edgeW = CUT_EDGE / scale;
+    }
+    const cut = cutout(a.inner, a.box, co);
     const vb = cut.vb;
     const w = vb[2] * scale, h = vb[3] * scale;
     let pw = Math.min(MAX_PX, Math.round(w * PX_PER_UNIT * (this.o.res || 1)));
@@ -141,10 +230,16 @@ export class Piece {
     if (ph > MAX_PX) { ph = MAX_PX; pw = Math.round(ph * vb[2] / vb[3]); }
     pw = Math.max(pw, 16); ph = Math.max(ph, 16);
     const sized = s => s.replace(/width="\d+" height="\d+"/, `width="${pw}" height="${ph}"`);
-    const backCut = cutout(a.inner, a.box, Object.assign({ px: 64, back: true }, this.o.cut || {}, a.cut || {}));
+    const backCut = cutout(a.inner, a.box, Object.assign({}, co, { back: true }));
     const [front, back] = await Promise.all([rasterize(sized(cut.svg), pw, ph), rasterize(sized(backCut.svg), pw, ph)]);
     const fctx = front.getContext('2d');
     drawLabels(fctx, a.labels, vb, pw / vb[2], ph / vb[3]);
+    // paint grain, light from above, and the cut edge catching it
+    const pxPerUnit = pw / w;
+    if (this.o.finish !== false) {
+      finishCard(front, { edge: co.margin > 0 ? Math.max(1, Math.round(0.0024 * pxPerUnit)) : 0, light: this.o.light ?? 1, grainScale: Math.max(0.5, pxPerUnit / 1100) });
+      finishCard(back, { edge: 0, light: 0.4, grainScale: Math.max(0.5, pxPerUnit / 1100) });
+    }
     // the back is the same silhouette, mirrored, in plain card
     const bm = document.createElement('canvas');
     bm.width = pw; bm.height = ph;

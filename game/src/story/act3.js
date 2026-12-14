@@ -1,7 +1,7 @@
 // Act III — .  (One More Push, The Bottom of the Sky, Nobody Rings a Bell, Full Stop)
 import { K, C, figure, tag, magnets, markArt, cityArt, actTitle, toss, slideTo, moveTo, hop, flipCard, mood, shrink, flyUp, ease, lerp } from './lib.js';
 
-const YOU = C.blue, PERSON = C.yellow, KID = C.gkid, SKIN = '#F3D9C0';
+const YOU = C.blue, PERSON = C.yellow, KID = C.gkid, SKIN = C.skin;
 
 // You, grown up. A fixed box so the card keeps its size as the pose changes.
 function youArt(s) {
@@ -17,7 +17,7 @@ function kidArt(s) {
 export const act3 = {
   id: 'act3', title: 'Act III — .', kind: 'act',
   async run(d) {
-    await d.spread({ mood: 'golden', age: 0.3, cues: [] });
+    await d.spread({ scene: 'card-sunset', mood: 'golden', age: 0.3, cues: [] });
     actTitle(d, 'III', ['a decision.', 'a goodbye you finally get to hear.']);
     // the question from Act II, still standing; then, quietly, it folds down to a full stop
     const q = await d.add({ id: 'actmark', art: () => markArt('?'), h: 0.62, x: 0.42, z: 0.05, hidden: true });
@@ -87,7 +87,7 @@ function bundleArt() {
 export const page7 = {
   id: 'p7', title: '7 · One More Push', kind: 'page',
   async run(d) {
-    await d.spread({ mood: 'lamp', age: 0.32, cues: ['p7.hand', 'p7.brave', 'p7.hello', 'p7.end'], preload: ['p7.mw.push', 'p7.mw.breathe', 'p7.mw.again', 'p7.mw.omt', 'p7.person.coat', 'p7.person.mag'] });
+    await d.spread({ scene: 'hospital', mood: 'lamp', age: 0.32, cues: ['p7.hand', 'p7.brave', 'p7.hello', 'p7.end'], preload: ['p7.mw.push', 'p7.mw.breathe', 'p7.mw.again', 'p7.mw.omt', 'p7.person.coat', 'p7.person.mag'] });
     const win = await d.add({ id: 'city', art: cityWindowArt, state: { lit: 0 }, h: 0.42, x: -0.6, z: -0.47, fall: 'forward', hidden: true });
     const clock = await d.add({ id: 'clock', art: wallClockArt, h: 0.24, x: -1.06, z: -0.3, hidden: true });
     const hands = await d.add({ id: 'hands', parent: clock, atArt: [0, -60], art: handsArt, pivot: [0, 0], h: 0.05, depth: 0.006, click: false });
@@ -208,7 +208,7 @@ function groanArt(s) {
 export const page8 = {
   id: 'p8', title: '8 · The Bottom of the Sky', kind: 'page',
   async run(d) {
-    await d.spread({ mood: 'morning', age: 0.36, cues: ['p8.intro', 'p8.up', 'p8.lying1', 'p8.lying2', 'p8.complaint', 'p8.end'], preload: ['p8.kid', 'p8.you.yes', 'p8.you.last1', 'p8.you.last2', 'p8.you.notnow', 'p8.you.groan'] });
+    await d.spread({ scene: 'kitchen2', mood: 'morning', age: 0.36, cues: ['p8.intro', 'p8.up', 'p8.lying1', 'p8.lying2', 'p8.complaint', 'p8.end'], preload: ['p8.kid', 'p8.you.yes', 'p8.you.last1', 'p8.you.last2', 'p8.you.notnow', 'p8.you.groan'] });
     const fridge = await d.add({ id: 'fridge', art: fridgeArt, h: 0.46, x: -1.0, z: -0.02, hidden: true });
     const yesMag = await d.add({ id: 'yes-magnets', parent: fridge, atArt: [0, -64], art: () => magnets('YES'), h: 0.095, depth: 0.008 });
     const wheel = await d.add({ id: 'wheel', art: wheelArt, state: { season: 0 }, h: 0.24, x: -0.64, z: -0.34, hidden: true, poke: (p, d) => d.sfx.tick() });
@@ -406,7 +406,7 @@ export const page9 = {
   id: 'p9', title: '9 · Nobody Rings a Bell', kind: 'page',
   async run(d) {
     const cues = ['p9.intro', 'p9.slide', 'p9.cereal', 'p9.birds', 'p9.car', 'p9.youngest', 'p9.monsters', 'p9.handhold', 'p9.story', 'p9.swing', 'p9.run', 'p9.kiddo', 'p9.called'];
-    await d.spread({ mood: 'afternoon', age: 0.42, cues, preload: ['p9.kid.read', 'p9.dad.kiddo'], left: { draw: roadPrint }, right: { draw: roadPrint } });
+    await d.spread({ scene: 'park', mood: 'afternoon', age: 0.42, cues, preload: ['p9.kid.read', 'p9.dad.kiddo'], left: { draw: roadPrint }, right: { draw: roadPrint } });
     const X = i => -1.02 + i * 0.204;
     const Z = -0.42;
     let layer = 1;
@@ -582,7 +582,7 @@ function window10() {
 export const page10 = {
   id: 'p10', title: '10 · Full Stop', kind: 'page',
   async run(d) {
-    await d.spread({ mood: 'golden', age: 0.46, cues: ['p10.intro', 'p10.knees', 'p10.fold', 'p10.lift', 'p10.hold1', 'p10.hold2', 'p10.hold3', 'p10.down', 'p10.stop'], preload: ['p10.kid'] });
+    await d.spread({ scene: 'living', mood: 'golden', age: 0.46, cues: ['p10.intro', 'p10.knees', 'p10.fold', 'p10.lift', 'p10.hold1', 'p10.hold2', 'p10.hold3', 'p10.down', 'p10.stop'], preload: ['p10.kid'] });
     const table = await d.add({ id: 'table', art: kitchenTable10, h: 0.2, x: -0.62, z: 0.02, hidden: true });
     const mugDown = await d.add({ id: 'mug-down', parent: table, atArt: [20, -48], art: () => ({ inner: K.mug(0, 0), box: [-8, -14, 22, 16] }), h: 0.06, depth: 0.008, hidden: true });
     const win = await d.add({ id: 'window', art: window10, h: 0.4, x: 0.6, z: -0.47, fall: 'forward', hidden: true });

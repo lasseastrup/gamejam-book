@@ -38,7 +38,7 @@ export const cover = {
 export const act1 = {
   id: 'act1', title: 'Act I — !', kind: 'act',
   async run(d) {
-    const m = await actCard(d, { num: 'I', ch: '!', sub: ['a demand.', 'a delight.'], voice: 'act1.card', mood: 'morning', age: 0 });
+    const m = await actCard(d, { num: 'I', ch: '!', sub: ['a demand.', 'a delight.'], voice: 'act1.card', mood: 'morning', age: 0, scene: 'card-dawn' });
     await d.click(m);
     d.sfx.sparkle();
     await hop(d, m, 0.1, 0.5);
@@ -81,7 +81,7 @@ function bedArt() {
 export const page1 = {
   id: 'p1', title: '1 · Peekaboo', kind: 'page',
   async run(d) {
-    await d.spread({ mood: 'morning', age: 0, cues: ['p1.intro', 'p1.find', 'p1.more', 'p1.back', 'p1.end'], preload: ['p1.boo', 'p1.boo2', 'p1.moon'] });
+    await d.spread({ scene: 'nursery', mood: 'morning', age: 0, cues: ['p1.intro', 'p1.find', 'p1.more', 'p1.back', 'p1.end'], preload: ['p1.boo', 'p1.boo2', 'p1.moon'] });
     const mum = await d.add({ id: 'mum', art: mumArt, state: { hide: true }, h: 0.7, x: -0.74, z: 0.1, ax: 0, hidden: true });
     const baby = await d.add({ id: 'baby', art: babyArt, state: {}, h: 0.3, x: -0.3, z: 0.14, hidden: true, poke: (p, d) => { d.sfx.laughTiny(); hop(d, p, 0.03, 0.3); } });
     const win = await d.add({ id: 'window', art: windowArt, h: 0.4, x: 0.82, z: -0.1, hidden: true, poke: (p, d) => d.bark('p1.moon', p, { wait: false, ambient: true }) });
@@ -181,7 +181,7 @@ function doorArt(s) { return { inner: K.door(-26, -96, 52, 96, { open: false }),
 export const page2 = {
   id: 'p2', title: '2 · The Top of the World', kind: 'page',
   async run(d) {
-    await d.spread({ mood: 'morning', age: 0.03, cues: ['p2.words', 'p2.up', 'p2.lying1', 'p2.lying2', 'p2.capital', 'p2.end'], preload: ['p2.kid', 'p2.kid.small', 'p2.dad.last1', 'p2.dad.last2', 'p2.dad.really', 'p2.dad.groan'] });
+    await d.spread({ scene: 'kitchen', mood: 'morning', age: 0.03, cues: ['p2.words', 'p2.up', 'p2.lying1', 'p2.lying2', 'p2.capital', 'p2.end'], preload: ['p2.kid', 'p2.kid.small', 'p2.dad.last1', 'p2.dad.last2', 'p2.dad.really', 'p2.dad.groan'] });
     const fridge = await d.add({ id: 'fridge', art: fridgeArt, h: 0.46, x: -0.98, z: -0.02, hidden: true });
     const mag = await d.add({ id: 'magnets', parent: fridge, atArt: [0, -64], art: () => magnets('ONE'), h: 0.095, depth: 0.008 });
     const clock = await d.add({ id: 'clock', art: clockArt, h: 0.36, x: -0.52, z: -0.16, hidden: true });
@@ -319,7 +319,7 @@ function mumSitArt(s) {
 export const page3 = {
   id: 'p3', title: '3 · The Fox on Page Four', kind: 'page',
   async run(d) {
-    await d.spread({ mood: 'lamp', age: 0.06, cues: ['p3.intro', 'p3.fox', 'p3.again', 'p3.words', 'p3.sleep', 'p3.end'], preload: ['p3.mum.read', 'p3.mum.empty', 'p3.mum.there', 'p3.mum.cat', 'p3.mum.sleepy', 'p3.mum.end', 'p3.kid', 'p3.kid.again', 'p3.kid.fox', 'p3.kid.sleepy'] });
+    await d.spread({ scene: 'bedroom', mood: 'lamp', age: 0.06, cues: ['p3.intro', 'p3.fox', 'p3.again', 'p3.words', 'p3.sleep', 'p3.end'], preload: ['p3.mum.read', 'p3.mum.empty', 'p3.mum.there', 'p3.mum.cat', 'p3.mum.sleepy', 'p3.mum.end', 'p3.kid', 'p3.kid.again', 'p3.kid.fox', 'p3.kid.sleepy'] });
     const mum = await d.add({ id: 'mum', art: mumSitArt, state: {}, h: 0.56, x: -0.8, z: 0.04, ax: 0, hidden: true });
     const slippers = await d.add({ id: 'slippers', art: slippersArt, state: { tail: true }, h: 0.22, x: -1.0, z: 0.24, hidden: true });
     const toys = await d.add({ id: 'toybox', art: () => ({ inner: K.toybox(-22, -34, 44, 34), box: [-24, -36, 48, 38] }), h: 0.15, x: -0.42, z: -0.24, hidden: true, poke: (p, d) => { d.sfx.poke(); hop(d, p, 0.03, 0.3); } });

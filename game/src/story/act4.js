@@ -2,7 +2,7 @@
 import { K, C, figure, actCard, toss, slideTo, spinTo, hop, tapToShout, shrink, queue, ease, lerp } from './lib.js';
 import { foxSays, pagePips } from './act1.js';
 
-const YOU = C.blue, KID = C.gkid, GKID = C.kid, SKIN = '#F3D9C0', OLD = C.grey;
+const YOU = C.blue, KID = C.gkid, GKID = C.kid, SKIN = C.skin, OLD = C.grey;
 
 // You, old, in the good chair. The glasses are a separate card, so they can come off.
 export function chairArt(s) {
@@ -59,7 +59,7 @@ export const act4 = {
       if (s.tail) inner += `<path d="M10 -26 Q12 -4 -6 8" fill="none" stroke="${C.ink}" stroke-width="${sw}" stroke-linecap="round"/><path d="M10 -26 Q12 -4 -6 8" fill="none" stroke="${C.red}" stroke-width="${iw}" stroke-linecap="round"/><circle cx="0" cy="-30" r="14" fill="${C.red}"/>`;
       return { inner, box: [-32, -56, 64, 78] };
     };
-    const m = await actCard(d, { num: 'IV', ch: '.', sub: ['a comma.', 'the sentence wasn’t over after all.'], mood: 'afternoon', age: 0.55, markOpts: { art: commaArt, state: { tail: false }, h: 0.4 } });
+    const m = await actCard(d, { num: 'IV', ch: '.', sub: ['a comma.', 'the sentence wasn’t over after all.'], mood: 'afternoon', age: 0.55, scene: 'card-autumn', markOpts: { art: commaArt, state: { tail: false }, h: 0.4 } });
     const hand = await d.add({ id: 'little-hand', parent: m, atArt: [6, -18], art: () => ({ inner: K.L(0, 0, 40, 10, { sw: 12, stroke: C.ink }) + K.L(0, 0, 40, 10, { sw: 9, stroke: GKID }) + K.E(-2, 0, 8, 7, { fill: SKIN, sw: 1.3 }), box: [-12, -9, 56, 22] }), pivot: [0, 0], h: 0.07, depth: 0.012, hidden: true });
     await d.click(m);
     // somebody small grabs the full stop, and tugs a little tail out of it
@@ -87,7 +87,7 @@ export const act4 = {
 export const page11 = {
   id: 'p11', title: '11 · Read It Again', kind: 'page',
   async run(d) {
-    await d.spread({ mood: 'afternoon', age: 0.62, cues: ['p11.fox', 'p11.heart', 'p11.tape', 'p11.give'], preload: ['p11.gk.read', 'p11.gk.omt', 'p11.gk.me', 'p11.you.fox'] });
+    await d.spread({ scene: 'living2', mood: 'afternoon', age: 0.62, cues: ['p11.fox', 'p11.heart', 'p11.tape', 'p11.give'], preload: ['p11.gk.read', 'p11.gk.omt', 'p11.gk.me', 'p11.you.fox'] });
     const chair = await d.add({ id: 'you', art: chairArt, state: {}, h: 0.56, x: -0.62, z: 0.04, hidden: true });
     const glasses = await d.add({ id: 'glasses', parent: chair, atArt: [0, -107], art: glassesArt, pivot: 'center', h: 0.04, depth: 0.004, click: false });
     const gk = await d.add({ id: 'grandkid', parent: chair, atArt: [26, -36], art: grandkidArt, state: {}, h: 0.22, ax: 0, depth: 0.016, poke: (p, d) => { d.sfx.laughTiny(); hop(d, p, 0.02, 0.3); } });
@@ -188,7 +188,7 @@ function tellArt() {
 export const page12 = {
   id: 'p12', title: '12 · The Best Lie There Is', kind: 'page',
   async run(d) {
-    await d.spread({ mood: 'golden', age: 0.7, cues: ['p12.intro', 'p12.lying', 'p12.glasses', 'p12.tell', 'p12.dont', 'p12.shout', 'p12.end'], preload: ['p12.gk', 'p12.kid.last', 'p12.kid.groan', 'p12.you.soft', 'p12.you.shout'] });
+    await d.spread({ scene: 'living3', mood: 'golden', age: 0.7, cues: ['p12.intro', 'p12.lying', 'p12.glasses', 'p12.tell', 'p12.dont', 'p12.shout', 'p12.end'], preload: ['p12.gk', 'p12.kid.last', 'p12.kid.groan', 'p12.you.soft', 'p12.you.shout'] });
     const win = await d.add({ id: 'window', art: windowArt12, h: 0.4, x: -0.62, z: -0.47, fall: 'forward', hidden: true });
     const you = await d.add({ id: 'you', art: chairArt, state: {}, h: 0.52, x: -0.7, z: 0.04, hidden: true });
     const glasses = await d.add({ id: 'glasses', parent: you, atArt: [0, -107], art: glassesArt, pivot: 'center', h: 0.04, depth: 0.004 });

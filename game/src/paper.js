@@ -30,20 +30,32 @@ function noiseTile() {
   return c;
 }
 
-// A page: paper colour, grain, a shadow toward the spine, soft edges.
+// A page: paper colour and grain (paintPaper), then whatever is printed on
+// it, then age, a shadow toward the spine and soft edges (finishPaper).
 // side: 'L' (spine on the right of the canvas) or 'R' (spine on the left).
 export function paintPaper(ctx, W, H, o = {}) {
-  const { tint = '#FBF6EA', side = 'R', age = 0, seed = 1 } = o;
+  const { tint = '#FBF6EA', finish = true } = o;
   ctx.save();
   ctx.fillStyle = tint;
   ctx.fillRect(0, 0, W, H);
-  // grain
   ctx.globalAlpha = 0.07;
   ctx.globalCompositeOperation = 'multiply';
-  const pat = ctx.createPattern(noiseTile(), 'repeat');
-  ctx.fillStyle = pat;
+  ctx.fillStyle = ctx.createPattern(noiseTile(), 'repeat');
   ctx.fillRect(0, 0, W, H);
-  ctx.globalCompositeOperation = 'source-over';
+  ctx.restore();
+  if (finish) finishPaper(ctx, W, H, o);
+}
+export function finishPaper(ctx, W, H, o = {}) {
+  const { side = 'R', age = 0, seed = 1, printed = false } = o;
+  ctx.save();
+  // a printed page keeps the paper's grain on top of the ink
+  if (printed) {
+    ctx.globalAlpha = 0.06;
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.fillStyle = ctx.createPattern(noiseTile(), 'repeat');
+    ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'source-over';
+  }
   // age: a warm wash and a few foxing spots
   if (age > 0) {
     ctx.globalAlpha = age * 0.22;

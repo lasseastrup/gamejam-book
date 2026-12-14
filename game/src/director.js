@@ -7,7 +7,8 @@
 import * as THREE from 'three';
 import { Piece, rasterize } from './pieces.js';
 import { PW, PD, TEX, makeCanvas, pageXY } from './book.js';
-import { paintPaper } from './paper.js';
+import { paintPaper, finishPaper } from './paper.js';
+import { SCENES, sceneryPieces, paintGround } from './art/scenery.js';
 import { clamp } from './stage.js';
 
 // The hint: after this long stuck (nothing done that the page wanted, not
@@ -343,8 +344,9 @@ export class Director {
   async makePage(side, spec = {}) {
     const c = makeCanvas(TEX.w, TEX.h);
     const ctx = c.getContext('2d');
-    paintPaper(ctx, TEX.w, TEX.h, { side, age: spec.age ?? this.age, tint: spec.tint, seed: spec.seed || 1 });
+    paintPaper(ctx, TEX.w, TEX.h, { side, tint: spec.tint, finish: false });
     const xy = (x, z) => pageXY(side, x, z);
+    if (spec.ground) paintGround(ctx, { W: TEX.w, H: TEX.h, side, xy }, spec.ground);
     for (const pr of spec.print || []) {
       // pr: { inner, box: [x, y, w, h], x, z (world centre), w (world width) }
       const [bx, by, bw, bh] = pr.box;
@@ -359,7 +361,25 @@ export class Director {
       ctx.restore();
     }
     spec.draw?.(ctx, { xy, W: TEX.w, H: TEX.h, side });
+    finishPaper(ctx, TEX.w, TEX.h, { side, age: spec.age ?? this.age, seed: spec.seed || 1, printed: !!spec.ground });
     return c;
+  }
+
+  // The scenery of a spread (see art/scenery.js): backdrops, hills and tufts,
+  // built while the page turns and standing up once it has landed.
+  async _buildScenery(scene) {
+    if (!scene) return [];
+    return Promise.all(sceneryPieces(scene).map(async o => {
+      const p = new Piece(this.book, Object.assign({ click: false, fall: 'forward' }, o));
+      p.scenery = true;
+      await p.build();
+      p.setVisible(false);
+      return p;
+    }));
+  }
+  _raiseScenery(ps) {
+    this.pieces.unshift(...ps);
+    ps.forEach((p, i) => this.wait(0.05 + i * 0.07).then(() => { if (!p.front) return; p.setVisible(true); p.rise(0.9); }));
   }
 
   // Everything on one side of the open book as a flat picture: the page and
@@ -371,7 +391,7 @@ export class Director {
     const list = this.pieces.filter(p => p.visible && p.front && this.sideOf(p) === side);
     this.book.group.updateMatrixWorld(true);
     const v = new THREE.Vector3();
-    const items = list.map(p => { p.front.getWorldPosition(v); return { p, y: v.y }; }).sort((a, b) => a.y - b.y);
+    const items = list.map(p => { p.front.getWorldPosition(v); return { p, y: v.y - (p.scenery ? 10 : 0) }; }).sort((a, b) => a.y - b.y);
     for (const { p } of items) {
       const mesh = p.o.fall === 'forward' ? p.back : p.front;
       const pos = mesh.geometry.getAttribute('position');
@@ -395,7 +415,14 @@ export class Director {
   async spread(spec = {}) {
     if (!spec.keepText) this.lines.clear({ keepPinned: !!spec.keepPinned });
     if (spec.age != null) this.age = spec.age;
-    const [L, R] = await Promise.all([this.makePage('L', spec.left || {}), this.makePage('R', spec.right || {})]);
+    const scene = spec.scene ? SCENES[spec.scene] : null;
+    if (spec.scene && !scene) console.warn('no such scene:', spec.scene);
+    const ground = side => scene ? { ground: (side === 'L' ? scene.groundL : scene.groundR) || scene.ground } : {};
+    let [L, R, scenery] = await Promise.all([
+      this.makePage('L', Object.assign(ground('L'), spec.left || {})),
+      this.makePage('R', Object.assign(ground('R'), spec.right || {})),
+      this._buildScenery(scene),
+    ]);
     if (spec.mood && spec.mood !== this.mood) { this.mood = spec.mood; this.stage.setMood(spec.mood, spec.moodTime ?? 2.5); }
     const old = this.pieces.slice();
     if (this.book.openAmount > 0.5) {
@@ -419,8 +446,15 @@ export class Director {
       for (const p of old) this.remove(p);
       this.book.setPage('L', L);
       this.book.setPage('R', R);
-      if (spec.open !== false) await Promise.all([this.book.open(2.4), this.stage.moveCamera(this.POSE.open, 2.6)]);
+      if (spec.open !== false) {
+        const opening = Promise.all([this.book.open(2.4), this.stage.moveCamera(this.POSE.open, 2.6)]);
+        const sc = scenery;
+        this.wait(1.7).then(() => this._raiseScenery(sc));
+        await opening;
+        scenery = null;
+      }
     }
+    if (scenery) this._raiseScenery(scenery);
     if (spec.cues) this.voice.preload(spec.cues);
     if (spec.preload) this.voice.preload(spec.preload);
   }

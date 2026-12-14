@@ -6,7 +6,7 @@ const YOU = C.blue, PERSON = C.yellow;
 export const act2 = {
   id: 'act2', title: 'Act II — ?', kind: 'act',
   async run(d) {
-    const m = await actCard(d, { num: 'II', ch: '?', sub: ['a question. a dare.', 'a held breath.'], voice: 'act2.card', mood: 'noon', age: 0.1 });
+    const m = await actCard(d, { num: 'II', ch: '?', sub: ['a question. a dare.', 'a held breath.'], voice: 'act2.card', mood: 'noon', age: 0.1, scene: 'card-day' });
     await d.click(m);
     // the question mark tips its hat, and waits to be asked
     d.sfx.whoosh(false);
@@ -68,7 +68,7 @@ function splashArt() { return { inner: K.splash(0, -6), box: [-34, -44, 68, 48] 
 function swimmersArt(s) {
   let inner = '';
   const heads = s.all ? [[-40, '#4A3B30', 'short'], [-12, '#3C2C22', 'long'], [16, '#4A3B30', 'short'], [44, '#4A3B30', 'bun']] : [[0, C.hair, 'short']];
-  for (const [x, col, hair] of heads) inner += K.O(x, -16, 11, { sw: 1.4 }) + K.hairShape(x, -16, 11, hair, col) + K.face(x, -16, 11, 'happy', 'grin');
+  for (const [x, col, hair] of heads) inner += K.O(x, -16, 11, { sw: 1.4, fill: C.skin }) + K.hairShape(x, -16, 11, hair, col) + K.face(x, -16, 11, 'happy', 'grin');
   inner += K.PL('M-60 -2 q6 -5 12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0', { stroke: '#F4F1E8', sw: 2.2 });
   return { inner, box: [-62, -32, 124, 34] };
 }
@@ -78,36 +78,12 @@ function gullArt(s) {
     (s.chip ? K.R(19, -42, 10, 3, { fill: C.yellow, sw: 0.8 }) : '');
   return { inner, box: [-14, -48, 46, 50] };
 }
-function seaPrint(ctx, { xy, W }) {
-  // the sea, printed flat across the back of both pages
-  const [, y0] = xy(0, -0.5), [, y1] = xy(0, 0.12);
-  const g = ctx.createLinearGradient(0, y0, 0, y1);
-  g.addColorStop(0, '#A7CDDD'); g.addColorStop(1, '#79A9C2');
-  ctx.save();
-  ctx.globalAlpha = 0.9;
-  ctx.fillStyle = g;
-  ctx.fillRect(0, y0, W, y1 - y0);
-  ctx.strokeStyle = 'rgba(250,247,238,0.85)';
-  ctx.lineWidth = 4; ctx.lineCap = 'round';
-  for (let row = 0; row < 6; row++) {
-    const y = y0 + 50 + row * (y1 - y0 - 80) / 5;
-    for (let x = (row % 2) * 75 + 30; x < W - 60; x += 150) {
-      ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 15, y - 12, x + 30, y); ctx.quadraticCurveTo(x + 45, y - 12, x + 60, y); ctx.stroke();
-    }
-  }
-  ctx.globalAlpha = 1;
-  ctx.strokeStyle = 'rgba(46,42,38,0.55)'; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.moveTo(0, y1); ctx.lineTo(W, y1); ctx.stroke();
-  ctx.restore();
-}
-
 export const page4 = {
   id: 'p4', title: '4 · The Pier', kind: 'page',
   async run(d) {
     await d.spread({
-      mood: 'noon', age: 0.12, cues: ['p4.intro', 'p4.june', 'p4.jump', 'p4.splash', 'p4.ask', 'p4.yes'],
+      scene: 'pier', mood: 'noon', age: 0.12, cues: ['p4.intro', 'p4.june', 'p4.jump', 'p4.splash', 'p4.ask', 'p4.yes'],
       preload: ['p4.you.shout', 'p4.you.ask', 'p4.friends.five', 'p4.friends.yes', 'p4.friends.go', 'p4.you.cold'],
-      left: { draw: seaPrint }, right: { draw: seaPrint },
     });
     d.sfx.sea(true, 0.1);
     const friends = await d.add({ id: 'friends', art: friendsArt, state: {}, h: 0.6, x: -0.68, z: 0.02, hidden: true, poke: (p, d) => { d.sfx.laughTiny(); hop(d, p, 0.02, 0.3); } });
@@ -254,7 +230,7 @@ function shedDoorArt(s) { return { inner: K.door(-28, -100, 56, 100, { open: !!s
 export const page5 = {
   id: 'p5', title: '5 · The Bike Shed', kind: 'page',
   async run(d) {
-    await d.spread({ mood: 'afternoon', age: 0.15, cues: ['p5.disaster', 'p5.bell', 'p5.saysit', 'p5.door', 'p5.palm', 'p5.yes'], preload: ['p5.you.ask', 'p5.person.um', 'p5.person.yes'] });
+    await d.spread({ scene: 'shed', mood: 'afternoon', age: 0.15, cues: ['p5.disaster', 'p5.bell', 'p5.saysit', 'p5.door', 'p5.palm', 'p5.yes'], preload: ['p5.you.ask', 'p5.person.um', 'p5.person.yes'] });
     d.sfx.rain(true, 0.035);
     const shed = await d.add({ id: 'shed', art: shedArt, h: 0.44, x: 0.6, z: -0.47, fall: 'forward', hidden: true, poke: (p, d) => { d.sfx.rain(true, 0.07); setTimeout(() => d.sfx.rain(true, 0.035), 2500); } });
     const bikes = await d.add({ id: 'bikes', art: bikesArt, state: {}, h: 0.27, x: -0.7, z: 0.0, hidden: true });
@@ -378,7 +354,7 @@ function rotaArt() {
 export const page6 = {
   id: 'p6', title: '6 · All of Them', kind: 'page',
   async run(d) {
-    await d.spread({ mood: 'lamp', age: 0.18, cues: ['p6.intro', 'p6.lights', 'p6.dance', 'p6.promise', 'p6.vow'], preload: ['p6.you.song', 'p6.staff', 'p6.uncle.a', 'p6.uncle.b', 'p6.you.every', 'p6.person.every'] });
+    await d.spread({ scene: 'party', mood: 'lamp', age: 0.18, cues: ['p6.intro', 'p6.lights', 'p6.dance', 'p6.promise', 'p6.vow'], preload: ['p6.you.song', 'p6.staff', 'p6.uncle.a', 'p6.uncle.b', 'p6.you.every', 'p6.person.every'] });
     const lights = await d.add({ id: 'lights', art: lightsArt, state: {}, h: 0.44, x: -0.6, z: -0.47, fall: 'forward', hidden: true, poke: (p, d) => d.sfx.sparkle() });
     const staff = await d.add({ id: 'staff', art: staffArt, state: {}, h: 0.5, x: -1.02, z: 0.0, ax: 0, hidden: true });
     const uncles = await d.add({ id: 'uncles', art: unclesArt, h: 0.5, x: -0.5, z: 0.06, hidden: true });

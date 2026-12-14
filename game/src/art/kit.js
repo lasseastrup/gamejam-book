@@ -3,11 +3,11 @@
 // Drawing library for the storyboard panels. Internal coordinates: 480 x 300.
 
 export const C = {
-  table: '#E7DCC6', paper: '#FBF6EA', paper2: '#EFE5D1', ink: '#2E2A26', pencil: '#B3AB9D',
+  table: '#E7DCC6', skin: '#F3D5BA', cheek: '#EE9C8C', legs: '#4E3B30', shoe: '#6B4A3A', paper: '#FBF6EA', paper2: '#EFE5D1', ink: '#3B2C24', pencil: '#B3AB9D',
   red: '#C4462F', yellow: '#E5AC2E', sky: '#A9CBDC', blue: '#46719C', cover: '#3F5A73',
   mum: '#B9674C', dad: '#6F8E62', kid: '#86629E', gkid: '#3F9188', hair: '#4A3B30', grey: '#C9C2B6',
   wall: '#F1E6D0', wood: '#B88A5E', sea: '#8DB9CF', glow: '#F6D77A', night: '#3A4466', dark: '#26221F',
-  shadow: 'rgba(46,42,38,0.18)', friend1: '#C9A27E', friend2: '#9C8FB0', midwife: '#7FA7A0'
+  shadow: 'rgba(59,44,36,0.18)', friend1: '#C9A27E', friend2: '#9C8FB0', midwife: '#7FA7A0'
 };
 
 export const n = v => (Math.round(v * 10) / 10).toString();
@@ -138,17 +138,27 @@ export function tab(x = 330, o = {}) {
 export function hairShape(x, hy, r, style, color) {
   if (!style) return '';
   const top = hy - r;
+  if (style !== 'temples') {
+    const shine = `<path d="M${n(x - r * .62)} ${n(top + r * .28)} Q${n(x - r * .25)} ${n(top - r * .02)} ${n(x + r * .12)} ${n(top + r * .02)}" stroke="#FFFFFF" stroke-opacity="0.32" stroke-width="${n(Math.max(0.8, r * .13))}" fill="none" stroke-linecap="round"/>`;
+    return hairShape0(x, hy, r, style, color) + shine;
+  }
+  return hairShape0(x, hy, r, style, color);
+}
+function hairShape0(x, hy, r, style, color) {
+  const top = hy - r;
   if (style === 'short') return P(`M${n(x - r * 1.02)} ${n(hy - r * .1)} Q${n(x - r)} ${n(top - r * .25)} ${n(x)} ${n(top - r * .12)} Q${n(x + r)} ${n(top - r * .25)} ${n(x + r * 1.02)} ${n(hy - r * .1)} Q${n(x + r * .5)} ${n(top + r * .45)} ${n(x - r * 1.02)} ${n(hy - r * .1)} Z`, { fill: color, sh: false, sw: 1.2 });
   if (style === 'long') return P(`M${n(x - r * 1.08)} ${n(hy + r * 1.15)} Q${n(x - r * 1.35)} ${n(top - r * .1)} ${n(x)} ${n(top - r * .15)} Q${n(x + r * 1.35)} ${n(top - r * .1)} ${n(x + r * 1.08)} ${n(hy + r * 1.15)} L${n(x + r * .78)} ${n(hy + r * 1.15)} Q${n(x + r * .6)} ${n(top + r * .5)} ${n(x)} ${n(top + r * .42)} Q${n(x - r * .6)} ${n(top + r * .5)} ${n(x - r * .78)} ${n(hy + r * 1.15)} Z`, { fill: color, sh: false, sw: 1.2 });
-  if (style === 'bun') return O(x, top - r * .15, r * .45, { fill: color, sh: false, sw: 1.2 }) + hairShape(x, hy, r, 'short', color);
+  if (style === 'bun') return O(x, top - r * .15, r * .45, { fill: color, sh: false, sw: 1.2 }) + hairShape0(x, hy, r, 'short', color);
   if (style === 'temples') return P(`M${n(x - r * 1.02)} ${n(hy - r * .1)} Q${n(x - r)} ${n(top - r * .25)} ${n(x)} ${n(top - r * .12)} Q${n(x + r)} ${n(top - r * .25)} ${n(x + r * 1.02)} ${n(hy - r * .1)} Q${n(x + r * .5)} ${n(top + r * .45)} ${n(x - r * 1.02)} ${n(hy - r * .1)} Z`, { fill: C.hair, sh: false, sw: 1.2 }) +
     E(x - r * .92, hy - r * .15, r * .18, r * .32, { fill: C.grey, sw: 0.8 }) + E(x + r * .92, hy - r * .15, r * .18, r * .32, { fill: C.grey, sw: 0.8 });
   return '';
 }
-export function face(x, hy, r, eyes, mouth) {
+export function face(x, hy, r, eyes, mouth, o = {}) {
   let s = '';
-  const ex = r * .36, ey = hy - r * .02, er = Math.max(r * .1, 0.9);
-  if (eyes === 'open') s += `<circle cx="${n(x - ex)}" cy="${n(ey)}" r="${n(er)}" fill="${C.ink}"/><circle cx="${n(x + ex)}" cy="${n(ey)}" r="${n(er)}" fill="${C.ink}"/>`;
+  const ex = r * .36, ey = hy - r * .02, er = Math.max(r * .11, 0.95);
+  if (o.cheeks !== false) s += `<ellipse cx="${n(x - r * .56)}" cy="${n(hy + r * .3)}" rx="${n(r * .19)}" ry="${n(r * .13)}" fill="${C.cheek}" opacity="0.7"/><ellipse cx="${n(x + r * .56)}" cy="${n(hy + r * .3)}" rx="${n(r * .19)}" ry="${n(r * .13)}" fill="${C.cheek}" opacity="0.7"/>`;
+  if (eyes === 'open') s += `<circle cx="${n(x - ex)}" cy="${n(ey)}" r="${n(er)}" fill="${C.ink}"/><circle cx="${n(x + ex)}" cy="${n(ey)}" r="${n(er)}" fill="${C.ink}"/>` +
+    (er > 1.4 ? `<circle cx="${n(x - ex + er * .35)}" cy="${n(ey - er * .35)}" r="${n(er * .32)}" fill="#FFFFFF"/><circle cx="${n(x + ex + er * .35)}" cy="${n(ey - er * .35)}" r="${n(er * .32)}" fill="#FFFFFF"/>` : '');
   if (eyes === 'closed' || eyes === 'happy') {
     const d = eyes === 'closed' ? r * .18 : -r * .18;
     s += PL(`M${n(x - ex - r * .17)} ${n(ey)} Q${n(x - ex)} ${n(ey + d)} ${n(x - ex + r * .17)} ${n(ey)}`, { sw: 1.1 });
@@ -168,30 +178,34 @@ export function face(x, hy, r, eyes, mouth) {
 // arms: [left, right] angles in degrees from straight down; 90 = out to the side, 180 = straight up
 export function person(o) {
   const { x, y, h = 120, body = C.blue, kind = 'adult', arms = [12, 12], legs = 'stand', hair = null, hairColor = C.hair,
-    eyes = 'open', mouth = null, glasses = false, legColor = C.ink, hood = false, armLen = 1 } = o;
+    eyes = 'open', mouth = null, glasses = false, legColor = C.legs, hood = false, armLen = 1, skin = C.skin } = o;
   const k = kind === 'child'
     ? { r: .155, hip: .36, sw: .16, bw: .2, leg: .09, arm: .31, armw: .085 }
-    : { r: .11, hip: .42, sw: .14, bw: .17, leg: .07, arm: .35, armw: .075 };
+    : { r: .11, hip: .42, sw: .14, bw: .19, leg: .082, arm: .35, armw: .075 };
   const r = k.r * h, hy = y - h + r, ys = y - h + 2 * r + .02 * h, yh = y - k.hip * h;
-  const lw = k.leg * h, lx = .065 * h;
+  const lw = k.leg * h, lx = .068 * h;
   let s = '';
-  if (legs === 'stand') {
-    s += L(x - lx, yh, x - lx, y - lw / 2, { sw: lw, stroke: legColor });
-    s += L(x + lx, yh, x + lx, y - lw / 2, { sw: lw, stroke: legColor });
-  } else if (legs === 'run') {
-    s += PL(`M${n(x - lx * .5)} ${n(yh)} L${n(x - .2 * h)} ${n(yh + .2 * h)} L${n(x - .28 * h)} ${n(y - .05 * h)}`, { sw: lw, stroke: legColor });
-    s += PL(`M${n(x + lx * .5)} ${n(yh)} L${n(x + .14 * h)} ${n(yh + .16 * h)} L${n(x + .24 * h)} ${n(y - lw / 2)}`, { sw: lw, stroke: legColor });
-  } else if (legs === 'tuck') {
-    s += PL(`M${n(x - lx)} ${n(yh)} L${n(x - lx - .12 * h)} ${n(yh + .1 * h)} L${n(x - lx - .02 * h)} ${n(yh + .2 * h)}`, { sw: lw, stroke: legColor });
-    s += PL(`M${n(x + lx)} ${n(yh)} L${n(x + lx + .12 * h)} ${n(yh + .1 * h)} L${n(x + lx + .02 * h)} ${n(yh + .2 * h)}`, { sw: lw, stroke: legColor });
-  } else if (legs === 'sit') {
-    s += L(x - lx, yh, x - lx, yh + .2 * h, { sw: lw, stroke: legColor });
-    s += L(x + lx, yh, x + lx, yh + .2 * h, { sw: lw, stroke: legColor });
-  } else if (legs === 'bend') {
-    s += PL(`M${n(x - lx)} ${n(yh)} L${n(x - lx - .1 * h)} ${n(yh + .2 * h)} L${n(x - lx)} ${n(y - lw / 2)}`, { sw: lw, stroke: legColor });
-    s += PL(`M${n(x + lx)} ${n(yh)} L${n(x + lx + .1 * h)} ${n(yh + .2 * h)} L${n(x + lx)} ${n(y - lw / 2)}`, { sw: lw, stroke: legColor });
+  // legs, as [from, knee, foot] or [from, foot]; a little shoe at each foot
+  let lg = [];
+  if (legs === 'stand') lg = [[[x - lx, yh], [x - lx, y - lw / 2]], [[x + lx, yh], [x + lx, y - lw / 2]]];
+  else if (legs === 'run') lg = [[[x - lx * .5, yh], [x - .2 * h, yh + .2 * h], [x - .28 * h, y - .05 * h]], [[x + lx * .5, yh], [x + .14 * h, yh + .16 * h], [x + .24 * h, y - lw / 2]]];
+  else if (legs === 'tuck') lg = [[[x - lx, yh], [x - lx - .12 * h, yh + .1 * h], [x - lx - .02 * h, yh + .2 * h]], [[x + lx, yh], [x + lx + .12 * h, yh + .1 * h], [x + lx + .02 * h, yh + .2 * h]]];
+  else if (legs === 'sit') lg = [[[x - lx, yh], [x - lx, yh + .2 * h]], [[x + lx, yh], [x + lx, yh + .2 * h]]];
+  else if (legs === 'bend') lg = [[[x - lx, yh], [x - lx - .1 * h, yh + .2 * h], [x - lx, y - lw / 2]], [[x + lx, yh], [x + lx + .1 * h, yh + .2 * h], [x + lx, y - lw / 2]]];
+  for (const pts of lg) {
+    s += PL('M' + pts.map(([a, b]) => `${n(a)} ${n(b)}`).join(' L'), { sw: lw, stroke: legColor });
+    if (legs !== 'sit' && legs !== 'tuck') {
+      const [fx, fy] = pts[pts.length - 1], dir = fx < x ? -1 : 1;
+      s += E(fx + dir * lw * .28, fy + lw * .18, lw * .78, lw * .5, { fill: C.shoe, sw: 1.1 });
+    }
   }
-  s += P(`M${n(x - k.sw * h)} ${n(ys)} L${n(x + k.sw * h)} ${n(ys)} L${n(x + k.bw * h)} ${n(yh + .05 * h)} L${n(x - k.bw * h)} ${n(yh + .05 * h)} Z`, { fill: body, sh: false });
+  // the body: rounded shoulders, a soft shade on the right and light on the left
+  const long = kind !== 'child' && (legs === 'stand' || legs === 'run' || legs === 'bend');
+  const l0 = x - k.sw * h, r0 = x + k.sw * h, l1 = x - k.bw * h, r1 = x + k.bw * h, by = yh + (long ? .1 : .05) * h, rr = Math.min(k.sw * h * .5, .06 * h);
+  const bodyD = `M${n(l0 + rr)} ${n(ys)} L${n(r0 - rr)} ${n(ys)} Q${n(r0)} ${n(ys)} ${n(r0 + rr * .15)} ${n(ys + rr)} L${n(r1)} ${n(by)} L${n(l1)} ${n(by)} L${n(l0 - rr * .15)} ${n(ys + rr)} Q${n(l0)} ${n(ys)} ${n(l0 + rr)} ${n(ys)} Z`;
+  s += P(bodyD, { fill: body, sh: false });
+  s += `<path d="M${n(x + k.sw * h * .3)} ${n(ys + 1)} L${n(r0 - rr)} ${n(ys + 1)} Q${n(r0 - 1)} ${n(ys + 1)} ${n(r0 - .8 + rr * .1)} ${n(ys + rr)} L${n(r1 - 1)} ${n(by - 1)} L${n(x + k.bw * h * .25)} ${n(by - 1)} Z" fill="#2A1A10" opacity="0.13"/>`;
+  s += `<path d="M${n(l0 + rr * .9)} ${n(ys + 2.2)} L${n(l0 + rr * 1.9)} ${n(ys + 2.2)} L${n(l1 + rr * 1.4)} ${n(by - 2.5)} L${n(l1 + rr * .5)} ${n(by - 2.5)} Z" fill="#FFFFFF" opacity="0.16"/>`;
   const len = k.arm * h * armLen, aw = k.armw * h;
   const shL = [x - (k.sw * h - aw * .45), ys + aw * .55], shR = [x + (k.sw * h - aw * .45), ys + aw * .55];
   const endL = [shL[0] - len * Math.sin(rad(arms[0])), shL[1] + len * Math.cos(rad(arms[0]))];
@@ -201,8 +215,9 @@ export function person(o) {
     s += L(a[0], a[1], b[0], b[1], { sw: aw + 2.6, stroke: C.ink });
     s += L(a[0], a[1], b[0], b[1], { sw: aw, stroke: body });
   }
-  s += O(endL[0], endL[1], aw * .62, { sh: false, sw: 1.2 }) + O(endR[0], endR[1], aw * .62, { sh: false, sw: 1.2 });
-  s += O(x, hy, r, { sh: false });
+  s += O(endL[0], endL[1], aw * .62, { sh: false, sw: 1.2, fill: skin }) + O(endR[0], endR[1], aw * .62, { sh: false, sw: 1.2, fill: skin });
+  s += O(x, hy, r, { sh: false, fill: skin });
+  s += `<path d="M${n(x + r * .35)} ${n(hy - r * .86)} A${n(r)} ${n(r)} 0 0 1 ${n(x + r * .35)} ${n(hy + r * .86)} A${n(r * 1.25)} ${n(r * 1.25)} 0 0 0 ${n(x + r * .35)} ${n(hy - r * .86)} Z" fill="#B0603C" opacity="0.1"/>`;
   s += hairShape(x, hy, r, hair, hairColor);
   s += face(x, hy, r, eyes, mouth);
   if (glasses) s += `<circle cx="${n(x - r * .36)}" cy="${n(hy)}" r="${n(r * .24)}" fill="none" stroke="${C.ink}" stroke-width="1.1"/><circle cx="${n(x + r * .36)}" cy="${n(hy)}" r="${n(r * .24)}" fill="none" stroke="${C.ink}" stroke-width="1.1"/>` + L(x - r * .12, hy, x + r * .12, hy, { sw: 1.1 });
@@ -556,7 +571,7 @@ export function lying(x, y, len, body, o = {}) {
   const r = 11;
   let s = E(x + 4, y - 4, 16, 7, { fill: C.paper, sw: 1.3 });
   const hx = x + 6, hy = y - 12 - sit;
-  s += O(hx, hy, r, { sh: false });
+  s += O(hx, hy, r, { sh: false, fill: C.skin });
   s += hairShape(hx, hy, r, hair, hairColor);
   s += face(hx, hy, r, eyes, mouth);
   if (glasses) s += `<circle cx="${n(hx - r * .36)}" cy="${n(hy)}" r="${n(r * .24)}" fill="none" stroke="${C.ink}" stroke-width="1.1"/><circle cx="${n(hx + r * .36)}" cy="${n(hy)}" r="${n(r * .24)}" fill="none" stroke="${C.ink}" stroke-width="1.1"/>`;
@@ -578,21 +593,22 @@ export function speaker(x, y) {
 
 // Wrap art in a die-cut card: a margin of paper around the drawing and a thin
 // darker edge, like a shape cut out of printed card. box = [x, y, w, h] in art units.
+// edgeW: how far the darker cut edge shows beyond the paper (art units).
 export function cutout(inner, box, o = {}) {
-  const { margin = 3.2, paper = '#FFFBF1', edge = '#A39784', back = false, backColor = '#DCCFB8', px = 512 } = o;
-  const m = margin + 2;
+  const { margin = 3.2, edgeW = 0.7, paper = '#FFFBF1', edge = '#B5A184', back = false, backColor = '#DCCFB8', px = 512 } = o;
+  const m = margin + edgeW + 1.5;
   const vb = [box[0] - m, box[1] - m, box[2] + 2 * m, box[3] + 2 * m];
   const ratio = vb[3] / vb[2];
   const pw = Math.round(px), ph = Math.round(px * ratio);
   const f = back
-    ? `<feMorphology in="SourceAlpha" operator="dilate" radius="${margin + 0.7}" result="d"/><feFlood flood-color="${backColor}"/><feComposite in2="d" operator="in"/>`
+    ? `<feMorphology in="SourceAlpha" operator="dilate" radius="${n(margin + edgeW)}" result="d"/><feFlood flood-color="${backColor}"/><feComposite in2="d" operator="in"/>`
     : margin > 0
-      ? `<feMorphology in="SourceAlpha" operator="dilate" radius="${margin + 0.7}" result="d2"/><feFlood flood-color="${edge}"/><feComposite in2="d2" operator="in" result="e"/>` +
-        `<feMorphology in="SourceAlpha" operator="dilate" radius="${margin}" result="d"/><feFlood flood-color="${paper}"/><feComposite in2="d" operator="in" result="p"/>` +
+      ? `<feMorphology in="SourceAlpha" operator="dilate" radius="${n(margin + edgeW)}" result="d2"/><feFlood flood-color="${edge}"/><feComposite in2="d2" operator="in" result="e"/>` +
+        `<feMorphology in="SourceAlpha" operator="dilate" radius="${n(margin)}" result="d"/><feFlood flood-color="${paper}"/><feComposite in2="d" operator="in" result="p"/>` +
         `<feMerge><feMergeNode in="e"/><feMergeNode in="p"/><feMergeNode in="SourceGraphic"/></feMerge>`
       : `<feMerge><feMergeNode in="SourceGraphic"/></feMerge>`;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb.map(n).join(' ')}" width="${pw}" height="${ph}">` +
-    `<defs><filter id="f" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">${f}</filter></defs>` +
+    `<defs><filter id="f" filterUnits="userSpaceOnUse" x="${n(vb[0])}" y="${n(vb[1])}" width="${n(vb[2])}" height="${n(vb[3])}" color-interpolation-filters="sRGB">${f}</filter></defs>` +
     `<g filter="url(#f)">${inner}</g></svg>`;
   return { svg, vb, pw, ph };
 }
