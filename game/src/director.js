@@ -1,16 +1,19 @@
 // The director runs the pages: it builds spreads, listens to the player, and
-// gives the scripts small async verbs: say, bark, click, hold, use, turn.
-// Everything the player does happens in the book: point at things, press
-// them, hold them, and pick things up and carry them to where they belong.
+// gives the scripts small async verbs: say, bark, click, turn.
+// Everything the player does is a tap. Whatever the page is waiting for glows;
+// a tap on it, or near it, or on something standing in front of it, counts.
+// Nothing needs holding or dragging, and when several things glow, any order
+// will do. A tap anywhere opens the cover, and turns a page once it is done.
 import * as THREE from 'three';
 import { Piece, rasterize } from './pieces.js';
-import { PW, PD, YS, TEX, makeCanvas, pageXY } from './book.js';
+import { PW, PD, TEX, makeCanvas, pageXY } from './book.js';
 import { paintPaper } from './paper.js';
-import { ease, clamp, lerp } from './stage.js';
+import { clamp } from './stage.js';
 
-const HINT_AFTER = 14, HINT_EVERY = 8;
-const CARRY_Y = 0.2;      // how high a carried thing floats over the page
-const DRAG_PX = 14;       // a press that moves this far is a drag
+const HINT_AFTER = 6, HINT_EVERY = 5;   // seconds without a tap before the wanted things wiggle
+const GLOW_IN = 0.5;                    // a wanted thing starts to glow this long after it's wanted
+const NEAR_PX = 44;                     // a tap this close to a wanted thing (CSS px) counts as on it,
+const NEAR_FRAC = 0.04;                 // or this much of the frame's height, if that's more
 
 function visibleChain(o) {
   for (let x = o; x; x = x.parent) if (!x.visible) return false;
@@ -21,6 +24,7 @@ function visibleChain(o) {
 function waitable(director, w) {
   let resolve;
   const p = new Promise(r => (resolve = r));
+  w.t0 = director.stage.time;
   w.resolve = v => { director.waiters.delete(w); resolve(v); };
   director.waiters.add(w);
   p.cancel = () => director.waiters.delete(w);
@@ -34,287 +38,187 @@ export class Director {
     this.pieces = [];
     this.waiters = new Set();
     this.readers = new Set();
-    this.holds = new Set();
     this.ray = new THREE.Raycaster();
     this.ndc = new THREE.Vector2();
-    this.plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     this.hovered = null;
-    this.idle = 0;
+    this.mouse = null;        // where a mouse is pointing (touch has no hover)
+    this.idle = 0;            // seconds of waiting since the last tap, or since something new was wanted
     this.hintT = 0;
+    this.misses = 0;
     this.auto = false;
     this.autoT = 0;
     this.clock = () => stage.time;
     this.age = 0;
     this.mood = 'morning';
-    this.mouseInside = false;
-    this.carried = null;      // { p, home, k, t, target }
     this.narrating = 0;
 
     const frame = stage.frame;
-    frame.addEventListener('pointermove', e => { this.mouseInside = true; this._move(e); });
-    frame.addEventListener('pointerleave', () => { this.mouseInside = false; this._setHover(null); });
+    frame.addEventListener('pointermove', e => { this.mouse = e.pointerType === 'touch' ? null : { x: e.clientX, y: e.clientY }; });
+    frame.addEventListener('pointerleave', () => { this.mouse = null; this._setHover(null); });
     frame.addEventListener('pointerdown', e => this._down(e));
-    window.addEventListener('pointerup', e => this._up(e));
-    frame.addEventListener('contextmenu', e => { e.preventDefault(); if (this.carried) this.putBack(); });
+    frame.addEventListener('contextmenu', e => e.preventDefault());
     window.addEventListener('keydown', e => this._key(e));
     window.addEventListener('resize', () => lines.refit());
     stage.every(dt => this._update(dt));
   }
 
-  // ---------------------------------------------------------------- input
-  _ndc(e) {
-    const r = this.stage.canvas.getBoundingClientRect();
-    this.ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-    this.lastNdc = this.ndc.clone();
-  }
-  pick() {
-    if (!this.lastNdc) return null;
-    this.ray.setFromCamera(this.lastNdc, this.stage.camera);
-    const objs = [this.book.popups, this.book.corner, this.book.frontCover];
-    const hits = this.ray.intersectObjects(objs, true);
-    for (const h of hits) {
-      const o = h.object;
-      if (!visibleChain(o)) continue;
-      if (o.userData.action) {
-        if (o.userData.action === 'cover' && !this.coverActive) continue;
-        return { action: o.userData.action, point: h.point };
-      }
-      const p = o.userData.piece;
-      if (!p) continue;
-      if (!p.solidAt(h.uv, o.userData.isBack)) continue;
-      if (!this.touchable(p)) {
-        if (p.fold > 0.55) return null;   // flat print: the past, not touchable
-        continue;                        // a ghost, or the thing you're carrying: look through it
-      }
-      return { piece: p, point: h.point, art: o.userData.isBack ? null : p.uvToArt(h.uv) };
+  // ---------------------------------------------------------------- what's wanted
+  // Every piece a tap would answer, mapped to the target it counts as: the
+  // targets themselves, and anything standing on them (the magnets on the fridge
+  // count as the fridge, unless the magnets are a target of their own).
+  wanted() {
+    const m = new Map();
+    for (const w of this.waiters) {
+      if (w.kind !== 'click') continue;
+      for (const p of w.targets) if (p.visible && visibleChain(p.root)) m.set(p, p);
     }
-    return null;
+    if (!m.size) return m;
+    for (const q of this.pieces) {
+      if (m.has(q) || !q.visible) continue;
+      for (let a = q.o.parent; a; a = a.o.parent) if (m.get(a) === a) { m.set(q, a); break; }
+    }
+    return m;
+  }
+  _has(kind) {
+    const now = this.stage.time;
+    for (const w of this.waiters) if (w.kind === kind && (kind !== 'turn' || now - w.t0 > 0.3)) return true;
+    return false;
   }
   touchable(p) { return p.visible && p.clickable && !p.ghost && (p.fold < 0.55 || p.o.flatClick); }
 
-  _move(e) {
-    this._ndc(e);
-    this.idle = 0;
-  }
-  _setHover(hit) {
-    const p = hit?.piece || null;
-    if (this.hovered && this.hovered !== p) { this.hovered.hover = false; this.hovered.lit = false; }
-    this.hovered = p;
-    if (p) {
-      p.hover = true;
-      // carrying something: what it belongs to lights up
-      p.lit = !!this.carried && this._accepts(this.carried.p, p);
+  // Where a piece is on screen: the box around its solid card (frame pixels).
+  rectOf(p) {
+    const g = p.geom, s = p.solid || { u0: 0, u1: 1, v0: 0, v1: 1 };
+    if (!g) return null;
+    const x0 = -g.w / 2 + g.off[0], y0 = -g.h / 2 + g.off[1];
+    p.body.updateWorldMatrix(true, false);
+    const r = { l: Infinity, t: Infinity, r: -Infinity, b: -Infinity };
+    for (const [u, v] of [[s.u0, s.v0], [s.u1, s.v0], [s.u0, s.v1], [s.u1, s.v1]]) {
+      const q = this.stage.toScreen(p.body.localToWorld(new THREE.Vector3(x0 + u * g.w, y0 + v * g.h, 0)));
+      r.l = Math.min(r.l, q.x); r.r = Math.max(r.r, q.x); r.t = Math.min(r.t, q.y); r.b = Math.max(r.b, q.y);
     }
-    this.book.cornerHover = hit?.action === 'turn';
-    this.book.coverHover = hit?.action === 'cover' ? 1 : 0;
-    if (this.coverActive && this.book.openAmount < 0.01) this.book.setOpen(0);
-    this.stage.frame.classList.toggle('pointing', !!hit);
+    return r;
+  }
+  // The box around a target and everything standing on it.
+  _targetRect(target, want) {
+    let r = null;
+    for (const [q, t] of want) {
+      if (t !== target) continue;
+      const b = this.rectOf(q);
+      if (!b) continue;
+      r = r ? { l: Math.min(r.l, b.l), t: Math.min(r.t, b.t), r: Math.max(r.r, b.r), b: Math.max(r.b, b.b) } : b;
+    }
+    return r;
   }
 
-  _down(e) {
-    if (e.button !== 0) return;
-    this._ndc(e);
-    this.idle = 0;
-    const hit = this.pick();
-    this.press = { x: e.clientX, y: e.clientY };
-    if (this.carried) {
-      // put it down where it belongs, or back where it came from
-      if (!hit) { this.putBack(); return; }
-      if (hit.action) { this.putBack(); this._emit({ type: hit.action }); return; }
-      this._useOn(hit.piece);
-      return;
+  // What a tap at this point (client pixels) means. A wanted thing wins: a tap
+  // on it, even through something in front of it, or near enough to it. Failing
+  // that, the first thing the tap lands on, to poke.
+  pickAt(cx, cy) {
+    const rect = this.stage.canvas.getBoundingClientRect();
+    this.ndc.set(((cx - rect.left) / rect.width) * 2 - 1, -((cy - rect.top) / rect.height) * 2 + 1);
+    this.ray.setFromCamera(this.ndc, this.stage.camera);
+    const want = this.wanted();
+    let first = null;
+    for (const h of this.ray.intersectObjects([this.book.popups], true)) {
+      const o = h.object;
+      if (!visibleChain(o)) continue;
+      const p = o.userData.piece;
+      if (!p || !p.solidAt(h.uv, o.userData.isBack)) continue;
+      if (want.has(p)) return { piece: want.get(p), wanted: true };
+      if (!first && this.touchable(p)) first = p;
     }
-    if (!hit) return;
-    if (hit.action === 'turn' || hit.action === 'cover') {
-      this._emit({ type: hit.action });
-      return;
+    // a near miss on a wanted thing is a hit
+    if (want.size) {
+      const x = (cx - rect.left) * this.stage.width / rect.width, y = (cy - rect.top) * this.stage.height / rect.height;
+      const reach = Math.max(NEAR_PX * this.stage.width / rect.width, NEAR_FRAC * this.stage.height);
+      let best = null, bestD = reach;
+      for (const [p, t] of want) {
+        if (p !== t) continue;
+        const r = this._targetRect(t, want);
+        if (!r) continue;
+        const dx = Math.max(r.l - x, 0, x - r.r), dy = Math.max(r.t - y, 0, y - r.b);
+        const dist = Math.hypot(dx, dy);
+        if (dist <= bestD) { best = t; bestD = dist; }
+      }
+      if (best) return { piece: best, wanted: true };
     }
-    const p = hit.piece;
-    if (p.o.carry && this._wanted(p)) { this.pickUp(p); this.press.picked = p; return; }
-    const used = this._emit({ type: 'press', piece: p, art: hit.art });
-    const clicked = this._emit({ type: 'click', piece: p, art: hit.art });
-    if (!used && !clicked) this.defaultPoke(p);
+    return first ? { piece: first, wanted: false } : null;
   }
-  _up(e) {
-    for (const h of [...this.holds]) h.release();
-    const pr = this.press;
-    this.press = null;
-    // dragged something and let go: over where it belongs, or not
-    if (pr?.picked && this.carried?.p === pr.picked && Math.hypot(e.clientX - pr.x, e.clientY - pr.y) > DRAG_PX) {
-      this._ndc(e);
-      const hit = this.pick();
-      if (!(hit?.piece && this._useOn(hit.piece, { quiet: true }))) this.putBack();
-    }
+
+  // ---------------------------------------------------------------- input
+  _down(e) {
+    if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    const rect = this.stage.frame.getBoundingClientRect();
+    this.idle = 0; this.hintT = 0;
+    if (this.coverActive && this._has('cover')) { this._ripple(e, rect, true); this._emit({ type: 'cover' }); return; }
+    if (this._has('turn')) { this._ripple(e, rect, true); this._emit({ type: 'turn' }); return; }
+    const hit = this.pickAt(e.clientX, e.clientY);
+    this._ripple(e, rect, !!hit?.wanted);
+    if (hit?.wanted) { this.misses = 0; this._emit({ type: 'click', piece: hit.piece }); return; }
+    if (hit) this.defaultPoke(hit.piece);
+    // missed: show what the page is waiting for
+    if (this._has('click')) { this.misses++; if (!hit || this.misses > 1) this.hint(); }
+  }
+  // A little ring where the finger came down, so every tap is answered.
+  _ripple(e, rect, warm) {
+    const r = document.createElement('div');
+    r.className = 'tap' + (warm ? ' warm' : '');
+    r.style.left = (e.clientX - rect.left) + 'px';
+    r.style.top = (e.clientY - rect.top) + 'px';
+    this.stage.frame.appendChild(r);
+    setTimeout(() => r.remove(), 700);
   }
   _key(e) {
-    if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight') {
-      if (this.book.corner.visible) { e.preventDefault(); this._emit({ type: 'turn' }); }
-      else if (this.coverActive) { e.preventDefault(); this._emit({ type: 'cover' }); }
+    if (e.target?.closest?.('button, input')) return;
+    if (e.key !== ' ' && e.key !== 'Enter' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    this.idle = 0; this.hintT = 0;
+    if (this.coverActive && this._has('cover')) { this._emit({ type: 'cover' }); return; }
+    if (this._has('turn')) { this._emit({ type: 'turn' }); return; }
+    // the keyboard taps the first thing that's glowing
+    for (const w of this.waiters) {
+      const p = w.kind === 'click' && w.targets.find(t => t.visible);
+      if (p) { this._emit({ type: 'click', piece: p }); return; }
     }
-    if (e.key === 'Escape' && this.carried) this.putBack();
   }
   _emit(ev) {
-    let used = false, consume = false;
+    let used = false;
     for (const w of [...this.waiters]) {
-      if (w.match(ev)) {
-        used = true;
-        if (w.kind === 'use') consume = consume || w.consume;
-        w.resolve(w.value ? w.value(ev) : ev);
-      }
+      if (w.match(ev)) { used = true; w.resolve(w.value ? w.value(ev) : ev); }
     }
-    if (used && ev.type === 'use') this._settle(ev.item, consume);
     return used;
   }
-
   defaultPoke(p) {
     p.poke();
     if (p.o.poke) p.o.poke(p, this);
     else this.sfx.poke();
   }
 
-  // ---------------------------------------------------------------- carrying
-  // A piece made with { carry: true } can be picked up while a use() wants it.
-  _wanted(p) { for (const w of this.waiters) if (w.kind === 'use' && w.items.includes(p.id)) return true; return false; }
-  _accepts(item, target) { for (const w of this.waiters) if (w.kind === 'use' && w.items.includes(item.id) && w.targets.includes(target)) return true; return false; }
-
-  pickUp(p) {
-    const home = {
-      parent: p.root.parent, pos: p.root.position.clone(), rot: p.root.rotation.clone(),
-      fold: p.fold, lift: p.lift, slide: p.slide.slice(), spin: p.spin, tilt: p.tilt, scale: p.body.scale.x,
-      clickable: p.clickable, glow: p.glow || 0, visible: p.visible,
-    };
-    // lift it off its page into the air above the book, where it can follow the pointer
-    const w = new THREE.Vector3();
-    p.body.updateWorldMatrix(true, false);
-    p.root.getWorldPosition(w);
-    this.book.popups.worldToLocal(w);
-    this.book.popups.add(p.root);
-    p.root.position.copy(w);
-    p.root.rotation.set(0, 0, 0);
-    Object.assign(p, { fold: 0, tilt: -0.32, lift: 0, slide: [0, 0], spin: 0, clickable: false, glow: 0.1 });
-    const h = p.size?.h || 0.1;
-    this.carried = { p, home, k: clamp(0.15 / h, 1, 2.6), t: 0, target: null };
-    this.stage.frame.classList.add('carrying');
-    this.sfx.pop();
-    p.poke();
-  }
-  _carryUpdate(dt) {
-    const c = this.carried;
-    if (!c) return;
-    const p = c.p;
-    c.t += dt;
-    if (this.lastNdc) {
-      // where the pointer meets a sheet of air a little above the page
-      this.ray.setFromCamera(this.lastNdc, this.stage.camera);
-      const g = this.book.group;
-      g.updateMatrixWorld();
-      this.plane.constant = -(g.position.y + YS + CARRY_Y);
-      const at = new THREE.Vector3();
-      if (this.ray.ray.intersectPlane(this.plane, at)) {
-        this.book.popups.worldToLocal(at);
-        at.x = clamp(at.x, -PW - 0.05, PW + 0.05);
-        at.z = clamp(at.z, -PD / 2 - 0.05, PD / 2 + 0.12);
-        at.y -= (p.size?.h || 0.1) * c.k * 0.55;   // the pointer holds it by the middle
-        c.target = at;
-      }
-    }
-    if (c.target) p.root.position.lerp(c.target, Math.min(1, dt * 14));
-    p.body.scale.setScalar(lerp(p.body.scale.x, c.k, Math.min(1, dt * 8)));
-    p.lift = Math.sin(c.t * 3.1) * 0.006;
-  }
-  // Try to put the carried thing on a piece. True if something wanted it there.
-  _useOn(target, { quiet = false } = {}) {
-    const c = this.carried;
-    if (!c) return false;
-    const ev = { type: 'use', item: c.p.id, piece: target };
-    if (this._emit(ev)) return true;
-    if (!quiet) { target.poke(); c.p.poke(); this.sfx.poke(); }
-    return false;
-  }
-  // After a use: the thing is gone (consumed), or goes back where it lives.
-  _settle(id, consume) {
-    const c = this.carried;
-    if (c && c.p.id === id) {
-      if (consume) { this._endCarry(); c.p.setVisible(false); this._restore(c.p, c.home); c.p.setVisible(false); }
-      else this.putBack();
-      return;
-    }
-    if (consume) this.pieces.find(q => q.id === id && q.o.carry)?.setVisible(false);
-  }
-  _endCarry() {
-    this.carried = null;
-    this.stage.frame.classList.remove('carrying');
-    if (this.hovered) this.hovered.lit = false;
-  }
-  // Back where it came from.
-  putBack() {
-    const c = this.carried;
-    if (!c) return Promise.resolve();
-    this._endCarry();
-    const { p, home } = c;
-    const to = home.pos.clone();
-    home.parent.updateWorldMatrix(true, false);
-    home.parent.localToWorld(to);
-    this.book.popups.worldToLocal(to);
-    const from = p.root.position.clone(), k0 = p.body.scale.x;
-    p.lift = 0;
-    this.sfx.fold();
-    c.returning = true;
-    return this.stage.animate(0.3, t => { p.root.position.lerpVectors(from, to, t); p.body.scale.setScalar(lerp(k0, home.scale, t)); }, ease.inOut)
-      .then(() => this._restore(p, home));
-  }
-  _restore(p, home) {
-    home.parent.add(p.root);
-    p.root.position.copy(home.pos);
-    p.root.rotation.copy(home.rot);
-    Object.assign(p, { fold: home.fold, lift: home.lift, slide: home.slide, spin: home.spin, tilt: home.tilt, clickable: home.clickable, glow: home.glow, lit: false });
-    p.body.scale.setScalar(home.scale);
-    p.update(0);
-  }
-  _dropNow() {
-    const c = this.carried;
-    if (!c) return;
-    this._endCarry();
-    this._restore(c.p, c.home);
+  _setHover(hit) {
+    const p = hit?.piece || null;
+    if (this.hovered && this.hovered !== p) this.hovered.hover = false;
+    this.hovered = p;
+    if (p) p.hover = true;
+    const anywhere = (this.coverActive && this._has('cover')) || this._has('turn');
+    this.book.cornerHover = this._has('turn') && !!this.mouse;
+    this.book.coverHover = this.coverActive && this.mouse ? 1 : 0;
+    this.stage.frame.classList.toggle('pointing', !!hit || (anywhere && !!this.mouse));
   }
 
   // ---------------------------------------------------------------- waits
   _targets(t) { return (Array.isArray(t) ? t : [t]).filter(Boolean); }
 
-  // Wait for a click on one of these pieces. Resolves to the piece.
-  click(targets, { hint = true } = {}) {
+  // Wait for a tap on one of these pieces (or anything standing on them).
+  // Resolves to the piece. They glow while they're wanted, unless glow is false.
+  click(targets, { hint = true, glow = true } = {}) {
     const ts = this._targets(targets);
-    return waitable(this, { kind: 'click', targets: ts, hint, match: ev => ev.type === 'click' && ts.includes(ev.piece), value: ev => ev.piece });
+    this.idle = 0;
+    return waitable(this, { kind: 'click', targets: ts, hint, glow, match: ev => ev.type === 'click' && ts.includes(ev.piece), value: ev => ev.piece });
   }
-  // Wait for a press on a piece; resolves to { piece, released: Promise, held(): seconds, down }.
-  hold(targets, { hint = true } = {}) {
-    const ts = this._targets(targets);
-    return waitable(this, {
-      kind: 'hold', targets: ts, hint,
-      match: ev => ev.type === 'press' && ts.includes(ev.piece),
-      value: ev => {
-        const t0 = this.stage.time;
-        let release;
-        const released = new Promise(r => (release = r));
-        const h = { piece: ev.piece, released, held: () => this.stage.time - t0, down: true };
-        h.release = () => { if (!h.down) return; h.down = false; this.holds.delete(h); release(this.stage.time - t0); };
-        this.holds.add(h);
-        return h;
-      },
-    });
-  }
-  // Wait for the player to carry one of these things to one of these pieces.
-  // Things are pieces made with { carry: true }. consume: it disappears into the
-  // target (default); otherwise it goes back where it lives.
-  use(items, targets, { consume = true, hint = true } = {}) {
-    const its = this._targets(items);
-    const ids = its.map(i => (typeof i === 'string' ? i : i.id));
-    const ts = this._targets(targets);
-    return waitable(this, {
-      kind: 'use', items: ids, itemPieces: its.filter(i => typeof i !== 'string'), targets: ts, consume, hint,
-      match: ev => ev.type === 'use' && ids.includes(ev.item) && ts.includes(ev.piece),
-      value: ev => ev,
-    });
+  // n taps on these pieces, running fn(i, piece) after each.
+  async taps(targets, n, fn) {
+    for (let i = 0; i < n; i++) { const p = await this.click(targets); await fn?.(i, p); }
   }
   turnSignal() { return waitable(this, { kind: 'turn', hint: false, match: ev => ev.type === 'turn' }); }
   coverSignal() { return waitable(this, { kind: 'cover', hint: false, match: ev => ev.type === 'cover' }); }
@@ -325,7 +229,7 @@ export class Director {
     waits.forEach((w, j) => { if (j !== r.i) w.cancel?.(); });
     return r;
   }
-  // Wait for all of these clicks, in any order, running each reaction as it happens.
+  // Wait for all of these taps, in any order, running each reaction as it happens.
   async each(pairs) {
     await Promise.all(pairs.map(async ([target, fn]) => { const v = await this.click(target); await fn?.(v); }));
   }
@@ -415,9 +319,9 @@ export class Director {
     return (r.o.x || 0) < 0 ? 'L' : 'R';
   }
   remove(p) {
-    if (this.carried?.p === p) this._dropNow();
     const i = this.pieces.indexOf(p);
     if (i >= 0) this.pieces.splice(i, 1);
+    if (this.hovered === p) this.hovered = null;
     p.dispose();
   }
   // Pieces pop up from the page, one after another.
@@ -490,7 +394,6 @@ export class Director {
   // Show a new spread. If the book is open, the page turns to it.
   // spec: { left, right (page specs), cues (to preload), mood, age, keepText }
   async spread(spec = {}) {
-    this._dropNow();
     if (!spec.keepText) this.lines.clear({ keepPinned: !!spec.keepPinned });
     if (spec.age != null) this.age = spec.age;
     const [L, R] = await Promise.all([this.makePage('L', spec.left || {}), this.makePage('R', spec.right || {})]);
@@ -498,7 +401,7 @@ export class Director {
     const old = this.pieces.slice();
     if (this.book.openAmount > 0.5) {
       await this.flatten(old.filter(p => p.visible && !p.o.parent && p.fold < 0.99));
-      for (const p of old) { if (!p.o.parent) p.fold = 1; p.hover = false; p.update(0); }
+      for (const p of old) { if (!p.o.parent) p.fold = 1; p.hover = false; p.call = 0; p.callGlow = 0; p.halo0 = 0; p.haloK = 0; p.update(0); }
       const front = this.composite('R');
       const back = makeCanvas(TEX.w, TEX.h);
       back.getContext('2d').drawImage(L, 0, 0);
@@ -525,16 +428,15 @@ export class Director {
 
   // Close the book: everything folds flat into the pages, and the cover comes down.
   async closeBook(dur = 2.8) {
-    this._dropNow();
     await this.flatten(this.pieces.filter(p => p.visible && !p.o.parent && p.fold < 0.99), { dur: 0.8 });
-    for (const p of this.pieces) { if (!p.o.parent) p.fold = 1; p.hover = false; p.update(0); }
+    for (const p of this.pieces) { if (!p.o.parent) p.fold = 1; p.hover = false; p.call = 0; p.callGlow = 0; p.halo0 = 0; p.haloK = 0; p.update(0); }
     const L = this.composite('L'), R = this.composite('R');
     this.book.setPage('L', L); this.book.setPage('R', R);
     for (const p of this.pieces.slice()) this.remove(p);
     await Promise.all([this.book.close(dur), this.stage.moveCamera(this.POSE.closed, dur + 0.4)]);
   }
 
-  // The page is done: its corner lifts, and the player turns it.
+  // The page is done: its corner lifts, and a tap anywhere turns it.
   async pageEnd() {
     await this.wait(0.6);
     await this.book.showCorner();
@@ -542,7 +444,7 @@ export class Director {
     let t = 0;
     const stop = this.stage.every(dt => {
       t += dt;
-      if (this.idle > 10 && t > 6) { t = 0; this.cornerNudge = 1; this.sfx.fold(); }
+      if (this.idle > HINT_AFTER && t > HINT_EVERY) { t = 0; this.book.nudgeCorner(); this.sfx.fold(); }
     });
     await sig;
     stop();
@@ -551,48 +453,66 @@ export class Director {
 
   // ---------------------------------------------------------------- the loop
   _update(dt) {
-    // hover follows the pointer as the camera breathes
-    if (this.mouseInside && this.lastNdc) this._setHover(this.pick());
-    this.idle += dt;
+    if (!this.readers.size) this.idle += dt;
     for (const r of this.readers) this._inkUpTo(r, r.h.elapsed());
     this.lines.update(dt);
-    this._carryUpdate(dt);
+    this._glow(dt);
+    // hover follows the mouse as the camera breathes
+    if (this.mouse) this._setHover(this.pickAt(this.mouse.x, this.mouse.y));
     for (const p of this.pieces) p.update(dt);
     // hints: wiggle what the page is waiting for
-    if (this.waiters.size && this.idle > HINT_AFTER && !this.readers.size) {
+    if (this._has('click') && this.idle > HINT_AFTER && !this.readers.size) {
       this.hintT -= dt;
       if (this.hintT <= 0) { this.hintT = HINT_EVERY; this.hint(); }
-    } else if (this.idle < 1) this.hintT = 0;
+    }
     if (this.auto) this._autoplay(dt);
   }
-  hint() {
+  // Wanted things glow warm, softly pulsing, with anything standing on them,
+  // and the things themselves get a gold halo round their cut-out.
+  _glow(dt) {
+    const now = this.stage.time;
+    const want = new Map(), own = new Set();
     for (const w of this.waiters) {
-      if (!w.hint) continue;
-      // a thing to carry: first the thing, then (once it's in hand) where it goes
-      if (w.kind === 'use' && !(this.carried && w.items.includes(this.carried.p.id))) {
-        for (const p of w.itemPieces) if (p.visible) p.poke();
-        continue;
-      }
-      for (const p of w.targets || []) if (p?.poke) p.poke();
+      if (w.kind !== 'click' || w.glow === false) continue;
+      const k = clamp((now - w.t0 - GLOW_IN) / 0.8);
+      for (const p of w.targets) { want.set(p, Math.max(want.get(p) || 0, k)); own.add(p); }
     }
+    for (const q of this.pieces) {
+      if (want.has(q)) continue;
+      for (let a = q.o.parent; a; a = a.o.parent) if (want.has(a)) { want.set(q, want.get(a)); break; }
+    }
+    const pulse = 0.11 + 0.07 * Math.sin(now * 3.4);
+    const halo = 0.62 + 0.3 * Math.sin(now * 3.4);
+    for (const p of this.pieces) {
+      const k = want.get(p) || 0;
+      p.call = (p.call || 0) + (k - (p.call || 0)) * Math.min(1, dt * 5);
+      p.flash = Math.max(0, (p.flash || 0) - dt * 1.4);
+      p.callGlow = p.call * pulse + p.flash * 0.22;
+      const hk = own.has(p) ? k : 0;
+      p.halo0 = (p.halo0 || 0) + (hk - (p.halo0 || 0)) * Math.min(1, dt * 5);
+      p.haloK = p.halo0 * halo + (own.has(p) ? p.flash * 0.5 : 0);
+    }
+  }
+  hint() {
+    const want = this.wanted();
+    for (const w of this.waiters) {
+      if (w.kind !== 'click' || !w.hint) continue;
+      for (const p of w.targets) if (p.visible) p.poke();
+    }
+    for (const q of want.keys()) q.flash = 1;
   }
   // For tests: answer whatever the page is waiting for.
   _autoplay(dt) {
-    for (const h of [...this.holds]) {
-      h.autoFor ??= 0.35 + Math.random() * 1.2;
-      if (h.held() > h.autoFor) h.release();
-    }
     if (!this.waiters.size || this.readers.size) { this.autoT = 0; return; }
     this.autoT += dt;
     if (this.autoT < 0.8) return;
     this.autoT = 0;
-    // pick any of the things the page is waiting for, so loops with wrong answers still move on
+    // pick any of the things the page is waiting for
     const ws = [...this.waiters];
     const w = ws[Math.floor(Math.random() * ws.length)];
-    const any = a => a?.length ? a[Math.floor(Math.random() * a.length)] : undefined;
-    if (w.kind === 'click') this._emit({ type: 'click', piece: any(w.targets) });
-    else if (w.kind === 'hold') this._emit({ type: 'press', piece: any(w.targets) });
-    else if (w.kind === 'use') this._emit({ type: 'use', item: any(w.items), piece: any(w.targets) });
-    else if (w.kind === 'turn' || w.kind === 'cover') this._emit({ type: w.kind });
+    if (w.kind === 'click') {
+      const ts = w.targets.filter(p => p.visible);
+      if (ts.length) this._emit({ type: 'click', piece: ts[Math.floor(Math.random() * ts.length)] });
+    } else if (w.kind === 'turn' || w.kind === 'cover') this._emit({ type: w.kind });
   }
 }

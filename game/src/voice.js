@@ -59,8 +59,11 @@ export class Voice {
       h.stop = () => { if (h.stopped) return; h.stopped = true; try { src.stop(); } catch (e) {} finish(); };
       const finish = () => { this.playing.delete(h); resolve(); };
       src.onended = finish;
-      // safety net in case onended never fires
-      setTimeout(() => finish(), (buf.duration / rate + 1.5) * 1000);
+      // safety net in case onended never fires; it counts audio time, so a
+      // suspended context (a phone turned upright) doesn't end the line early
+      const end = t0 + buf.duration / rate + 1.5;
+      const check = () => { if (h.stopped || !this.playing.has(h)) return; if (this.ctx.currentTime >= end) finish(); else setTimeout(check, 1000); };
+      setTimeout(check, (buf.duration / rate + 1.5) * 1000);
     } else {
       const now = clock || (() => performance.now() / 1000);
       const t0 = now();

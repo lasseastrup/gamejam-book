@@ -4,35 +4,39 @@
 
 Each act is a chapter of two to four pages. Each page is one puzzle made of a few small steps, and you solve it by clicking things in the pop-up. Page numbers match the spreads in [the story](one-more-time.md). Where this differs from a *[PLAY]* note there, this wins.
 
-## Update: no words in the book
+## Update: tap only
 
-The playable version changes three things in this first pass. Where the page sections below mention the poem on the page, the button or the pocket, this section and the table at its end win.
+The playable version is much simpler than the first pass. Where the page sections below say otherwise, this section and its table win.
 
-- **The words float above the book.** One or two lines at a time hang in the air over the pop-up. Each waits in pencil and inks in as it is said, then moves up and fades when the next comes, so they never cover the book. Characters' lines float in their own colour, and whoever is speaking wobbles. The book itself has no words in it: the pull-tabs carry pictures (an arrow, a jump, a heart, a run), the month sign shows weather, and the little storybook has page dots, scribbles and the fox's red **!**.
-- **No button and no pocket.**
-  - *Say it* by clicking the one who says it.
-  - *Mean it* by holding them: while you hold, the floating "one more time" grows into capitals, and when it is full they shout it (Pages 2 and 12). Let go early and it comes out small.
-  - *Carry* a thing by picking up the pop-up itself. Click it and it lifts off the page and follows the pointer; click where it goes. Click anywhere else to put it back.
-  - *Found words* fly up out of the book into the floating line.
-- **The punctuation is a pop-up.** Each act card stands its mark up on the page. On Act III's card the **?** folds down into a **.**, and on Act IV's a small hand tugs a tail out of the full stop.
+**Everything is a tap.** Nothing is held, dragged or carried, and nothing has to be done in a set order. Each moment wants one tap on one thing, or offers a few things to tap in any order. Moments that used to need holding (a hand, a lift, a breath) now take a few taps or play out by themselves.
 
-| Where | First pass | Playable version |
-|---|---|---|
-| Page 1 | Click **[MORE]** | Click Mum or the baby |
-| Page 2 | ONE and TIME slide onto the button; **[!]** asks for another throw; capitalize, then **[!]** | ONE and TIME fly up either side of a floating MORE; click the kid to ask for another throw; hold the kid until ONE MORE TIME is all capitals |
-| Page 3 | The fox goes in the pocket; **[!]** asks again | Carry the fox from the slippers to the book; click the bed to ask again |
-| Page 4 | Swap **[!]** for **[?]** | Click yourself and you shout it; a **?** comes up out of the sea, and you carry it to yourself |
-| Page 5 | Click **[?]** | Click the two of you to ask |
-| Page 6 | **[?]** for each song; drop *Every* on the button | Click the couple or the phone for each song; carry the little box to them; the vow floats up with three gaps, and the menu, the uncles and the rota each fill one |
-| Page 7 | Click **[.]**, and hold | Hold the hand |
-| Page 8 | Each YES goes in the pocket | Each YES flies up into the air, and you say it |
-| Page 9 | The torch goes in the pocket; the drawer holds the words *next week* | You carry the torch in your hand: click the monsters, then the story; the drawer holds a calendar page with a day ringed |
-| Page 10 | Put the **[.]** at the end of the poem | A red dot rises from the page; click it and it flies up to the end of "you put them down" |
-| Page 11 | Your grandkid presses the button; tape from the pocket | Click the grandkid or the book to read again; carry the tape roll to each loose page, and at the end to the grandkid's open hand |
-| Page 12 | Swap in **[!]** and capitalize | Hold yourself until ONE MORE TIME is all capitals |
-| Page 13 | Swap in **[?]**; turn the tiles over | Click the bed to ask; ONE MORE TIME floats up, and each squeeze of their hand turns one word over: I, LOVE, YOU. They turn back as the last line is said |
-| Page 14 | "What goes away" gets its dots on the page | "What goes away" stays up in the air and gets one dot per breath |
-| Back cover | Click the button | The kid pops up; click them (or the fox) to start again |
+- **What you can tap glows.** Half a second after the book starts waiting, the thing it wants begins to glow, warm and slow. After six seconds with no tap it wiggles, and then again every five seconds. A tap on empty space makes it wiggle straight away.
+- **Near is close enough.** A tap within a fingertip of a glowing thing counts (44 points, or 4% of the screen height if that's bigger), and so does a tap on it through anything in front of it. Things that don't glow still wobble or make a sound when tapped, but they never get in the way.
+- **Big enough for a phone.** On an iPhone held sideways, every target is at least a fingertip across. If the phone is held upright, the game pauses and asks you to turn it.
+- **Turning a page.** When a page is done, its corner lifts and nudges now and then. Tap anywhere to turn it. The cover opens the same way.
+- **The words float above the book.** One or two lines at a time hang in the air over the pop-up. Each starts in pencil and inks in as it is said, then drifts up and fades, so the lines never cover the book. Characters' lines are in their own colour, and whoever is speaking wobbles. The book itself has no words in it. Found words fly up out of the book into the floating line.
+- **No button, no pocket, no pull-tabs.** Say something by tapping the one who says it. Mean it (Pages 2 and 12) by tapping them once per word, until ONE MORE TIME is all capitals and they shout it. Things that used to be carried go where they're needed by themselves when you tap them.
+- **The punctuation is a pop-up.** Each act card stands its mark up on the page; tap it to begin. On Act III's card the **?** folds down into a **.**, and on Act IV's a small hand tugs a tail out of the full stop.
+
+| Where | What you tap |
+|---|---|
+| Cover | Anywhere, and the book opens. |
+| Act cards | The mark standing on the page. |
+| Page 1 | Mum: BOO! Mum or the baby: BOO again. Then the window (the cloud slides off the moon) and the bed (the blanket lifts), in either order. |
+| Page 2 | The fridge (ONE flies up) and the clock (the cuckoo brings TIME), in either order. Dad or the kid to throw, twice. Then the kid three times, one word each, until ONE MORE TIME is all capitals and they shout it. |
+| Page 3 | The little book: it turns to page four, and the den is empty. The slippers: the fox hops out and back into the book. The bed, to ask again. When Mum misreads, the little book puts the word right, twice. The bed once more, and the child falls asleep. |
+| Page 4 | Yourself: you look at the cold sea and back away. The month sign: April turns to June, and the ice melts. Yourself again: eyes shut, nose pinched, jump. Yourself at the top of the ladder: "We're not five." A **?** rises out of the sea; tap it and you ask. YES! |
+| Page 5 | The two of you: the disaster. The bikes: the bell. The two of you, to ask; they hesitate. The shed door and your own hand, in either order: a door left open, a palm held out. You ask again and it's yes. Tap the two of you to kiss. |
+| Page 6 | The phone or the couple, for another song: twice, and the battery dies. The couple, to keep dancing. A little box rises: tap it and it opens. The vow floats up with three gaps, and the menu, the uncles and the rota fill them in any order. |
+| Page 7 | The raincoat and the magazine are offered and refused by themselves. Your person's hand, to take it. Each time the midwife says "Push," the hand again; on "One more time," once more. The baby rises: tap them. "Hello, you." |
+| Page 8 | Spring: the fridge (YES), then your kid, to throw. Autumn: the table, to close the laptop (the phone rings and gets its "Not now" by itself), then your kid. Winter: the complaint form, to crumple it; the groan bubble, to open it (YES); then your kid. |
+| Page 9 | You run by yourself. At each stop, the one thing that glows: the slide, the cereal, the birds, the car, the youngest, the monsters, a hand to hold, the story, the swing, the drawers, the phone. The torch, the bench and the calendar page move by themselves. |
+| Page 10 | Yourself: the mug goes down and your knees bend. The glowing fold: you look down into it. Your kid, to lift them; then three more taps, each a little longer, and you put them down. A red dot rises; tap it and it flies to the end of the line. |
+| Page 11 | The book: a page falls out. The tape, the page or the side table: it's taped back in, and the fox gets up in stages. Your grandkid or the book, to read again, twice; each time a page comes loose, and one tap tapes it. Then the nearly empty roll: you give it to your grandkid, who uses far too much. |
+| Page 12 | Yourself: you laugh so hard your glasses come off. A speech bubble rises: tap it and it pops. Then yourself three times, one word each, until ONE MORE TIME is all capitals and you shout it. |
+| Page 13 | The window, the lamp, the raincoat and the bed, in any order. The little box: one time left. The bed, to ask: yes, and a kiss. Then their hand three times: I, LOVE, YOU. The words turn back as the last line is said. |
+| Page 14 | The bed, once per breath: in, and out. Each breath brings something back for a moment, and the last line gets a dot. The last tap is the last breath, and the book closes after it by itself. |
+| Back cover | The kid or the fox, to start again. |
 
 ## How it works
 

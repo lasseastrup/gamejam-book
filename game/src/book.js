@@ -251,7 +251,7 @@ export class Book {
 
   // ---- the dog-ear: the page corner lifts when the page is done
   _buildCorner() {
-    const s = 0.16;
+    const s = 0.2;
     const geo = new THREE.BufferGeometry();
     // a triangle at the front-right corner of the right page, hinged on its diagonal
     // local coords: hinge axis along x, triangle pointing toward -z... we build in place and rotate about the diagonal
@@ -281,7 +281,9 @@ export class Book {
     this.cornerLift = 0;
     this.stage.every((dt, time) => {
       if (!pivot.visible) return;
-      const target = this.cornerHover ? 0.95 : 0.55 + Math.sin(time * 2.4) * 0.12;
+      // it bobs, lifts further under a mouse, and gives a little flick now and then as a hint
+      this.cornerKick = Math.max(0, (this.cornerKick || 0) - dt * 1.6);
+      const target = (this.cornerHover ? 0.95 : 0.55 + Math.sin(time * 2.4) * 0.12) + Math.sin(Math.min(1, this.cornerKick) * Math.PI) * 0.45;
       this.cornerLift += (target - this.cornerLift) * Math.min(1, dt * 8);
       pivot.quaternion.setFromAxisAngle(axis, this.cornerLift * this.cornerShow);
     });
@@ -293,4 +295,5 @@ export class Book {
     return this.stage.animate(0.6, t => { this.cornerShow = t; }, ease.back);
   }
   hideCorner() { this.corner.visible = false; this.cornerHover = false; }
+  nudgeCorner() { this.cornerKick = 1; }
 }

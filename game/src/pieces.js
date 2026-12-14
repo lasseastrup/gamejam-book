@@ -1,5 +1,6 @@
 // Pop-up pieces: cut-out cards that stand up on a hinge, wobble when you
-// point at them, and fold flat when their moment is over.
+// point at them, glow (with a soft gold halo round the cut-out) while a page
+// is waiting for them, and fold flat when their moment is over.
 import * as THREE from 'three';
 import { cutout } from './art/kit.js';
 import { ease, clamp } from './stage.js';
@@ -33,6 +34,44 @@ function drawLabels(ctx, labels, vb, sx, sy, mirror = false) {
     ctx.fillText(l.t, 0, 0);
     ctx.restore();
   }
+}
+
+// A soft halo round a cut-out: the alpha mask, padded by `pad` pixels and
+// blurred, in warm gold. Shown behind the card while the page wants it.
+function haloCanvas(alpha, mw, mh, pad) {
+  const W = mw + 2 * pad, H = mh + 2 * pad;
+  const a = new Float32Array(W * H), tmp = new Float32Array(W * H);
+  for (let j = 0; j < mh; j++) for (let i = 0; i < mw; i++) a[(j + pad) * W + i + pad] = alpha[j * mw + i] / 255;
+  const r = Math.max(1, Math.round(pad / 3)), n = 2 * r + 1;
+  for (let pass = 0; pass < 3; pass++) {       // three box blurs, about a gaussian
+    for (let j = 0; j < H; j++) {
+      const row = j * W;
+      let sum = 0;
+      for (let i = -r; i <= r; i++) sum += a[row + Math.min(W - 1, Math.max(0, i))];
+      for (let i = 0; i < W; i++) {
+        tmp[row + i] = sum / n;
+        sum += a[row + Math.min(W - 1, i + r + 1)] - a[row + Math.max(0, i - r)];
+      }
+    }
+    for (let i = 0; i < W; i++) {
+      let sum = 0;
+      for (let j = -r; j <= r; j++) sum += tmp[Math.min(H - 1, Math.max(0, j)) * W + i];
+      for (let j = 0; j < H; j++) {
+        a[j * W + i] = sum / n;
+        sum += tmp[Math.min(H - 1, j + r + 1) * W + i] - tmp[Math.max(0, j - r) * W + i];
+      }
+    }
+  }
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const ctx = c.getContext('2d');
+  const img = ctx.createImageData(W, H);
+  for (let k = 0; k < W * H; k++) {
+    img.data[k * 4] = 255; img.data[k * 4 + 1] = 186; img.data[k * 4 + 2] = 64;
+    img.data[k * 4 + 3] = Math.min(255, Math.round(a[k] * 2.5 * 255));
+  }
+  ctx.putImageData(img, 0, 0);
+  return c;
 }
 
 const PIVOT = {
@@ -123,6 +162,13 @@ export class Piece {
     const alpha = new Uint8Array(mw * mh);
     for (let i = 0; i < mw * mh; i++) alpha[i] = data[i * 4 + 3];
     this.mask = { w: mw, h: mh, alpha };
+    // the box around the solid card, in uv, so a tap near it can count
+    let i0 = mw, i1 = -1, j0 = mh, j1 = -1;
+    for (let j = 0; j < mh; j++) for (let i = 0; i < mw; i++) {
+      if (alpha[j * mw + i] <= 100) continue;
+      if (i < i0) i0 = i; if (i > i1) i1 = i; if (j < j0) j0 = j; if (j > j1) j1 = j;
+    }
+    this.solid = i1 < 0 ? { u0: 0, u1: 1, v0: 0, v1: 1 } : { u0: i0 / mw, u1: (i1 + 1) / mw, v0: 1 - (j1 + 1) / mh, v1: 1 - j0 / mh };
 
     const ftex = new THREE.CanvasTexture(front);
     const btex = new THREE.CanvasTexture(bm);
@@ -166,6 +212,23 @@ export class Piece {
     this.front.material.map = ftex; this.front.material.needsUpdate = true;
     this.back.material.map = btex; this.back.material.needsUpdate = true;
     this.front.renderOrder = this.back.renderOrder = this.o.order || 0;
+
+    // the halo: about 0.065 world units of soft gold round the cut-out
+    const pad = Math.max(2, Math.round(0.065 * mw / w));
+    const hc = haloCanvas(alpha, mw, mh, pad);
+    const hgeo = new THREE.PlaneGeometry(w * hc.width / mw, h * hc.height / mh);
+    hgeo.translate(off[0], off[1], -0.0006);
+    const htex = new THREE.CanvasTexture(hc);
+    htex.colorSpace = THREE.SRGBColorSpace;
+    if (!this.halo) {
+      this.halo = new THREE.Mesh(hgeo, new THREE.MeshBasicMaterial({ map: htex, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+      this.halo.raycast = () => {};
+      this.halo.visible = false;
+      this.body.add(this.halo);
+    } else {
+      this.halo.geometry.dispose(); this.halo.material.map?.dispose();
+      this.halo.geometry = hgeo; this.halo.material.map = htex; this.halo.material.needsUpdate = true;
+    }
     this.size = { w, h, off };
     this.geom = { vb, scale, w, h, off };
     this.canvas = front;
@@ -223,8 +286,14 @@ export class Piece {
     this.body.position.set(this.slide[0], this.lift + this.slide[1], 0);
     this.body.rotation.z = this.spin + Math.sin(this.wobT * 17) * 0.03 * this.wob;
     const em = this.hover && this.clickable ? 0.06 : 0;
-    const g = (this.glow || 0) + (this.lit ? 0.14 : 0);   // a warm glow, for things that call to you
+    // a warm glow: set by a page (glow), or by the director while the piece is wanted (callGlow)
+    const g = (this.glow || 0) + (this.callGlow || 0);
     if (this.front) this.front.material.emissive.setRGB(em + g, em + g * 0.8, em + g * 0.45);
+    if (this.halo) {
+      const k = Math.min(1, this.haloK || 0);
+      this.halo.visible = k > 0.01;
+      this.halo.material.opacity = k;
+    }
   }
 
   rise(dur = 0.75, delay = 0) {
@@ -247,7 +316,7 @@ export class Piece {
 
   dispose() {
     this.root.parent?.remove(this.root);
-    for (const m of [this.front, this.back]) {
+    for (const m of [this.front, this.back, this.halo]) {
       if (!m) continue;
       m.geometry.dispose(); m.material.map?.dispose(); m.material.dispose();
     }

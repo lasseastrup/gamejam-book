@@ -1,5 +1,5 @@
 // Act V — …  (The Last One · One More Breath · the back cover)
-import { K, C, tabArt, actTitle, markArt, toss, pull, hop, mood, queue, ease, lerp } from './lib.js';
+import { K, C, actTitle, markArt, toss, hop, mood, queue, ease, lerp } from './lib.js';
 import { mumArt, dadArt, kidArt } from './act1.js';
 import { pierArt, shedArt } from './act2.js';
 
@@ -58,16 +58,15 @@ function coatArt(s) {
 function sideTableArt() { return { inner: K.table(0, 0, 44, 34), box: [-26, -42, 52, 44] }; }
 function boxArt(s) { return { inner: K.littleBox(0, 0, { open: !!s.open, glow: !!s.open }), box: [-24, -34, 48, 36] }; }
 
-async function bedroom(d, { tab = false, sleep = false } = {}) {
+async function bedroom(d, { sleep = false } = {}) {
   const win = await d.add({ id: 'window', art: rainWindowArt, state: { night: sleep }, h: 0.38, x: -0.6, z: -0.47, fall: 'forward', hidden: true });
   const lamp = await d.add({ id: 'lamp', art: lampArt, state: {}, h: 0.36, x: -1.02, z: -0.2, hidden: true });
-  const side = await d.add({ id: 'side-table', art: sideTableArt, h: 0.13, x: -0.2, z: -0.02, hidden: true });
-  const box = await d.add({ id: 'box', parent: side, atArt: [0, -40], art: boxArt, state: {}, h: 0.085, depth: 0.008 });
+  const side = await d.add({ id: 'side-table', art: sideTableArt, h: 0.16, x: -0.2, z: 0.0, hidden: true });
+  const box = await d.add({ id: 'box', parent: side, atArt: [0, -40], art: boxArt, state: {}, h: 0.17, depth: 0.008 });
   const bed = await d.add({ id: 'bed', art: bedArt, state: { sleep }, h: 0.42, x: 0.42, z: -0.06, hidden: true });
-  const hands = await d.add({ id: 'hands', parent: bed, atArt: [0, -46], art: handsArt, state: {}, pivot: 'center', h: 0.085, depth: 0.012 });
+  const hands = await d.add({ id: 'hands', parent: bed, atArt: [0, -46], art: handsArt, state: {}, pivot: 'center', h: 0.13, depth: 0.012 });
   const coat = await d.add({ id: 'coat', art: coatArt, state: {}, h: 0.36, x: 1.02, z: -0.3, hidden: true });
-  const t = tab ? await d.add({ id: 'tab', art: () => tabArt({ icon: 'kiss' }), h: 0.12, x: 1.08, z: 0.57, flatClick: true, hidden: true }) : null;
-  return { win, lamp, side, box, bed, hands, coat, tab: t };
+  return { win, lamp, side, box, bed, hands, coat };
 }
 
 // ------------------------------------------------------------------ Act V card
@@ -77,7 +76,7 @@ export const act5 = {
     await d.spread({ mood: 'lamp', age: 0.82, cues: [], pencil: false });
     actTitle(d, 'V', ['a promise kept.', 'a sentence trailing off into somebody else’s mouth.']);
     const dots = [];
-    for (const [i, x] of [0.24, 0.42, 0.6].entries()) dots.push(await d.add({ id: 'dot' + i, art: () => markArt('.'), h: 0.16, x, z: 0.05, hidden: true }));
+    for (const [i, x] of [0.22, 0.42, 0.62].entries()) dots.push(await d.add({ id: 'dot' + i, art: () => markArt('.'), h: 0.2, x, z: 0.05, hidden: true }));
     // one after another, each slower than the last
     for (const [i, p] of dots.entries()) {
       await d.wait(0.3 + i * 0.6);
@@ -98,10 +97,9 @@ export const page13 = {
   id: 'p13', title: '13 · The Last One', kind: 'page',
   async run(d) {
     await d.spread({ mood: 'lamp', age: 0.86, cues: ['p13.room', 'p13.window', 'p13.lamp', 'p13.coat', 'p13.hand', 'p13.promise', 'p13.left', 'p13.ask', 'p13.yes', 'p13.words'], preload: ['p13.you.ask', 'p13.person.yes'] });
-    const { win, lamp, box, bed, hands, coat, tab, side } = await bedroom(d, { tab: true });
+    const { win, lamp, box, bed, hands, coat, side } = await bedroom(d);
     d.sfx.rain(true, 0.025);
     await d.rise([win, lamp, side, bed, coat]);
-    tab.setVisible(true);
     await d.say('p13.room');
 
     // 1. Here's the room: each thing, in any order, with its echo
@@ -124,7 +122,7 @@ export const page13 = {
         await q(() => d.say('p13.coat'));
         await coat.draw({ drip: false });
       }],
-      [hands, async () => {
+      [bed, async () => {
         d.sfx.heart();
         await hands.draw({ squeeze: true });
         await q(() => d.say('p13.hand'));
@@ -133,7 +131,7 @@ export const page13 = {
     ]);
 
     // 2. The promise: one time left in the little box
-    await d.click(box);
+    await d.click([box, side]);
     d.sfx.chime();
     await box.draw({ open: true });
     await d.say('p13.promise');
@@ -142,23 +140,18 @@ export const page13 = {
     // 3. Ask, the way you asked in the bike shed
     await bed.draw({ turn: true });
     await d.say('p13.ask');
-    await d.click([bed, hands]);
+    await d.click(bed);
     await d.bark('p13.you.ask', bed);
     await d.bark('p13.person.yes', bed);
-    await d.click(tab);
-    const ret = await pull(d, tab);
     d.sfx.sparkle();
     await bed.draw({ kiss: true });
     hop(d, bed, 0.015, 0.5);
-    ret();
     await d.say('p13.yes');
 
-    // 4. Three little words: the old ones float up; hold their hand, and each one turns
+    // 4. Three little words: the old ones float up; tap their hands, and each one turns
     const OMT = ['ONE', 'MORE', 'TIME'], ILY = ['I', 'LOVE', 'YOU'];
     const love = d.lines.words(OMT);
     d.lines.pin(love);
-    let gt = 0;
-    const stopGlow = d.stage.every(dt => { gt += dt; hands.glow = 0.1 + 0.08 * Math.sin(gt * 3); });
     for (let i = 0; i < 3; i++) {
       await d.click([hands, bed]);
       d.sfx.heart();
@@ -167,7 +160,6 @@ export const page13 = {
       await d.wait(0.5);
       await hands.draw({ squeeze: false });
     }
-    stopGlow(); hands.glow = 0;
     await d.wait(1.0);
     // ...and as the last line is said, they turn back into what you always said
     const words = d.say('p13.words');
@@ -218,23 +210,25 @@ export const page14 = {
     };
     const sink = async (p, H = 0.6, dur = 1.4) => { if (!p.visible) return; const l0 = p.lift; await d.stage.animate(dur, t => { p.lift = lerp(l0, -H, t); }, ease.in); p.setVisible(false); };
 
-    // the whole book breathes with you
+    // the whole book breathes with you: each tap on the bed is one breath in,
+    // and it lets itself out
     const group = d.book.group;
     let target = 0, y = 0;
     const breathe = d.stage.every(dt => { y += (target - y) * Math.min(1, dt * 1.3); group.position.y = y; });
-    const breath = async (cue, { up, down, out } = {}) => {
-      const h = await d.hold(bed);
-      target = 0.045;
+    const breath = async (cue, { up, down, out, depth = 0.045 } = {}) => {
+      await d.click(bed);
+      target = depth;
       d.sfx.breath(true, 2.6);
       const said = d.say(cue);
-      const rising = up?.(h);
-      await h.released;
-      target = 0;
-      d.sfx.breath(false, 2.6);
+      const rising = up?.();
       await said;
       await rising;
+      await d.wait(0.3);
+      target = 0;
+      d.sfx.breath(false, 2.6);
       if (down) await down();
       if (out) await d.say(out);
+      await d.wait(0.5);
     };
 
     await breath('p14.in1', { out: 'p14.out1' });
@@ -252,15 +246,15 @@ export const page14 = {
     // salt water, a bike bell, rain on a tin roof, a song
     const sounds = [];
     await breath('p14.in5', {
-      up: async (h) => {
+      up: async () => {
         d.sfx.sea(true, 0.06); sounds.push(() => d.sfx.sea(false));
         await emerge(sea);
         await d.wait(Math.max(0, lineStart(d, 'p14.in5', 1) + 1.2 - 1.6));
-        if (h.down) d.sfx.bell(2);
+        d.sfx.bell(2);
         await d.wait(1.0);
-        if (h.down) { d.sfx.rain(true, 0.06); sounds.push(() => d.sfx.rain(true, 0.02)); }
+        d.sfx.rain(true, 0.06); sounds.push(() => d.sfx.rain(true, 0.02));
         await d.wait(1.2);
-        if (h.down) { d.sfx.song({ mode: 'box', level: 0.5 }); sounds.push(() => d.sfx.stopSong()); }
+        d.sfx.song({ mode: 'box', level: 0.5 }); sounds.push(() => d.sfx.stopSong());
       },
       down: async () => { for (const s of sounds.splice(0)) s(); await sink(sea); },
     });
@@ -276,13 +270,13 @@ export const page14 = {
     for (const c of ['p14.in7', 'p14.in8']) {
       await breath(c, { up: async () => { await d.wait(0.6); d.sfx.tick(); d.lines.append(away, '.'); } });
     }
-    const h = await d.hold(bed);
+    await d.click(bed);
     target = 0.06;
     d.sfx.breath(true, 3);
     await d.say('p14.in9');
     d.sfx.tick();
     d.lines.append(away, '.');
-    await h.released;           // as long as you like
+    await d.wait(1.6);
     target = 0;
     d.sfx.breath(false, 3);
     await d.say('p14.out');
@@ -317,7 +311,7 @@ export const backCover = {
     const [away] = d.lines.title(['What goes away…'], { kind: 'narr', head: false });
     d.lines.pin(away);
     const fox = await d.add({ id: 'fox', art: backFoxArt, state: { lean: 0 }, h: 0.3, x: 0.44, z: 0.0, hidden: true });
-    const kid = await d.add({ id: 'kid', art: kidArt, state: {}, h: 0.34, x: 0.86, z: -0.1, ax: 0, hidden: true });
+    const kid = await d.add({ id: 'kid', art: kidArt, state: {}, h: 0.42, x: 0.86, z: -0.08, ax: 0, hidden: true });
     await d.rise(fox, { dur: 1.2 });
     for (const lean of [1, 2]) { await d.wait(0.5); d.sfx.creakSoft(); await fox.draw({ lean }); }
     await d.bark('back.fox', fox, { cls: 'shout' });

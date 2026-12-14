@@ -6,10 +6,14 @@ There are no words in the book. What is said floats above it, one or two lines a
 
 ## Playing
 
-- **Click** anything that stands up. Every pop-up does something.
-- **Hold** when the page asks you to hold on: a hand, a lift, a breath. On Pages 2 and 12, holding a character makes the floating "one more time" grow into capitals until they shout it.
-- **Carry** a thing by clicking it: it lifts off the page and follows the pointer. Click where it goes. Click anywhere else (or press Esc) to put it back. Only things a page is waiting for can be picked up.
-- **Turn the page** at the lifted corner, or press Space, Enter or the right arrow.
+Everything is a tap (or a click), and it plays the same with a mouse or on a phone held sideways.
+
+- **Tap what glows.** Whatever the page is waiting for glows. If several things glow, tap them in any order. Nothing has to be held, dragged or carried.
+- **Near is close enough.** A tap just beside a glowing thing counts, and so does a tap on it through something in front of it. If you're stuck, the glowing things wiggle after a few seconds; a tap on empty space makes them wiggle at once.
+- **Everything else** that stands up still does something when you tap it, but you never need it.
+- **Turn the page** by tapping anywhere once the corner lifts. The cover opens the same way.
+- **Keys:** Space, Enter or the right arrow taps the first glowing thing, turns the page or opens the cover.
+- **On a phone,** hold it sideways. Held upright, the game pauses and asks you to turn it.
 
 ## Running it
 
@@ -28,6 +32,7 @@ Opening the file directly (`file://`) won't work, because the browser blocks the
   - `auto` skips the start screen and answers every puzzle by itself.
   - `fast` plays at six times speed with silent voices.
   - `speed=2` sets the `fast` speed.
+  - `dt=0.3` caps one frame's step, for slow headless browsers.
 
   For example, `#start=p7&auto&fast` plays Act III by itself.
 
@@ -39,8 +44,8 @@ Opening the file directly (`file://`) won't work, because the browser blocks the
 | `src/stage.js` | three.js renderer, camera, light moods (`morning` … `dark`), tweens |
 | `src/book.js` | The book: cover, pages, page turns, opening and closing |
 | `src/pieces.js` | Pop-up pieces: SVG art cut out as paper cards that fold up from the page |
-| `src/director.js` | What the chapters script with: say and bark (voice and floating text), waits for clicks, holds and uses, carrying things, spreads, page ends |
-| `src/text.js` | The floating lines: pencil to ink in time with the voice, act titles, found words flying up out of the book, the phrase that grows while you hold |
+| `src/director.js` | What the chapters script with: say and bark (voice and floating text), taps and what glows, forgiving hit tests, hints, spreads, page ends |
+| `src/text.js` | The floating lines: pencil to ink in time with the voice, act titles, found words flying up out of the book, the phrase that grows tap by tap |
 | `src/hud.js` | The layer over the 3D view: the veil behind the floating lines, the start screen and the menu |
 | `src/sfx.js` | Every sound effect and the music box, synthesized with WebAudio |
 | `src/art/kit.js` | The drawing kit: people, props and scenery as SVG |

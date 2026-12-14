@@ -169,7 +169,8 @@ export class Stage {
   }
 
   _tick() {
-    const dt = Math.min(this.clock.getDelta(), this.maxDt) * this.speed;
+    // paused (a phone held upright): keep drawing, but time stands still
+    const dt = this.paused ? (this.clock.getDelta(), 0) : Math.min(this.clock.getDelta(), this.maxDt) * this.speed;
     this.time += dt;
     for (let i = this.tweens.length - 1; i >= 0; i--) {
       const tw = this.tweens[i];

@@ -1,4 +1,4 @@
-// One More Time: start-up. Builds the stage and the book, waits for a click
+// One More Time: start-up. Builds the stage and the book, waits for a tap
 // (sound needs one), then plays the chapters in order.
 import { Stage } from './stage.js';
 import { Book } from './book.js';
@@ -53,6 +53,16 @@ stage.camPose.pos.set(...pose.pos);
 stage.camPose.look.set(...pose.look);
 
 window.__game = { stage, book, d, voice, hud, lines, chapters, get chapter() { return chapters[current]?.id; }, errors: [] };
+
+// A phone held upright gets asked to turn sideways; the book waits meanwhile.
+const upright = matchMedia('(orientation: portrait) and (pointer: coarse)');
+const onTurn = () => {
+  stage.paused = upright.matches;
+  const a = window.__game.audio;
+  if (a) (upright.matches ? a.suspend() : a.resume()).catch(() => {});
+};
+upright.addEventListener?.('change', onTurn);
+onTurn();
 window.addEventListener('error', e => window.__game.errors.push(String(e.message)));
 window.addEventListener('unhandledrejection', e => window.__game.errors.push(String(e.reason?.stack || e.reason)));
 
@@ -111,6 +121,7 @@ function startAudio() {
     voice.attach(ctx, master);
     real = new Sfx(ctx, master);
     window.__game.audio = ctx;
+    onTurn();
   } catch (e) {
     console.warn('no audio', e);
     voice.silent = true;
