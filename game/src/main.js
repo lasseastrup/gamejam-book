@@ -19,7 +19,14 @@ const canvas = document.getElementById('gl');
 const opts = new URLSearchParams(location.hash.slice(1));
 const fast = opts.has('fast') || window.OMT_FAST;
 
-const stage = new Stage(canvas, frame);
+let stage;
+try {
+  stage = new Stage(canvas, frame);
+} catch (e) {
+  Object.assign(frame.style, { left: '0', top: '0', width: '100%', height: '100%' });
+  document.getElementById('loading').innerHTML = '<span>This book is drawn in 3D, and this browser has 3D graphics (WebGL) turned off.<br>Try another browser, or turn on hardware acceleration.</span>';
+  throw e;
+}
 // Sound starts after the first click; until then this stands in for it.
 let real = null;
 const sfx = new Proxy({}, { get: (_, k) => (...a) => (real && typeof real[k] === 'function' ? real[k](...a) : 0) });
