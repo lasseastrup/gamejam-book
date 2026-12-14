@@ -9,6 +9,7 @@ import { Piece, rasterize } from './pieces.js';
 import { PW, PD, TEX, makeCanvas, pageXY } from './book.js';
 import { paintPaper, finishPaper } from './paper.js';
 import { SCENES, sceneryPieces, paintGround } from './art/scenery.js';
+import { groundKey, paintedGround, HARVEST, harvestGround } from './art/painted.js';
 import { clamp } from './stage.js';
 
 // The hint: after this long stuck (nothing done that the page wanted, not
@@ -346,7 +347,14 @@ export class Director {
     const ctx = c.getContext('2d');
     paintPaper(ctx, TEX.w, TEX.h, { side, tint: spec.tint, finish: false });
     const xy = (x, z) => pageXY(side, x, z);
-    if (spec.ground) paintGround(ctx, { W: TEX.w, H: TEX.h, side, xy }, spec.ground);
+    if (spec.ground) {
+      // a painted ground if there is one (art/painted.js), else the drawn one
+      const key = groundKey(spec.ground, side);
+      const painted = await paintedGround(key);
+      if (painted) ctx.drawImage(painted.img, 0, 0, TEX.w, TEX.h);
+      else paintGround(ctx, { W: TEX.w, H: TEX.h, side, xy }, spec.ground);
+      if (HARVEST && !painted) harvestGround(key, c, spec.ground, side);
+    }
     for (const pr of spec.print || []) {
       // pr: { inner, box: [x, y, w, h], x, z (world centre), w (world width) }
       const [bx, by, bw, bh] = pr.box;

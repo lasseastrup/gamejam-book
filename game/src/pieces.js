@@ -3,6 +3,7 @@
 // is waiting for them, and fold flat when their moment is over.
 import * as THREE from 'three';
 import { cutout } from './art/kit.js';
+import { artKey, paintedArt, HARVEST, harvestArt } from './art/painted.js';
 import { ease, clamp } from './stage.js';
 
 const PX_PER_UNIT = 1100;   // texture pixels per world unit
@@ -67,6 +68,43 @@ function scratchOf(i, w, h) {
 }
 // Let go of a canvas's pixels now, rather than whenever it is collected.
 function release(c) { if (c && c.width !== undefined && !scratch.includes(c)) { c.width = 0; c.height = 0; } }
+
+// Lay the shape on src, grown by r pixels and filled with one colour, onto
+// ctx: the die-cut border, made by stamping the shape round two rings.
+function grownShape(ctx, src, r, color) {
+  const w = src.width, h = src.height;
+  const t = scratchOf(3, w, h), tc = t.getContext('2d');
+  for (const rr of r > 3 ? [r, r * 0.5] : [r]) {
+    const n = Math.min(48, Math.max(12, Math.ceil(rr * 2.2)));
+    for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; tc.drawImage(src, Math.cos(a) * rr, Math.sin(a) * rr); }
+  }
+  tc.drawImage(src, 0, 0);
+  tc.globalCompositeOperation = 'source-in';
+  tc.fillStyle = color;
+  tc.fillRect(0, 0, w, h);
+  tc.globalCompositeOperation = 'source-over';
+  ctx.drawImage(t, 0, 0);
+}
+
+// A painted picture cut out like a drawn one: the picture fills the art box,
+// with the same cream border and cut edge round it (or, for the back, the
+// same silhouette in plain card). Mirrors cutout() in art/kit.js.
+function cutImage(img, box, vb, pw, ph, co, back) {
+  const c = document.createElement('canvas');
+  c.width = pw; c.height = ph;
+  const ctx = c.getContext('2d');
+  const sx = pw / vb[2];
+  const art = scratchOf(2, pw, ph);
+  art.getContext('2d').drawImage(img, (box[0] - vb[0]) * sx, (box[1] - vb[1]) * (ph / vb[3]), box[2] * sx, box[3] * (ph / vb[3]));
+  const m = co.margin ?? 3.2, ew = co.edgeW ?? 0.7;
+  if (back) { grownShape(ctx, art, (m + ew) * sx, co.backColor || '#DCCFB8'); return c; }
+  if (m > 0) {
+    grownShape(ctx, art, (m + ew) * sx, co.edge || '#B5A184');
+    grownShape(ctx, art, m * sx, co.paper || '#FFFBF1');
+  }
+  ctx.drawImage(art, 0, 0);
+  return c;
+}
 
 // Paint and light on a cut-out: a gouache grain, a soft fall of light from the
 // top (light: 0..1), and the cut edge catching the light along the top and in
@@ -229,6 +267,10 @@ export class Piece {
     if (state) Object.assign(this.state, state);
     const a = this.o.art(this.state);
     const scale = this.o.scale || (this.o.h / a.box[3]);
+    // a painted picture of this drawing, if there is one (see art/painted.js)
+    const key = artKey(a);
+    if (HARVEST) harvestArt(key, a, this, scale);
+    const painted = this.o.paint === false ? null : await paintedArt(key);
     // the border is the same width in the world on every card, thinner on tiny ones
     const co = Object.assign({ px: 64 }, this.o.cut || {}, a.cut || {});
     if (co.margin == null) {
@@ -244,8 +286,15 @@ export class Piece {
     if (ph > MAX_PX) { ph = MAX_PX; pw = Math.round(ph * vb[2] / vb[3]); }
     pw = Math.max(pw, 16); ph = Math.max(ph, 16);
     const sized = s => s.replace(/width="\d+" height="\d+"/, `width="${pw}" height="${ph}"`);
-    const backCut = cutout(a.inner, a.box, Object.assign({}, co, { back: true }));
-    const [front, back] = await Promise.all([rasterize(sized(cut.svg), pw, ph), rasterize(sized(backCut.svg), pw, ph)]);
+    let front, back;
+    if (painted) {
+      front = cutImage(painted.img, a.box, vb, pw, ph, co, false);
+      back = cutImage(painted.img, a.box, vb, pw, ph, co, true);
+    } else {
+      const backCut = cutout(a.inner, a.box, Object.assign({}, co, { back: true }));
+      [front, back] = await Promise.all([rasterize(sized(cut.svg), pw, ph), rasterize(sized(backCut.svg), pw, ph)]);
+    }
+    this.painted = !!painted;
     const fctx = front.getContext('2d');
     drawLabels(fctx, a.labels, vb, pw / vb[2], ph / vb[3]);
     // paint grain, light from above, and the cut edge catching it

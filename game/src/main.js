@@ -8,6 +8,7 @@ import { Hud } from './hud.js';
 import { Sfx } from './sfx.js';
 import { Director } from './director.js';
 import { chapters } from './story/index.js';
+import { loadPainted } from './art/painted.js';
 
 // The book sits low in the frame, so the words have the sky above it to themselves.
 // The camera looks across the book from low down, as you would at a real pop-up.
@@ -72,6 +73,7 @@ window.addEventListener('unhandledrejection', e => window.__game.errors.push(Str
 async function boot() {
   await Promise.all([
     voice.load(),
+    loadPainted(),
     document.fonts.load('italic 400 40px Fraunces'), document.fonts.load('400 40px Fraunces'),
     document.fonts.load('italic 600 40px Fraunces'), document.fonts.load('600 40px Fraunces'),
     document.fonts.load('800 20px "Nunito Sans"'), document.fonts.load('700 20px "Nunito Sans"'),

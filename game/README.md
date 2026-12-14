@@ -13,6 +13,16 @@ A hand-made pop-up book on a dark walnut table in late-afternoon light: window l
 - **Every picture is a cut-out card** with a thick cream die-cut border, a little paint grain, light from above, and a cut edge that catches the light.
 - **A last pass** over the picture adds a soft glow to bright things, soft focus at the far and near edges, a warm grade and a gentle vignette (`src/post.js`). On a slow device the game first draws at a lower resolution, then drops this pass, and never steps back up.
 
+### Painted art
+
+Every picture in the game starts as a drawing in code, and any of them can be swapped for a painting. Each drawing has a key (a hash of its SVG); `assets/art/manifest.json` lists the paintings by key, so a painted card replaces exactly that drawing in exactly that state, and everything placed on it stays where it was. A drawing with no painting is drawn as before, so paintings can arrive a few at a time. The grounds printed on the pages work the same way.
+
+The tools are in `tools/paint`:
+
+1. `node tools/paint/harvest.js` plays the whole game with `#harvest` and saves every drawing and ground as a guide picture in `tools/paint/guides/`, named after where it first appears (`p01-mum-1`, `p01-mum-2`, `p04-ground-L`, …), plus `tools/paint/harvest.json`. Names stay the same on later harvests. Run it with the game served locally.
+2. Paint over a guide, keeping its pose and framing, and save the result as `tools/paint/raw/<name>.png`. `python3 tools/paint/paint.py [p01-*]` does this with OpenAI's image model (it needs API credits): `prompts.py` holds the house style and what each thing is, and `python3 tools/paint/prompts.py <name>` prints the prompt for one guide, for painting it some other way.
+3. `python3 tools/paint/fit.py` lines each painting up with its guide, writes `assets/art/<name>.webp` and rewrites the manifest.
+
 ## Playing
 
 Everything is a tap (or a click), and it plays the same with a mouse or on a phone held sideways.
@@ -45,6 +55,8 @@ Opening the file directly (`file://`) won't work, because the browser blocks the
   - `dt=0.3` caps one frame's step, for slow headless browsers.
   - `nopost` turns the last pass (glow, soft focus, grade) off.
   - `cam=x,y,z,lx,ly,lz` moves the camera for the open book (position, then the point it looks at).
+  - `vector` ignores the paintings and draws everything.
+  - `harvest` records every drawing the game makes, in `window.__harvest` (see Painted art).
 
   `fast` also turns off the automatic step down in quality, so tests always see the full picture.
 
@@ -65,7 +77,9 @@ Opening the file directly (`file://`) won't work, because the browser blocks the
 | `src/hud.js` | The layer over the 3D view: the veil behind the floating lines, the start screen and the menu |
 | `src/sfx.js` | Every sound effect and the music box, synthesized with WebAudio |
 | `src/art/kit.js` | The drawing kit: people and props as SVG |
+| `src/art/painted.js` | Paintings that stand in for drawings, by key, and the harvest of drawings to paint over |
 | `src/art/scenery.js` | The scenes: painted skies, walls and hills as SVG, and the grounds painted on the pages |
+| `tools/paint/` | Harvest guides, paint over them, fit the paintings (see Painted art) |
 | `src/story/act1.js` … `act5.js` | One file per act: each page's pieces and puzzle, written as a short async script |
 
 Each chapter is an object with `run(d)`, which plays it from its first spread, so you can jump straight to any of them.
