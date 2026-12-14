@@ -17,7 +17,7 @@ The game is a 3D pop-up book on a table. Each picture is a **paper cut-out**. It
 - **No words in the book.** The only lettering is in the found words: the ONE magnets, the TIME card, the YES magnets, the YES card and the YES in the groan. Everything else tells it in pictures. The poem floats above the book in the game's own type.
 - **States are separate files, on the same canvas.** A character with three expressions is three PNGs of the same size, with the feet in the same place, so swapping them doesn't make the card jump.
 - **Moving parts are separate cut-outs.** For example, the kid on Dad's shoulders is its own card, and so is the cloud that slides off the moon. Each of these is listed as its own row below.
-- **★ things should read on a phone.** On a phone held sideways, a 4 cm thing is about the size of a fingertip, so give ★ things a strong, chunky silhouette and avoid thin sticks and fine detail. When the game wants a tap, it draws a soft gold glow around the shape's outline, so a clean edge helps.
+- **★ things should read on a phone.** On a phone held sideways, a 4 cm thing is about the size of a fingertip, so give ★ things a strong, chunky silhouette and avoid thin sticks and fine detail. When a player is stuck, the game draws a soft gold glow around the outline of the thing to tap, so a clean edge helps.
 
 **Size.** Imagine a real book with pages **25 × 20 cm** (the open spread is 50 × 20). Sizes below are how big each thing stands on that page. Paint at **100 px per cm**, so a 14 cm Dad is about 1400 px tall. Bigger is fine.
 

@@ -2,17 +2,18 @@
 
 The story, played on and inside a 3D pop-up book. It covers the whole thing, from the cover to the back cover, in five acts and fourteen pages. The voices are free Piper placeholders (see [tools/voice](../tools/voice/README.md)).
 
-There are no words in the book. What is said floats above it, one or two lines at a time: a line waits in pencil and inks in word by word as it is spoken, then moves up and fades when the next one comes. Characters' lines are in their own colour, and the one speaking wobbles.
+There are no words in the book. What is said floats above it, one or two lines at a time: a line rises into place in pencil and inks in word by word as it is spoken. When the next one comes, the lines scroll up together, and the oldest drifts up and fades out. Characters' lines are in their own colour, and the one speaking wobbles.
 
 ## Playing
 
 Everything is a tap (or a click), and it plays the same with a mouse or on a phone held sideways.
 
-- **Tap what glows.** Whatever the page is waiting for glows. If several things glow, tap them in any order. Nothing has to be held, dragged or carried.
-- **Near is close enough.** A tap just beside a glowing thing counts, and so does a tap on it through something in front of it. If you're stuck, the glowing things wiggle after a few seconds; a tap on empty space makes them wiggle at once.
+- **Tap things.** The floating words say what the page wants. If it wants several things, tap them in any order. Nothing has to be held, dragged or carried.
+- **Stuck?** After 30 seconds without doing what the page wants (not counting time while someone speaks), it glows gold and wiggles.
+- **Near is close enough.** A tap just beside the thing the page wants counts, glowing or not, and so does a tap on it through something in front of it.
 - **Everything else** that stands up still does something when you tap it, but you never need it.
-- **Turn the page** by tapping anywhere once the corner lifts. The cover opens the same way.
-- **Keys:** Space, Enter or the right arrow taps the first glowing thing, turns the page or opens the cover.
+- **Turn the page** by tapping anywhere once the corner lifts (after 30 seconds it nudges). The cover opens the same way.
+- **Keys:** Space, Enter or the right arrow taps the first thing the page wants, turns the page or opens the cover.
 - **On a phone,** hold it sideways. Held upright, the game pauses and asks you to turn it.
 
 ## Running it

@@ -10,8 +10,10 @@ import { PW, PD, TEX, makeCanvas, pageXY } from './book.js';
 import { paintPaper } from './paper.js';
 import { clamp } from './stage.js';
 
-const HINT_AFTER = 6, HINT_EVERY = 5;   // seconds without a tap before the wanted things wiggle
-const GLOW_IN = 0.5;                    // a wanted thing starts to glow this long after it's wanted
+// The hint: after this long stuck (nothing done that the page wanted, not
+// counting time while someone speaks), what the page wants glows and wiggles,
+// and wiggles again every HINT_EVERY seconds. A finished page's corner nudges.
+const HINT_AFTER = 30, HINT_EVERY = 6;
 const NEAR_PX = 44;                     // a tap this close to a wanted thing (CSS px) counts as on it,
 const NEAR_FRAC = 0.04;                 // or this much of the frame's height, if that's more
 
@@ -25,6 +27,7 @@ function waitable(director, w) {
   let resolve;
   const p = new Promise(r => (resolve = r));
   w.t0 = director.stage.time;
+  director.stuck = 0;               // something new is wanted: the hint clock starts again
   w.resolve = v => { director.waiters.delete(w); resolve(v); };
   director.waiters.add(w);
   p.cancel = () => director.waiters.delete(w);
@@ -42,9 +45,8 @@ export class Director {
     this.ndc = new THREE.Vector2();
     this.hovered = null;
     this.mouse = null;        // where a mouse is pointing (touch has no hover)
-    this.idle = 0;            // seconds of waiting since the last tap, or since something new was wanted
+    this.stuck = 0;           // seconds waiting without progress (see HINT_AFTER)
     this.hintT = 0;
-    this.misses = 0;
     this.auto = false;
     this.autoT = 0;
     this.clock = () => stage.time;
@@ -150,16 +152,15 @@ export class Director {
   _down(e) {
     if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
     const rect = this.stage.frame.getBoundingClientRect();
-    this.idle = 0; this.hintT = 0;
     if (this.coverActive && this._has('cover')) { this._ripple(e, rect, true); this._emit({ type: 'cover' }); return; }
     if (this._has('turn')) { this._ripple(e, rect, true); this._emit({ type: 'turn' }); return; }
     const hit = this.pickAt(e.clientX, e.clientY);
     this._ripple(e, rect, !!hit?.wanted);
-    if (hit?.wanted) { this.misses = 0; this._emit({ type: 'click', piece: hit.piece }); return; }
+    if (hit?.wanted) { this._progress(); this._emit({ type: 'click', piece: hit.piece }); return; }
+    // anything else just wobbles: a miss doesn't bring the hint any sooner
     if (hit) this.defaultPoke(hit.piece);
-    // missed: show what the page is waiting for
-    if (this._has('click')) { this.misses++; if (!hit || this.misses > 1) this.hint(); }
   }
+  _progress() { this.stuck = 0; this.hintT = 0; }
   // A little ring where the finger came down, so every tap is answered.
   _ripple(e, rect, warm) {
     const r = document.createElement('div');
@@ -173,13 +174,12 @@ export class Director {
     if (e.target?.closest?.('button, input')) return;
     if (e.key !== ' ' && e.key !== 'Enter' && e.key !== 'ArrowRight') return;
     e.preventDefault();
-    this.idle = 0; this.hintT = 0;
     if (this.coverActive && this._has('cover')) { this._emit({ type: 'cover' }); return; }
     if (this._has('turn')) { this._emit({ type: 'turn' }); return; }
     // the keyboard taps the first thing that's glowing
     for (const w of this.waiters) {
       const p = w.kind === 'click' && w.targets.find(t => t.visible);
-      if (p) { this._emit({ type: 'click', piece: p }); return; }
+      if (p) { this._progress(); this._emit({ type: 'click', piece: p }); return; }
     }
   }
   _emit(ev) {
@@ -213,7 +213,6 @@ export class Director {
   // Resolves to the piece. They glow while they're wanted, unless glow is false.
   click(targets, { hint = true, glow = true } = {}) {
     const ts = this._targets(targets);
-    this.idle = 0;
     return waitable(this, { kind: 'click', targets: ts, hint, glow, match: ev => ev.type === 'click' && ts.includes(ev.piece), value: ev => ev.piece });
   }
   // n taps on these pieces, running fn(i, piece) after each.
@@ -444,7 +443,7 @@ export class Director {
     let t = 0;
     const stop = this.stage.every(dt => {
       t += dt;
-      if (this.idle > HINT_AFTER && t > HINT_EVERY) { t = 0; this.book.nudgeCorner(); this.sfx.fold(); }
+      if (this.stuck > HINT_AFTER && t > HINT_EVERY) { t = 0; this.book.nudgeCorner(); this.sfx.fold(); }
     });
     await sig;
     stop();
@@ -453,7 +452,7 @@ export class Director {
 
   // ---------------------------------------------------------------- the loop
   _update(dt) {
-    if (!this.readers.size) this.idle += dt;
+    if (!this.readers.size && this.waiters.size) this.stuck += dt;
     for (const r of this.readers) this._inkUpTo(r, r.h.elapsed());
     this.lines.update(dt);
     this._glow(dt);
@@ -461,20 +460,20 @@ export class Director {
     if (this.mouse) this._setHover(this.pickAt(this.mouse.x, this.mouse.y));
     for (const p of this.pieces) p.update(dt);
     // hints: wiggle what the page is waiting for
-    if (this._has('click') && this.idle > HINT_AFTER && !this.readers.size) {
+    if (this._has('click') && this.stuck > HINT_AFTER && !this.readers.size) {
       this.hintT -= dt;
       if (this.hintT <= 0) { this.hintT = HINT_EVERY; this.hint(); }
     }
     if (this.auto) this._autoplay(dt);
   }
-  // Wanted things glow warm, softly pulsing, with anything standing on them,
-  // and the things themselves get a gold halo round their cut-out.
+  // Once the player is stuck, wanted things glow warm, softly pulsing, with
+  // anything standing on them, and the things themselves get a gold halo.
   _glow(dt) {
     const now = this.stage.time;
     const want = new Map(), own = new Set();
     for (const w of this.waiters) {
       if (w.kind !== 'click' || w.glow === false) continue;
-      const k = clamp((now - w.t0 - GLOW_IN) / 0.8);
+      const k = clamp((this.stuck - HINT_AFTER) / 0.8);
       for (const p of w.targets) { want.set(p, Math.max(want.get(p) || 0, k)); own.add(p); }
     }
     for (const q of this.pieces) {

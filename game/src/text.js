@@ -1,9 +1,15 @@
 // The words float above the book, never on it: one or two lines at a time.
-// A line waits in pencil and inks in word by word as it is said, then moves up
-// and dims when the next line comes; a third line pushes the oldest away.
-// Characters' lines come in their own colour; the one speaking wobbles.
+// A line rises into place in pencil and inks in word by word as it is said.
+// When the next line comes, the stack scrolls up together: the older line
+// dims and shrinks a little, and the oldest drifts up out of the band,
+// fading and blurring as it goes, so lines never cross or overlap. Lines
+// that are done fade away where they are, and anything new waits until
+// they have gone. Characters' lines come in their own colour.
 
 const MAX_ROWS = 2;
+const FADE_MS = 520;   // a line fading out: keep in step with .ln.leave in style.css
+const GONE_MS = 950;   // when a line that has left is taken off the page
+const CROSS_MS = 330;  // a new line waits this long if an old one leaves from below it
 const LINGER = { narr: 2.6, talk: 1.8, title: 99, prompt: 99, words: 99, charge: 99 };
 
 // Light tints of each character's colour, for their lines.
@@ -26,6 +32,10 @@ export class Lines {
     this.time = 0;
     this.idle = 0;           // seconds since the newest line finished
     this.active = new Set(); // cues being said right now: nothing fades meanwhile
+    this.going = new Set();  // lines on their way out
+    this.seq = 0;            // every line gets the next number, so the stack keeps its order
+    this.fadeUntil = 0;      // (ms) until then a line is fading where a new one would appear
+    this.raf = 0;            // the layout is worked out once a frame, after all of the frame's changes
   }
 
   // ---------------------------------------------------------------- rows
@@ -33,7 +43,8 @@ export class Lines {
     const r = { kind, key, el: el('div', `ln ${kind} ${cls}`.trim()), words: [], speaker };
     const c = tint || VOICE_TINT[speaker] || VOICE_TINT.narrator;
     r.el.style.setProperty('--c', c);
-    r.el.style.setProperty('--slot', 1);
+    const top = this.pinned ? 1 : 0, room = MAX_ROWS - top;
+    r.el.style.setProperty('--slot', top + Math.min(this.rows.filter(x => x !== this.pinned).length, room - 1));
     r.el.classList.add('enter');
     this.el.appendChild(r.el);
     return r;
@@ -45,33 +56,76 @@ export class Lines {
     r.words.push(s);
     return s;
   }
-  // Show a new row at the bottom; older rows move up, and the oldest goes.
+  // Show a new row at the bottom. The rows above scroll up one place, and
+  // the oldest scrolls up out of the band, unless a row is pinned at the top:
+  // then the one under it fades where it is, and the new one waits for it.
   _push(r) {
+    r.seq = ++this.seq;
+    r.fresh = true;
     this.rows.push(r);
     const room = this.pinned ? MAX_ROWS - 1 : MAX_ROWS;
     const live = this.rows.filter(x => x !== this.pinned);
-    while (live.length > room) this._drop(live.shift());
-    this._fit(r);
-    this._layout();
-    requestAnimationFrame(() => requestAnimationFrame(() => r.el.classList.remove('enter')));
+    while (live.length > room) this._drop(live.shift(), { scroll: !this.pinned });
+    this._schedule();
     this.idle = 0;
     return r;
   }
-  _drop(r) {
+  // A row leaves: scrolling up and out with the stack (scroll), or fading
+  // where it is, after delay ms. A row that never got shown just goes.
+  _drop(r, { scroll = false, delay = 0 } = {}) {
     const i = this.rows.indexOf(r);
     if (i >= 0) this.rows.splice(i, 1);
     if (this.pinned === r) this.pinned = null;
+    if (r.shown == null) { r.el.remove(); return; }
+    r.scroll = scroll;
+    r.el.style.transitionDelay = delay ? `${delay}ms` : '';
+    r.el.classList.remove('enter', 'past');
     r.el.classList.add('leave');
-    setTimeout(() => r.el.remove(), 700);
+    if (!scroll) {
+      r.el.classList.add('fade');
+      this.fadeUntil = Math.max(this.fadeUntil, performance.now() + delay + FADE_MS);
+    }
+    this.going.add(r);
+    setTimeout(() => { r.el.remove(); this.going.delete(r); }, delay + GONE_MS);
   }
+  _schedule() {
+    if (!this.raf) this.raf = requestAnimationFrame(() => { this.raf = 0; this._layout(); });
+  }
+  _slot(r, n) { r.el.style.setProperty('--slot', n); r.shown = n; }
+  // Put every row in its place: called once a frame, after all of the
+  // frame's changes, so rows always move from where they were last seen.
   _layout() {
+    const now = performance.now();
     const live = this.rows.filter(x => x !== this.pinned);
-    let slot = 0;
-    if (this.pinned) { this.pinned.el.style.setProperty('--slot', 0); this.pinned.el.classList.remove('past'); slot = 1; }
-    live.forEach((r, i) => {
-      r.el.style.setProperty('--slot', slot + i);
-      r.el.classList.toggle('past', i < live.length - 1);
-    });
+    const top = this.pinned ? 1 : 0;
+    const slots = new Map();
+    if (this.pinned) slots.set(this.pinned, 0);
+    live.forEach((r, i) => slots.set(r, top + i));
+    const fresh = [...slots.keys()].filter(r => r.fresh);
+    const freshTop = Math.min(Infinity, ...fresh.map(r => slots.get(r)));
+    // a new row waits for rows fading where it will be, and for any row that
+    // leaves from below it (so they never cross)
+    let wait = this.fadeUntil - now - 80;
+    const anchor = this.pinned || live[0];
+    for (const g of this.going) {
+      if (!g.scroll) continue;
+      if (!g.left && g.shown >= freshTop) wait = Math.max(wait, CROSS_MS);
+      g.left = true;
+      if (anchor) this._slot(g, Math.max(-3, Math.min(-1, g.seq - anchor.seq)));
+    }
+    for (const [r, n] of slots) {
+      this._slot(r, n);
+      r.el.classList.toggle('past', r !== this.pinned && live.indexOf(r) < live.length - 1);
+    }
+    for (const r of fresh) {
+      r.fresh = false;
+      this._fit(r);
+      if (wait > 0) {
+        r.el.style.transitionDelay = `${Math.round(wait)}ms`;
+        setTimeout(() => { if (!r.el.classList.contains('leave')) r.el.style.transitionDelay = ''; }, wait + 900);
+      }
+      requestAnimationFrame(() => r.el.classList.remove('enter'));
+    }
   }
   // Long lines get smaller rather than wrapping, so the band never grows.
   _fit(r) {
@@ -186,35 +240,42 @@ export class Lines {
   }
 
   // A word (or a mark) flies up out of the book and lands in a row, at its start or end.
-  // from: { x, y } in frame pixels. Resolves when it has landed.
+  // from: { x, y } in frame pixels. It homes in on its place every frame, so it
+  // lands right even while the row is still gliding. Resolves when it has landed.
   fly(row, text, from, { at = 'end', cls = '', dur = 0.9 } = {}) {
     const s = el('span', `w ink landing ${cls}`.trim(), text);
     if (at === 'start') { row.el.insertBefore(document.createTextNode(' '), row.el.firstChild); row.el.insertBefore(s, row.el.firstChild); row.words.unshift(s); }
     else { if (!cls.includes('mark')) row.el.appendChild(document.createTextNode(' ')); row.el.appendChild(s); row.words.push(s); }
     this._fit(row);
     const host = this.el.parentElement;
-    const hb = host.getBoundingClientRect(), tb = s.getBoundingClientRect();
     const f = el('span', `flyer ${row.kind} ${cls}`.trim(), text);
     f.style.setProperty('--c', row.el.style.getPropertyValue('--c'));
-    const cs = getComputedStyle(s);
-    f.style.fontSize = cs.fontSize;
-    f.style.lineHeight = tb.height + 'px';
-    f.style.left = (tb.left - hb.left) + 'px';
-    f.style.top = (tb.top - hb.top) + 'px';
-    const dx = from.x - (tb.left - hb.left + tb.width / 2), dy = from.y - (tb.top - hb.top + tb.height / 2);
+    f.style.fontSize = getComputedStyle(s).fontSize;
+    f.style.left = '0px'; f.style.top = '0px';
     // a word starts small and faint; a mark starts as big as the pop-up it was, and shrinks into place
     const mark = cls.includes('mark');
-    f.style.transform = `translate(${dx}px, ${dy}px) scale(${mark ? 3.4 : 0.5})`;
-    f.style.opacity = mark ? '1' : '0';
+    const k0 = mark ? 3.4 : 0.5;
+    const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    const place = (t) => {
+      const hb = host.getBoundingClientRect(), tb = s.getBoundingClientRect();
+      const tx = tb.left - hb.left + tb.width / 2, ty = tb.top - hb.top + tb.height / 2;
+      const k1 = s.offsetWidth ? tb.width / s.offsetWidth : 1;   // the row may be scaled
+      const e = ease(t);
+      f.style.transform = `translate(${from.x + (tx - from.x) * e}px, ${from.y + (ty - from.y) * e}px) translate(-50%, -50%) scale(${k0 + (k1 - k0) * e})`;
+      f.style.opacity = mark ? '1' : String(Math.min(1, t / 0.28));
+    };
+    place(0);
     host.appendChild(f);
     this.idle = 0;
     return new Promise(resolve => {
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        f.style.transition = `transform ${dur}s cubic-bezier(.3,.1,.25,1), opacity .25s`;
-        f.style.transform = 'translate(0, 0) scale(1)';
-        f.style.opacity = '1';
-      }));
-      setTimeout(() => { s.classList.remove('landing'); f.remove(); resolve(); }, dur * 1000 + 40);
+      const t0 = performance.now();
+      const step = () => {
+        const t = Math.min(1, (performance.now() - t0) / (dur * 1000));
+        place(t);
+        if (t < 1) requestAnimationFrame(step);
+        else { s.classList.remove('landing'); f.remove(); resolve(); }
+      };
+      requestAnimationFrame(step);
     });
   }
   // Turn one word of a row into another, with a little flip. warm: tint it.
@@ -234,13 +295,20 @@ export class Lines {
     this.idle = 0;
   }
 
-  pin(row) { if (!row) return; this.pinned = row; this._layout(); }
-  unpin() { this.pinned = null; this._layout(); }
+  // Keep a row at the top. Rows above it scroll out, so nothing crosses it.
+  pin(row) {
+    if (!row) return;
+    this.pinned = row;
+    for (const r of this.rows.filter(x => x !== row && x.seq < row.seq)) this._drop(r, { scroll: true });
+    this._schedule();
+  }
+  unpin() { this.pinned = null; this._schedule(); }
 
-  // Fade everything out (or everything but the pinned row).
+  // Fade everything out where it is, top row first (or all but the pinned row).
   clear({ keepPinned = false } = {}) {
-    for (const r of [...this.rows]) if (!(keepPinned && r === this.pinned)) this._drop(r);
-    this._layout();
+    const gone = this.rows.filter(r => !(keepPinned && r === this.pinned));
+    gone.forEach((r, i) => this._drop(r, { delay: i * 90 }));
+    this._schedule();
     this.lingerFor = 0;
   }
 
