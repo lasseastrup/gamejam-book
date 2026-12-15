@@ -83,6 +83,9 @@ def main():
             if op == "equal":
                 # Whisper often stretches a word back over the pause before it, so take the closer end.
                 offsets += [min(abs(s[1] - h[1]), abs(s[2] - h[2])) for s, h in zip(script[a0:a1], heard[b0:b1])]
+            elif "".join(s[0] for s in script[a0:a1]) == "".join(h[0] for h in heard[b0:b1]):
+                # The same words, spaced differently ("peekaboo" heard as "peek a boo").
+                offsets.append(min(abs(script[a0][1] - heard[b0][1]), abs(script[a1 - 1][2] - heard[b1 - 1][2])))
             else:
                 said = " ".join(s[0] for s in script[a0:a1]) or "(nothing)"
                 got = " ".join(h[0] for h in heard[b0:b1]) or "(nothing)"

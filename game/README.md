@@ -1,6 +1,6 @@
 # One More Time: early version
 
-The story, played on and inside a 3D pop-up book. It covers the whole thing, from the cover to the back cover, in five acts and fourteen pages. The narrator of the cover and Act I is an ElevenLabs voice. Every other line is still a free Piper placeholder (see [tools/voice](../tools/voice/README.md)).
+The story, played on and inside a 3D pop-up book. It covers the whole thing, from the cover to the back cover, in five acts and fourteen pages. The narrator of the cover and Act I, and mum in Act I, are ElevenLabs voices. Every other line is still a free Piper placeholder (see [tools/voice](../tools/voice/README.md)).
 
 There are no words in the book. What is said floats above it, one or two lines at a time: a line rises into place in pencil and inks in word by word as it is spoken. When the next one comes, the lines scroll up together, and the oldest drifts up and fades out. Characters' lines are in their own colour, and the one speaking wobbles.
 
@@ -91,7 +91,7 @@ Each chapter is an object with `run(d)`, which plays it from its first spread, s
 
 ## Credits
 
-- Voices: the narrator of the cover and Act I by [ElevenLabs](https://elevenlabs.io); the rest by [Piper](https://github.com/OHF-Voice/piper1-gpl) with the “Cori” voice (LibriVox recordings, public domain), VCTK (University of Edinburgh, CC BY 4.0) and Northern English Male (OpenSLR 83, CC BY-SA 4.0)
+- Voices: the narrator of the cover and Act I, and mum in Act I, by [ElevenLabs](https://elevenlabs.io); the rest by [Piper](https://github.com/OHF-Voice/piper1-gpl) with the “Cori” voice (LibriVox recordings, public domain), VCTK (University of Edinburgh, CC BY 4.0) and Northern English Male (OpenSLR 83, CC BY-SA 4.0)
 - Wood texture: “Wood Table 001” from [Poly Haven](https://polyhaven.com) (CC0)
 - Type: Fraunces, Nunito Sans, Caveat and Dancing Script (SIL Open Font License; licences in `vendor/fonts`)
 - 3D: [three.js](https://threejs.org) (MIT; licence in `vendor`)

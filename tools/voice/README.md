@@ -4,7 +4,7 @@
 
 Two engines make the voices:
 
-- **ElevenLabs** says the cues that [`elevenlabs.json`](elevenlabs.json) lists, for the speakers it gives a voice. For now that is the narrator of the cover and Act I.
+- **ElevenLabs** says the cues that [`elevenlabs.json`](elevenlabs.json) lists, for the speakers it gives a voice. For now that is the narrator of the cover and Act I, and mum in Act I.
 - **[Piper](https://github.com/OHF-Voice/piper1-gpl)** says everything else. Its voices are free and run locally, and they are placeholders until the game gets better ones.
 
 ## Setup
@@ -41,8 +41,8 @@ python tools/voice/generate.py --audition en_GB-cori-high en_US-ryan-high   # tr
 "model": "eleven_multilingual_v2",
 "loudness": -16.5,
 "cues": ["cover.*", "act1.*", "p1.*", "p2.*", "p3.*"],
-"voices": { "narrator": "NOpBlnGInO9m6vDvFkFC" },
-"takes": { "p1.more": 2 }
+"voices": { "narrator": "NOpBlnGInO9m6vDvFkFC", "mum": "Qggl4b0xRMiqOwhPtVWT" },
+"takes": { "p1.more": 2, "p1.boo": 2 }
 ```
 
 - **Which cues:** a cue goes to ElevenLabs when its id matches one of `cues` and its speaker has a voice in `voices`. To voice more of the game, add to `cues` (`"p4.*"`, or `"*"` for all of it). To voice a character, add their speaker name from the script with a voice id. A voice can also be `{"voice": "<id>", "model": "eleven_v3", "voice_settings": {"stability": 0.4}, "volume": 1.0}`. Without `voice_settings`, the voice's own settings in ElevenLabs apply.
@@ -50,7 +50,7 @@ python tools/voice/generate.py --audition en_GB-cori-high en_US-ryan-high   # tr
 - **Timings:** ElevenLabs gives the start and end of every character it says, so each word is timed from its first and last letter.
 - **Level:** every take is brought to `loudness` (in LUFS), with a limiter for shouts, so the narration sits at the same level as the Piper lines.
 - **Takes and the cache:** every take ElevenLabs sends is kept in `tools/voice/cache/` on the machine that asked for it (not committed), so a rebuild there never pays for the same take twice. Takes are seeded from the cue id. To try a fresh take of a cue you don't like, give it a new number in `takes` (`"p2.up": 2`) and run the script: only that cue is asked for again. Set it back to go back to an earlier take, from the cache.
-- **Cost:** ElevenLabs bills by the character. The narration of the cover and Act I is about 2,200 characters, and the whole script about 12,000.
+- **Cost:** ElevenLabs bills by the character. The narration of the cover and Act I is about 2,200 characters, mum's Act I lines about 300, and the whole script about 12,000.
 
 ### Checking takes
 
@@ -61,7 +61,7 @@ python tools/voice/check.py 'p1.*' cover.2   # just these
 python tools/voice/check.py --all            # every cue, Piper's too
 ```
 
-`check.py` runs the built audio through a speech recogniser, Whisper. It lists the words a take skipped, changed or added, and how far each word's ink time is from when it is heard. It downloads its model (about 500 MB) the first time. A recogniser mishears too: it often misses a short shout like "BOO!" and hears a quick "a" as "of". So listen to a flagged cue before asking for another take.
+`check.py` runs the built audio through a speech recogniser, Whisper. It lists the words a take skipped, changed or added, and how far each word's ink time is from when it is heard. It downloads its model (about 500 MB) the first time. A word heard split up ("peek a boo" for "Peekaboo!") counts as said. A recogniser mishears too: it often misses a short shout like "BOO!" and hears a quick "a" as "of". So listen to a flagged cue before asking for another take.
 
 ## Other engines
 

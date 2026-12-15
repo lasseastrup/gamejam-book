@@ -4,9 +4,11 @@
   "loudness": -16.5,
   "cues": ["cover.*", "act1.*", "p1.*", "p2.*", "p3.*"],
   "voices": {
-    "narrator": "NOpBlnGInO9m6vDvFkFC"
+    "narrator": "NOpBlnGInO9m6vDvFkFC",
+    "mum": "Qggl4b0xRMiqOwhPtVWT"
   },
   "takes": {
-    "p1.more": 2
+    "p1.more": 2,
+    "p1.boo": 2
   }
 }
