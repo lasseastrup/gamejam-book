@@ -1,4 +1,177 @@
 {
- "arts": {},
- "grounds": {}
+ "arts": {
+  "4fed9d1e": {
+   "file": "act1-actmark-1.webp"
+  },
+  "a7812bd4": {
+   "file": "act1-scenery-back-L-1.webp"
+  },
+  "518c5550": {
+   "file": "act1-scenery-back-R-1.webp"
+  },
+  "483d21a1": {
+   "file": "act1-scenery-mid-L-1.webp"
+  },
+  "91d0a59b": {
+   "file": "act1-scenery-mid-R-1.webp"
+  },
+  "6312d603": {
+   "file": "act1-scenery-tuft-0-1.webp"
+  },
+  "5c062a80": {
+   "file": "act1-scenery-tuft-1-1.webp"
+  },
+  "f362a396": {
+   "file": "p01-baby-1.webp"
+  },
+  "481dedfa": {
+   "file": "p01-baby-2.webp"
+  },
+  "2a18afd0": {
+   "file": "p01-bed-1.webp"
+  },
+  "49ee4046": {
+   "file": "p01-blanket-1.webp"
+  },
+  "441c5ce8": {
+   "file": "p01-cloud-1.webp"
+  },
+  "4173a218": {
+   "file": "p01-mum-1.webp"
+  },
+  "ca8e8e1e": {
+   "file": "p01-mum-2.webp"
+  },
+  "ba26b903": {
+   "file": "p01-scenery-back-L-1.webp"
+  },
+  "3e8a48c6": {
+   "file": "p01-scenery-back-R-1.webp"
+  },
+  "ef4c0776": {
+   "file": "p01-window-1.webp"
+  },
+  "a5aa2861": {
+   "file": "p02-bird-1.webp"
+  },
+  "820f85c6": {
+   "file": "p02-clock-1.webp"
+  },
+  "d6740ccf": {
+   "file": "p02-dad-1.webp"
+  },
+  "77fff117": {
+   "file": "p02-dad-2.webp"
+  },
+  "bea25c13": {
+   "file": "p02-door-1.webp"
+  },
+  "7686bcac": {
+   "file": "p02-fridge-1.webp"
+  },
+  "899c83fb": {
+   "file": "p02-kid-1.webp"
+  },
+  "64ac158d": {
+   "file": "p02-kid-2.webp"
+  },
+  "a1313933": {
+   "file": "p02-lamp-1.webp"
+  },
+  "d91e0184": {
+   "file": "p02-magnets-1.webp"
+  },
+  "0bca8e5a": {
+   "file": "p02-scenery-back-L-1.webp"
+  },
+  "9b5e07b8": {
+   "file": "p02-scenery-back-R-1.webp"
+  },
+  "d26563f7": {
+   "file": "p02-sky-1.webp"
+  },
+  "a9b19ed9": {
+   "file": "p03-fox-1.webp"
+  },
+  "4b4da438": {
+   "file": "p03-kidbed-1.webp"
+  },
+  "970f6699": {
+   "file": "p03-kidbed-2.webp"
+  },
+  "bbd45e39": {
+   "file": "p03-kidbed-3.webp"
+  },
+  "fd378b22": {
+   "file": "p03-lamp-1.webp"
+  },
+  "a2345161": {
+   "file": "p03-mum-1.webp"
+  },
+  "0634469a": {
+   "file": "p03-mum-2.webp"
+  },
+  "5d0f9d88": {
+   "file": "p03-scenery-back-L-1.webp"
+  },
+  "98a78e8e": {
+   "file": "p03-scenery-back-R-1.webp"
+  },
+  "203f26ca": {
+   "file": "p03-slippers-1.webp"
+  },
+  "4684044e": {
+   "file": "p03-slippers-2.webp"
+  },
+  "90ec3c54": {
+   "file": "p03-storybook-1.webp"
+  },
+  "634307c2": {
+   "file": "p03-storybook-2.webp"
+  },
+  "310d7f0c": {
+   "file": "p03-storybook-3.webp"
+  },
+  "7de90997": {
+   "file": "p03-storybook-4.webp"
+  },
+  "6d5a084c": {
+   "file": "p03-storybook-5.webp"
+  },
+  "9c0eae2d": {
+   "file": "p03-storybook-6.webp"
+  },
+  "50f2b11f": {
+   "file": "p03-storybook-7.webp"
+  },
+  "a4da6fd4": {
+   "file": "p03-toybox-1.webp"
+  }
+ },
+ "grounds": {
+  "16fdf993": {
+   "file": "act1-ground-L.webp"
+  },
+  "34fe28cd": {
+   "file": "act1-ground-R.webp"
+  },
+  "7cc8167b": {
+   "file": "p01-ground-L.webp"
+  },
+  "6ac7fa25": {
+   "file": "p01-ground-R.webp"
+  },
+  "3938bcd0": {
+   "file": "p02-ground-L.webp"
+  },
+  "3738b9aa": {
+   "file": "p02-ground-R.webp"
+  },
+  "0e7e309c": {
+   "file": "p03-ground-L.webp"
+  },
+  "047e20de": {
+   "file": "p03-ground-R.webp"
+  }
+ }
 }
