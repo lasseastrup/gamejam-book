@@ -2,6 +2,8 @@
 
 The story, played on and inside a 3D pop-up book. It covers the whole thing, from the cover to the back cover, in five acts and fourteen pages. The narrator of the cover and Act I, and mum in Act I, are ElevenLabs voices. Every other line is still a free Piper placeholder (see [tools/voice](../tools/voice/README.md)).
 
+**Play it:** https://lasseastrup.github.io/gamejam-book/ (GitHub Pages; see [On GitHub Pages](#on-github-pages)).
+
 There are no words in the book. What is said floats above it, one or two lines at a time: a line rises into place in pencil and inks in word by word as it is spoken. When the next one comes, the lines scroll up together, and the oldest drifts up and fades out. Characters' lines are in their own colour, and the one speaking wobbles.
 
 ## How it looks
@@ -66,6 +68,14 @@ Opening the file directly (`file://`) won't work, because the browser blocks the
   `fast` also turns off the automatic step down in quality, so tests always see the full picture.
 
   For example, `#start=p7&auto&fast` plays Act III by itself.
+
+### On GitHub Pages
+
+[`.github/workflows/pages.yml`](../.github/workflows/pages.yml) publishes this folder to https://lasseastrup.github.io/gamejam-book/ whenever a push to the default branch changes something in it. The site is the game alone: `tools/` and the notes (`*.md`) are left out. Every path in the game is relative, so it runs from the site's `/gamejam-book/` folder as it does from `localhost`.
+
+- **Setting:** the repository's Settings → Pages → Build and deployment → Source must be **GitHub Actions**.
+- **Publishing by hand:** Actions → Publish the game to GitHub Pages → Run workflow.
+- **After a push,** the new version is up a minute or two later. Browsers may keep the old files for up to ten minutes; reload to get the new ones.
 
 ## How it's put together
 

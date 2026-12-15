@@ -1,0 +1,51 @@
+# Publishes the game (the game/ folder) to GitHub Pages every time the
+# default branch changes something in it. The site is the game alone: its
+# build tools (game/tools/) and notes (*.md) are left out.
+#
+# It needs Settings → Pages → Build and deployment → Source set to
+# "GitHub Actions". Run it by hand from the Actions tab with "Run workflow".
+name: Publish the game to GitHub Pages
+
+on:
+  push:
+    paths:
+      - "game/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deployment at a time; a newer push waits for the one in progress.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    # Only the default branch publishes; pushes to other branches skip it.
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Collect the game's files
+        run: |
+          cp -r game _site
+          rm -rf _site/tools
+          find _site -name '*.md' -delete
+          echo "$(find _site -type f | wc -l) files, $(du -sh _site | cut -f1)"
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+      - id: deployment
+        uses: actions/deploy-pages@v4
