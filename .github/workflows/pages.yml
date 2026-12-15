@@ -24,13 +24,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  publish:
+  build:
     # Only the default branch publishes; pushes to other branches skip it.
     if: github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v5
 
@@ -47,5 +44,13 @@ jobs:
         with:
           path: _site
 
+  # A job of its own, so the site uploaded above is listed by the time it deploys.
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4
