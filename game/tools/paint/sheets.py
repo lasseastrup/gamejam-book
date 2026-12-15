@@ -1,16 +1,20 @@
 """Request sheets: every picture to paint, with a full brief, as a page and a zip
 to work through in ChatGPT or any chat image tool.
 
-    python3 tools/paint/sheets.py [out-dir]       (default: tools/paint/sheets/)
+    python3 tools/paint/sheets.py [out-dir] [zip]
+        out-dir defaults to story/art-brief/ (committed),
+        zip to tools/paint/sheets/request-sheets.zip (not committed: it's big)
 
 Writes, into out-dir:
+  art-brief.md            the whole brief in one file, each brief with its picture
   index.html, jobs.json   the page (from sheet.html), with every brief written into
-                          it so it reads without scripts, and its list of pictures
+                          it so it reads without scripts, and the list as data
   req/<name>.webp         each request picture, shown and copied from the page
-  req/cast-sheet.webp     who is who
-  request-sheets.zip      the same pictures as PNG, a folder per spread with that
-                          spread's briefs in order, plus the opener, the cast sheet,
-                          art-brief.md (the whole brief in one file), a CSV and a README
+  cast-sheet.png          who is who (req/cast-sheet.webp for the page)
+  opener.txt, README.md   the first message of each chat, and what all this is
+
+and the zip: the same pictures as PNG, a folder per spread with that spread's
+briefs in order, plus the opener, the cast sheet, art-brief.md, a CSV and a README.
 
 The briefs come from brief.py. The paintings that come back are saved as
 <name>.png in tools/paint/raw/; fit.py then lines them up with the drawings.
@@ -25,6 +29,7 @@ from brief import (OPENER, STYLE_RULES, RULES, CAST, ANIMALS, brief, cast_sheet,
                    main_colours, scene_text)
 
 HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[2]
 KIND = {'cutout': "Cut-out on a transparent background", 'scenery': "Panel: keep the outline", 'ground': "Floor print for both pages"}
 SHAPE = {(1024, 1024): "square", (1536, 1024): "landscape 3:2", (1024, 1536): "portrait 2:3"}
 TIER_NAMES = {'all': "All", 'characters': "Characters", 'things': "Things", 'scenery': "Rooms and skies", 'floors': "Floors"}
@@ -112,36 +117,64 @@ def groups(rows):
     return out
 
 
-def brief_md(rows):
-    """The whole brief in one Markdown file."""
+def brief_md(rows, pic, where):
+    """The whole brief in one Markdown file; pic(row) is the path of its picture."""
     out = ["# One More Time: the art brief", "",
            "This is the complete art brief for *One More Time*, a gentle, poetic video game played on a 3D paper "
            "pop-up book: a whole life, from a baby's peekaboo to a last goodnight. Every picture below replaces one of "
-           "the game's simple placeholder drawings. Each brief stands on its own; attach the picture of the same name "
-           "(in the spread's folder) to follow its layout.", "",
+           "the game's simple placeholder drawings, shown with its brief. Each brief stands on its own; attach the "
+           f"picture of the same name ({where}) to follow its layout.", "",
            "## How to use it", "",
            "Start one chat per spread. Send the opener (opener.txt) first, with cast-sheet.png attached. Then, for each "
            "picture in order, attach its PNG and paste its brief. Save each painting as PNG under the picture's name.", "",
            "## The house style", ""]
     out += [f"- {r}" for r in STYLE_RULES] + ["", "## Rules for every picture", ""]
     out += [f"- {r}" for r in RULES]
-    out += ["", "## The cast", "", "cast-sheet.png shows each of them at each age.", "", cast_text(), "", "## The pictures", ""]
+    out += ["", "## The cast", "", "![The cast: each character at each age](cast-sheet.png)", "", cast_text(), "",
+            "## The pictures", ""]
     for _, title, scene, rs in groups(rows):
         out += [f"### {title}", "", f"*{scene}*", ""]
         for r in rs:
             after = f"Paint after {r['first']}, in the same chat.\n\n" if r['first'] else ''
-            out += [f"#### {r['name']}.png", "", after + r['brief'].replace('\n', '  \n'), ""]
+            img = f'<img src="{pic(r)}" width="300" alt="The drawing for {r["name"]}">'
+            out += [f"#### {r['name']}.png", "", img, "", after + r['brief'].replace('\n', '  \n'), ""]
     return '\n'.join(out)
 
 
-def main(out):
-    out = Path(out)
+def folder_readme(n_main, n_opt):
+    return f"""# Art brief: painting requests
+
+The art brief for painting *One More Time* in ChatGPT or another image tool: {n_main} pictures, plus {n_opt} optional
+ones, each with the game's drawing to paint over and a full brief. Everything here is built by
+`game/tools/paint/sheets.py`: to change it, edit `game/tools/paint/brief.py` (style, cast, scenes, how a brief
+reads) or `game/tools/paint/prompts.py` (what each picture shows) and run `python3 game/tools/paint/sheets.py`.
+
+- [`art-brief.md`](art-brief.md): everything in one file. The house style, the rules for every picture, the cast,
+  a note on each spread, and a brief for every picture with its drawing.
+- [`opener.txt`](opener.txt): the first message of each chat, with [`cast-sheet.png`](cast-sheet.png) attached.
+- `index.html`: the same as a page with copy buttons and done ticks. Open it in a browser.
+- `req/<name>.webp`: the drawing to paint over for each picture, on a canvas of the shape to paint
+  (square, 3:2 or 2:3).
+- `jobs.json`: the same list as data: name, spread, kind, the picture it follows, brief and colours.
+
+Work through one chat per spread, in order: later states of a card point back at the card's first painting in the
+same chat. Each painting is saved as `<name>.png` in `game/tools/paint/raw/` (not committed: paintings are big).
+`python3 game/tools/paint/fit.py` then lines them up with the drawings and writes the game's art to
+`game/assets/art/`, which is committed. A card switches to its paintings only once all its states are painted.
+`fit.py` needs the full-size drawings in `game/tools/paint/guides/`, which are not committed either:
+`node game/tools/paint/harvest.js` makes them, with the game served locally (see "Painted art" in `game/README.md`).
+"""
+
+
+def main(out, zip_path):
+    out, zip_path = Path(out), Path(zip_path)
     jobs = load_jobs()
     if (out / 'req').exists():
         shutil.rmtree(out / 'req')
     (out / 'req').mkdir(parents=True)
     rows, buf = [], io.BytesIO()
     folders = {p: f'{i + 1:02d}-{p}' for i, p in enumerate(ORDER)}
+    folder_of = lambda r: 'zz-optional' if r['optional'] else folders[r['page']]
     texts = {}
     cast = cast_sheet()
     small_cast = cast.copy()
@@ -177,7 +210,7 @@ def main(out):
         cast.save(cast_png, 'PNG', optimize=True)
         z.writestr('cast-sheet.png', cast_png.getvalue())
         z.writestr('opener.txt', OPENER + '\n')
-        z.writestr('art-brief.md', brief_md(rows) + '\n')
+        z.writestr('art-brief.md', brief_md(rows, lambda r: f"{folder_of(r)}/{r['name']}.png", "in the spread's folder") + '\n')
         z.writestr('README.txt', README)
         table = io.StringIO()
         w = csv.writer(table)
@@ -185,7 +218,12 @@ def main(out):
         for r in rows:
             w.writerow([r['name'] + '.png', r['page'], r['kind'], r['first'] or '', 'yes' if r['optional'] else '', r['brief']])
         z.writestr('briefs.csv', table.getvalue())
-    (out / 'request-sheets.zip').write_bytes(buf.getvalue())
+    zip_path.parent.mkdir(parents=True, exist_ok=True)
+    zip_path.write_bytes(buf.getvalue())
+    (out / 'art-brief.md').write_text(brief_md(rows, lambda r: f"req/{r['name']}.webp", 'in req/') + '\n')
+    (out / 'cast-sheet.png').write_bytes(cast_png.getvalue())
+    (out / 'opener.txt').write_text(OPENER + '\n')
+    (out / 'README.md').write_text(folder_readme(sum(not r['optional'] for r in rows), sum(r['optional'] for r in rows)))
     meta = {'opener': OPENER, 'order': ORDER, 'titles': TITLES, 'tiers': TIERS, 'jobs': rows}
     (out / 'jobs.json').write_text(json.dumps(meta, ensure_ascii=False, separators=(',', ':')))
 
@@ -207,9 +245,9 @@ def main(out):
     (out / 'index.html').write_text(page)
     mb = lambda p: sum(f.stat().st_size for f in p.rglob('*') if f.is_file()) / 1e6
     print(f"{len(rows)} pictures ({main_n} main, {len(rows) - main_n} optional) -> {out}/  "
-          f"page {(out / 'index.html').stat().st_size / 1e3:.0f} kB, req {mb(out / 'req'):.1f} MB, "
-          f"zip {(out / 'request-sheets.zip').stat().st_size / 1e6:.1f} MB")
+          f"{mb(out):.1f} MB in all; zip {zip_path.stat().st_size / 1e6:.1f} MB -> {zip_path}")
 
 
 if __name__ == '__main__':
-    main(sys.argv[1] if len(sys.argv) > 1 else HERE / 'sheets')
+    main(sys.argv[1] if len(sys.argv) > 1 else REPO / 'story' / 'art-brief',
+         sys.argv[2] if len(sys.argv) > 2 else HERE / 'sheets' / 'request-sheets.zip')
