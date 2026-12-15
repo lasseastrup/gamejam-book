@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Generate the game's voice lines.
 
-Reads story/voice-script.md (what is said and by whom) and tools/voice/cast.json
-(which voice says it), then writes, for every cue:
+Reads story/voice-script.md (what is said and by whom), tools/voice/cast.json
+(which Piper voice says it) and tools/voice/elevenlabs.json (which cues an
+ElevenLabs voice says instead), then writes, for every cue:
 
     game/assets/voice/<cue>.mp3
     game/assets/voice/manifest.json   (text, line and word timings for all cues)
@@ -10,10 +11,11 @@ Reads story/voice-script.md (what is said and by whom) and tools/voice/cast.json
 The game reads the manifest to reveal each line word by word in sync with the
 audio. Only cues whose text or voice settings changed are regenerated.
 
-The voices are Piper's (free, local, https://github.com/OHF-Voice/piper1-gpl).
-To move to better voices later, add a backend class with the same
-synthesize() signature as PiperBackend; the script, manifest and game stay
-the same.
+Two engines:
+  - Piper (free, local, https://github.com/OHF-Voice/piper1-gpl) says every
+    cue that elevenlabs.json doesn't claim.
+  - ElevenLabs says the cues elevenlabs.json lists, for the speakers it gives
+    a voice. It needs an API key in ELEVENLABS_API_KEY.
 
 Usage:
     python tools/voice/generate.py                  # build everything that changed
@@ -26,14 +28,19 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import base64
 import fnmatch
 import hashlib
 import json
+import os
 import random
 import re
 import subprocess
 import sys
 import tempfile
+import time
+import urllib.error
+import urllib.request
 import wave
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -44,10 +51,13 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 SCRIPT = ROOT / "story" / "voice-script.md"
 CAST = HERE / "cast.json"
+ELEVEN = HERE / "elevenlabs.json"
 MODELS = HERE / "models"
+CACHE = HERE / "cache" / "elevenlabs"  # every take ElevenLabs sent, so no take is paid for twice
 OUT = ROOT / "game" / "assets" / "voice"
 
 VERSION = 4  # bump to force a rebuild when the pipeline changes
+TAKES_VERSION = 1  # bump to rebuild the ElevenLabs cues (from the cache) when render_takes changes
 
 # Pauses, in seconds, scaled per cue with "gap".
 GAPS = {
@@ -339,6 +349,97 @@ def _words_from_alignment(alignments, offset: int, length: int):
     return out
 
 
+class ElevenLabsBackend:
+    """ElevenLabs voices (https://elevenlabs.io), with character timestamps.
+
+    Unlike Piper, which says a cue a sentence at a time, ElevenLabs gets a
+    whole cue in one take (see render_takes), so the voice keeps its phrasing
+    across lines and stanzas. Every take is kept in tools/voice/cache/, keyed
+    by everything that was asked for, so rebuilding a cue never pays twice."""
+
+    name = "elevenlabs"
+    URL = "https://api.elevenlabs.io/v1/text-to-speech/{voice}/with-timestamps?output_format={fmt}"
+    FORMAT, RATE = "pcm_24000", 24000
+
+    def __init__(self, cache_dir: Path):
+        self.cache_dir = cache_dir
+        self.requests = 0
+
+    def take(self, text: str, settings: dict, seed: int, previous_text=None, next_text=None):
+        """Say text in one go. Returns (audio float32, sample rate, starts,
+        ends): the start and end in seconds of every character of text."""
+        body = {"text": text, "model_id": settings["model"], "seed": seed}
+        if settings.get("voice_settings"):
+            body["voice_settings"] = settings["voice_settings"]
+        if previous_text:
+            body["previous_text"] = previous_text
+        if next_text:
+            body["next_text"] = next_text
+        key = hashlib.sha1(json.dumps([settings["voice"], self.FORMAT, body], sort_keys=True).encode()).hexdigest()[:20]
+        path = self.cache_dir / f"{key}.json"
+        if path.exists():
+            data = json.loads(path.read_text())
+        else:
+            data = self._request(settings["voice"], body)
+            self.cache_dir.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(data))
+        audio = np.frombuffer(base64.b64decode(data["audio_base64"]), dtype="<i2").astype(np.float32) / 32768
+        al = data["alignment"]
+        if "".join(al["characters"]) != text:
+            raise SystemExit(f"ElevenLabs timed different text than it was given: {text[:60]!r}")
+        return audio, self.RATE, al["character_start_times_seconds"], al["character_end_times_seconds"]
+
+    def _request(self, voice: str, body: dict) -> dict:
+        headers = {"Content-Type": "application/json"}
+        if os.environ.get("ELEVENLABS_API_KEY"):
+            headers["xi-api-key"] = os.environ["ELEVENLABS_API_KEY"]
+        url = self.URL.format(voice=voice, fmt=self.FORMAT)
+        for attempt in range(5):
+            req = urllib.request.Request(url, data=json.dumps(body).encode(), headers=headers, method="POST")
+            try:
+                with urllib.request.urlopen(req, timeout=300) as r:
+                    self.requests += 1
+                    return json.loads(r.read())
+            except urllib.error.HTTPError as e:
+                detail = e.read().decode(errors="replace")[:400]
+                if e.code in (429, 500, 502, 503, 504) and attempt < 4:
+                    time.sleep(3 * 2 ** attempt)
+                    continue
+                hint = "\nSet ELEVENLABS_API_KEY to a key that may use text to speech." if e.code in (401, 403) else ""
+                raise SystemExit(f"ElevenLabs answered {e.code}: {detail}{hint}")
+            except (urllib.error.URLError, TimeoutError, ConnectionError):
+                if attempt < 4:
+                    time.sleep(3 * 2 ** attempt)
+                    continue
+                raise
+
+
+def load_eleven() -> dict:
+    return json.loads(ELEVEN.read_text()) if ELEVEN.exists() else {}
+
+
+def eleven_settings(cue: "Cue", conf: dict):
+    """The ElevenLabs settings for a cue, or None when Piper says it.
+
+    A cue goes to ElevenLabs when elevenlabs.json lists its id (patterns
+    allowed) under "cues" and gives its speaker a voice under "voices"."""
+    voice = conf.get("voices", {}).get(cue.speaker)
+    if not voice or not any(fnmatch.fnmatch(cue.id, p) for p in conf.get("cues", [])):
+        return None
+    if isinstance(voice, str):
+        voice = {"voice": voice}
+    return {
+        "engine": "elevenlabs",
+        "voice": voice["voice"],
+        "model": voice.get("model", conf.get("model", "eleven_multilingual_v2")),
+        "voice_settings": voice.get("voice_settings", {}),
+        "volume": voice.get("volume", 1.0),
+        "loudness": conf.get("loudness", -17.0),
+        "take": conf.get("takes", {}).get(cue.id, 1),
+        "v": TAKES_VERSION,
+    }
+
+
 # ------------------------------------------------------------- one cue
 
 def trim_bounds(audio: np.ndarray, sr: int, pad: float = 0.03):
@@ -485,6 +586,144 @@ def render_cue(backend, cue: Cue, settings: dict, speaker=None):
     return audio, sr, lines_out
 
 
+def token_spans(line: str):
+    """The line as ElevenLabs gets it (markup out, capitals kept for
+    emphasis), and where each word of display_tokens(line) sits in it, as
+    [start, end) character offsets."""
+    clean = line.replace("**", "").replace("*", "")
+    spans = []
+    for m in re.finditer(r"\S+", clean):
+        if spans and not any(c.isalnum() for c in m.group()):
+            spans[-1][1] = m.end()  # punctuation standing on its own joins the word before
+        else:
+            spans.append([m.start(), m.end()])
+    if len(spans) > 1 and not any(c.isalnum() for c in clean[spans[0][0]:spans[0][1]]):
+        spans[1][0] = spans.pop(0)[0]
+    if [" ".join(clean[a:b].split()) for a, b in spans] != [t[0] for t in display_tokens(line)]:
+        raise SystemExit(f"can't place the words of {line!r}")
+    return clean, spans
+
+
+def quietest(audio: np.ndarray, sr: int, a: int, b: int) -> int:
+    """The quietest moment between samples a and b, to cut there."""
+    frame = max(1, int(sr * 0.01))
+    if b - a < 2 * frame:
+        return (a + b) // 2
+    n = (b - a) // frame
+    rms = np.sqrt(np.mean(audio[a:a + n * frame].reshape(n, frame) ** 2, axis=1))
+    return a + int(np.argmin(rms)) * frame + frame // 2
+
+
+def render_takes(backend, cue: Cue, settings: dict):
+    """A whole cue said by ElevenLabs. It is one take, or one per stretch
+    between "(pause N)" items, with lines joined by line breaks and stanzas by
+    blank lines, so the voice reads it as the poem it is. The voice's own
+    pauses are kept, except that a stanza break is held for at least the
+    stanza gap. Word times come from the character timestamps."""
+    speed = float(cue.opts.get("speed", 1.0))
+    gapx = float(cue.opts.get("gap", 1.0))
+    vs = dict(settings.get("voice_settings") or {})
+    if speed != 1.0:  # the script's speed is a length (below 1 is faster); ElevenLabs takes 0.7 to 1.2
+        vs["speed"] = round(min(1.2, max(0.7, vs.get("speed", 1.0) / speed)), 3)
+    s = dict(settings, voice_settings=vs)
+    sr = backend.RATE
+
+    # The stretches between pauses: (pause before it, [(stanza, line), ...]).
+    parts, run, pause, stanza = [], [], 0.0, 0
+    for it in cue.items:
+        if it.kind == "pause":
+            if run:
+                parts.append((pause, run))
+                run, pause = [], 0.0
+            pause = max(pause, it.seconds)
+        elif it.kind == "stanza":
+            stanza += 1
+        else:
+            run.append((stanza, it.text))
+    if run:
+        parts.append((pause, run))
+
+    texts = []  # per stretch: (text, [(offset of the line, word spans), ...])
+    for _, lines in parts:
+        text, offs = "", []
+        for k, (st, line) in enumerate(lines):
+            clean, spans = token_spans(line)
+            if k:
+                text += "\n\n" if st != lines[k - 1][0] else "\n"
+            offs.append((len(text), spans))
+            text += clean
+        texts.append((text, offs))
+
+    seed = int(hashlib.sha1(f"{cue.id}#{settings['take']}".encode()).hexdigest()[:8], 16)
+    pieces, lines_out, t = [], [], 0
+    for i, ((pause, lines), (text, offs)) in enumerate(zip(parts, texts)):
+        before = "\n\n".join(x[0] for x in texts[:i]) or None
+        after = "\n\n".join(x[0] for x in texts[i + 1:]) or None
+        audio, sr, starts, ends = backend.take(text, s, (seed + i) % 2 ** 32, before, after)
+
+        # Every word's [start, end] in samples, from its first and last letter.
+        times = []
+        for off, spans in offs:
+            row = []
+            for a, b in spans:
+                idx = [k for k in range(off + a, off + b) if text[k].isalnum()] or list(range(off + a, off + b))
+                row.append([int(starts[idx[0]] * sr), int(ends[idx[-1]] * sr)])
+            times.append(row)
+
+        # Hold each stanza break for at least the stanza gap.
+        for k in range(len(lines) - 1, 0, -1):
+            if lines[k][0] == lines[k - 1][0]:
+                continue
+            a, b = times[k - 1][-1][1], times[k][0][0]
+            need = int(sr * GAPS["stanza"] * gapx) - (b - a)
+            if need > 0:
+                cut = quietest(audio, sr, a, b)
+                audio = np.concatenate([fade_out(audio[:cut], sr), np.zeros(need, dtype=np.float32), fade_in(audio[cut:], sr)])
+                for row in times[k:]:
+                    for w in row:
+                        w[0] += need
+                        w[1] += need
+
+        a, b = trim_bounds(audio, sr)
+        audio = fade(audio[a:b], sr)
+        last = times[-1][-1][1] - a
+        if len(audio) - last > sr * 1.0:
+            print(f"    note: {cue.id} runs on for {(len(audio) - last) / sr:.1f} s after its last word")
+
+        if pause:  # before the first stretch, only a "(pause N)" that opens the cue
+            n = int(sr * pause)
+            pieces.append(np.zeros(n, dtype=np.float32))
+            t += n
+        for (st, line), row in zip(lines, times):
+            words = [[w, style, round((t + min(max(0, x0 - a), len(audio))) / sr, 3),
+                      round((t + min(max(0, x1 - a), len(audio))) / sr, 3)]
+                     for (w, style), (x0, x1) in zip(display_tokens(line), row)]
+            short = [w[0] for w in words if w[3] - w[2] < 0.05 and sum(c.isalpha() for c in w[0]) > 2]
+            if short:
+                print(f"    note: {cue.id}: very short word(s), maybe skipped: {short}")
+            lines_out.append({"text": line, "stanza": st, "start": words[0][2], "end": words[-1][3], "words": words})
+        pieces.append(audio)
+        t += len(audio)
+    pieces.append(np.zeros(int(sr * GAPS["tail"]), dtype=np.float32))
+    return np.concatenate(pieces), sr, lines_out
+
+
+def fade_out(audio: np.ndarray, sr: int, ms: float = 8.0) -> np.ndarray:
+    n = min(len(audio), int(sr * ms / 1000))
+    audio = audio.copy()
+    if n:
+        audio[-n:] *= np.linspace(1.0, 0.0, n, dtype=np.float32)
+    return audio
+
+
+def fade_in(audio: np.ndarray, sr: int, ms: float = 8.0) -> np.ndarray:
+    n = min(len(audio), int(sr * ms / 1000))
+    audio = audio.copy()
+    if n:
+        audio[:n] *= np.linspace(0.0, 1.0, n, dtype=np.float32)
+    return audio
+
+
 def mix(tracks, sr):
     """Lay several voices over each other (a crowd shouting)."""
     rng = random.Random(7)
@@ -497,9 +736,21 @@ def mix(tracks, sr):
     return out
 
 
+def loudness(wav: Path) -> float:
+    """Integrated loudness in LUFS (EBU R128), measured by ffmpeg."""
+    err = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(wav), "-af", "loudnorm=print_format=json",
+                          "-f", "null", "-"], check=True, capture_output=True, text=True).stderr
+    return float(json.loads(err[err.rindex("{"):err.rindex("}") + 1])["input_i"])
+
+
 def encode(audio: np.ndarray, sr: int, path: Path, settings: dict):
+    """Write a cue as MP3. Piper cues are brought to the same peak. A cue with
+    a "loudness" setting (LUFS) is brought to that loudness instead, with a
+    limiter for the peaks a shout then has, so an expressive take sits at the
+    same level as the rest whatever its loudest word."""
+    volume = float(settings.get("volume", 1.0))
     peak = float(np.max(np.abs(audio))) or 1.0
-    audio = audio / peak * 0.89 * float(settings.get("volume", 1.0))
+    audio = audio / peak * 0.89 * (1.0 if settings.get("loudness") is not None else volume)
     pcm = (np.clip(audio, -1, 1) * 32767).astype(np.int16)
     filters = []
     pitch = float(settings.get("pitch", 0))
@@ -513,11 +764,17 @@ def encode(audio: np.ndarray, sr: int, path: Path, settings: dict):
             w.setsampwidth(2)
             w.setframerate(sr)
             w.writeframes(pcm.tobytes())
+        measured = loudness(wav) if settings.get("loudness") is not None else None
+        if measured is not None and np.isfinite(measured) and measured > -60:  # too short to measure: keep the peak
+            gain = float(settings["loudness"]) + 20 * np.log10(volume) - measured
+            filters += [f"volume={gain:.2f}dB", "alimiter=limit=0.89:attack=5:release=80:level=false:latency=true"]
+        mp3 = Path(tmp) / "out.mp3"
         cmd = ["ffmpeg", "-y", "-loglevel", "error", "-i", str(wav)]
         if filters:
             cmd += ["-af", ",".join(filters)]
-        cmd += ["-ac", "1", "-ar", str(sr), "-codec:a", "libmp3lame", "-b:a", "48k", str(path)]
+        cmd += ["-ac", "1", "-ar", str(sr), "-codec:a", "libmp3lame", "-b:a", "48k", str(mp3)]
         subprocess.run(cmd, check=True)
+        os.replace(mp3, path)  # never leave a half-written file in the game
 
 
 def cue_hash(cue: Cue, settings: dict) -> str:
@@ -537,12 +794,14 @@ def cue_hash(cue: Cue, settings: dict) -> str:
 def build(args):
     cues = parse_script(SCRIPT)
     cast = json.loads(CAST.read_text())
+    conf = load_eleven()
     if args.narrator:
         cast["narrator"] = dict(cast["narrator"], model=args.narrator)
     if args.list:
         for c in cues:
             n = len(c.lines())
-            print(f"{c.id:28s} {c.speaker:14s} {n:3d} line{'s' if n != 1 else ''}  {c.lines()[0].text if n else ''}")
+            engine = "elevenlabs" if eleven_settings(c, conf) else "piper"
+            print(f"{c.id:28s} {c.speaker:14s} {engine:10s} {n:3d} line{'s' if n != 1 else ' '}  {c.lines()[0].text if n else ''}")
         print(f"\n{len(cues)} cues, {sum(len(c.lines()) for c in cues)} lines")
         return
 
@@ -553,57 +812,70 @@ def build(args):
     OUT.mkdir(parents=True, exist_ok=True)
     manifest_path = OUT / "manifest.json"
     old = json.loads(manifest_path.read_text())["cues"] if manifest_path.exists() else {}
-    backend = PiperBackend(MODELS)
+    piper = PiperBackend(MODELS)
+    eleven = ElevenLabsBackend(CACHE)
     result = {}
     built = 0
-    for cue in cues:
-        settings = cast[cue.speaker]
-        h = cue_hash(cue, settings)
-        selected = (not args.only) or any(fnmatch.fnmatch(cue.id, p) for p in args.only)
-        prev = old.get(cue.id)
-        if prev and prev.get("hash") == h and (OUT / prev["file"]).exists() and not (args.force and selected):
-            result[cue.id] = prev
-            continue
-        if not selected:
-            if prev:
+    finished = False
+    try:
+        for cue in cues:
+            es = eleven_settings(cue, conf)
+            settings = es or cast[cue.speaker]
+            h = cue_hash(cue, settings)
+            selected = (not args.only) or any(fnmatch.fnmatch(cue.id, p) for p in args.only)
+            prev = old.get(cue.id)
+            if prev and prev.get("hash") == h and (OUT / prev["file"]).exists() and not (args.force and selected):
                 result[cue.id] = prev
-            continue
-        print(f"  {cue.id}  ({cue.speaker})", flush=True)
-        speakers = settings.get("speaker")
-        if isinstance(speakers, list):
-            tracks = [render_cue(backend, cue, settings, sp) for sp in speakers]
-            sr = tracks[0][1]
-            audio = mix([tr[0] for tr in tracks], sr)
-            lines = tracks[0][2]
-        else:
-            audio, sr, lines = render_cue(backend, cue, settings, speakers)
-        fname = f"{cue.id}.mp3"
-        encode(audio, sr, OUT / fname, settings)
-        result[cue.id] = {
-            "speaker": cue.speaker,
-            "file": fname,
-            "duration": round(len(audio) / sr, 3),
-            "hash": h,
-            "lines": lines,
+                continue
+            if not selected:
+                if prev:
+                    result[cue.id] = prev
+                continue
+            print(f"  {cue.id}  ({cue.speaker}{', ElevenLabs' if es else ''})", flush=True)
+            speakers = settings.get("speaker")
+            if es:
+                audio, sr, lines = render_takes(eleven, cue, es)
+            elif isinstance(speakers, list):
+                tracks = [render_cue(piper, cue, settings, sp) for sp in speakers]
+                sr = tracks[0][1]
+                audio = mix([tr[0] for tr in tracks], sr)
+                lines = tracks[0][2]
+            else:
+                audio, sr, lines = render_cue(piper, cue, settings, speakers)
+            fname = f"{cue.id}.mp3"
+            encode(audio, sr, OUT / fname, settings)
+            result[cue.id] = {
+                "speaker": cue.speaker,
+                **({"engine": "elevenlabs"} if es else {}),
+                "file": fname,
+                "duration": round(len(audio) / sr, 3),
+                "hash": h,
+                "lines": lines,
+            }
+            built += 1
+        finished = True
+    finally:
+        # Write the manifest even if a cue failed, so it matches the audio built so far.
+        for c in cues:
+            if c.id not in result and c.id in old:
+                result[c.id] = old[c.id]
+        if finished:
+            keep = {v["file"] for v in result.values()}
+            for f in OUT.glob("*.mp3"):  # audio for cues that no longer exist
+                if f.name not in keep:
+                    f.unlink()
+        order = {c.id: i for i, c in enumerate(cues)}
+        manifest = {
+            "about": "Generated by tools/voice/generate.py from story/voice-script.md. Do not edit.",
+            "backend": "+".join(sorted({v.get("engine", "piper") for v in result.values()})),
+            "cast": {k: {kk: vv for kk, vv in v.items() if kk in ("model", "speaker")} for k, v in cast.items()},
+            **({"elevenlabs": {k: conf[k] for k in ("model", "cues", "voices") if k in conf}} if conf.get("voices") else {}),
+            "cues": {k: result[k] for k in sorted(result, key=lambda k: order.get(k, 1e9))},
         }
-        built += 1
-
-    # Remove audio for cues that no longer exist.
-    keep = {v["file"] for v in result.values()}
-    for f in OUT.glob("*.mp3"):
-        if f.name not in keep:
-            f.unlink()
-
-    order = {c.id: i for i, c in enumerate(cues)}
-    manifest = {
-        "about": "Generated by tools/voice/generate.py from story/voice-script.md. Do not edit.",
-        "backend": backend.name,
-        "cast": {k: {kk: vv for kk, vv in v.items() if kk in ("model", "speaker")} for k, v in cast.items()},
-        "cues": {k: result[k] for k in sorted(result, key=lambda k: order.get(k, 1e9))},
-    }
-    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, separators=(",", ":")))
+        manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, separators=(",", ":")))
     total = sum(v["duration"] for v in result.values())
-    print(f"built {built} cue(s); {len(result)} in the manifest, {total / 60:.1f} minutes of audio")
+    asked = f", {eleven.requests} new ElevenLabs take(s)" if eleven.requests else ""
+    print(f"built {built} cue(s){asked}; {len(result)} in the manifest, {total / 60:.1f} minutes of audio")
 
 
 def audition(args):

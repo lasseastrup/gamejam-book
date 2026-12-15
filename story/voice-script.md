@@ -8,7 +8,7 @@ The narration is the poem from [the story](one-more-time.md), word for word, cut
 
 - `tools/voice/generate.py` reads this file and makes one audio file per cue, plus the timings the game uses to reveal the text word by word. Run it again after any change; it only remakes the cues that changed.
 - A cue starts with `### id · speaker`, and its lines are the `-` items under it. Anything else in the file (like this) is ignored.
-- The speaker names a voice in `tools/voice/cast.json`.
+- The speaker names a voice in `tools/voice/cast.json`. The cues that `tools/voice/elevenlabs.json` lists are said by that speaker's ElevenLabs voice instead (for now, the narrator of the cover and Act I).
 - An empty line between items is a stanza break: a longer pause.
 - `- (pause 1.5)` adds a pause, in seconds.
 - `· speed 0.9` after the speaker makes that cue faster (below 1) or slower (above 1). `· gap 1.5` stretches its pauses.

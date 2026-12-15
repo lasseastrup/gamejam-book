@@ -1,0 +1,12 @@
+{
+  "about": "Which cues ElevenLabs says, and in which voice. A cue goes to ElevenLabs when its id matches one of 'cues' and its speaker has a voice in 'voices'; everything else keeps its Piper voice from cast.json. A voice is a voice id, or {\"voice\": id, \"model\": ..., \"voice_settings\": {...}, \"volume\": 1.0}. 'loudness' is the level every take is brought to, in LUFS (the Piper narration sits near -17). 'takes' asks for a fresh take of a cue: {\"p2.up\": 2}. See README.md.",
+  "model": "eleven_multilingual_v2",
+  "loudness": -16.5,
+  "cues": ["cover.*", "act1.*", "p1.*", "p2.*", "p3.*"],
+  "voices": {
+    "narrator": "NOpBlnGInO9m6vDvFkFC"
+  },
+  "takes": {
+    "p1.more": 2
+  }
+}

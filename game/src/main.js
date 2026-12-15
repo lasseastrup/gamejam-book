@@ -97,7 +97,7 @@ async function boot() {
       title: 'One more time',
       sub: 'a life in a pop-up book',
       button: startIndex > 0 ? 'Continue' : 'Open',
-      note: 'Best with sound · early version, free voices',
+      note: 'Best with sound · early version',
     });
   }
   startAudio();
