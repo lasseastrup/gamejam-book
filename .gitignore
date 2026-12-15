@@ -3,3 +3,4 @@ __pycache__/
 .venv/
 game/tools/paint/guides/
 game/tools/paint/raw/
+game/tools/paint/sheets/
