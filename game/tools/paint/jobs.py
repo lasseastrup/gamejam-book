@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from PIL import Image
 
-from prompts import CHARACTERS, chat_prompt, prompt_for, card_of, state_no, page_of, describe
+from prompts import CHARACTERS, prompt_for, card_of, state_no, page_of, describe
 
 HERE = Path(__file__).resolve().parent
 GUIDES = HERE / 'guides'
@@ -55,10 +55,6 @@ class Job:
     optional: bool = False
     aliases: list = field(default_factory=list)   # harvest names that reuse this painting
     entry: dict = None
-
-    @property
-    def chat(self):
-        return f"Picture {self.name}. " + chat_prompt(self.name, self.kind, self.first)
 
     def api_prompt(self, has_ref=False):
         return prompt_for(self.name, self.entry, self.kind, has_ref)

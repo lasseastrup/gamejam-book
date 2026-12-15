@@ -22,10 +22,10 @@ The tools are in `tools/paint`:
 1. `node tools/paint/harvest.js` plays the whole game with `#harvest` and saves every drawing and ground as a guide picture in `tools/paint/guides/`, named after where it first appears (`p01-mum-1`, `p01-mum-2`, `p04-ground-L`, …), plus `tools/paint/harvest.json`. Names stay the same on later harvests. Run it with the game served locally.
 2. `jobs.py` turns the guides into the pictures to paint: one per guide, except that a page's two grounds are painted as one spread (`p10-ground`, so a rug across the spine lines up), a state that only flickers reuses another's painting, and two cards with many near-identical steps (`p11-book`, `p07-city`) are optional. Each request picture is the guide on warm paper at a size image models paint (square, 3:2 or 2:3).
 3. Paint them, keeping the pose and framing, and save each as `tools/paint/raw/<name>.png`:
-   - in a chat image tool: `python3 tools/paint/sheets.py` writes `tools/paint/sheets/`, a page of request cards (the picture, the file name, a prompt to copy, done ticks) and a zip of the same, a folder per spread. Paste the opener once per chat; later states of a card point back at its first painting in the same chat.
+   - in ChatGPT or another chat image tool: `python3 tools/paint/sheets.py` writes `tools/paint/sheets/`, the art brief as a page (the house style, a labelled cast sheet, a note on each spread, and a card per picture with the picture, the file name and a full brief to copy, done ticks) and a zip of the same: a folder per spread with its briefs in order, `art-brief.md` with everything in one file, the opener and `cast-sheet.png`. Every brief is written into the page itself, so it reads without scripts. Send the opener once per chat, with the cast sheet; later states of a card point back at its first painting in the same chat.
    - or with OpenAI's image model: `python3 tools/paint/paint.py [p01-*]` (it needs API credits).
 
-   `prompts.py` holds the house style, what each thing is and what each state of it shows; `python3 tools/paint/prompts.py <name>` prints both prompts for one picture.
+   `prompts.py` says what each thing is and what each state of it shows, and holds the short prompts for the image API (`python3 tools/paint/prompts.py <name>` prints one). `brief.py` builds the chat briefs from it: the house style, the cast and who each card shows, each spread's scene, and the main colours read from each drawing (`python3 tools/paint/brief.py <name>` prints one; with no name, the opener).
 4. `python3 tools/paint/fit.py` lines each painting up with its guide (cut-outs by their outline, panels by finding them on their background, grounds by where they sat), takes out a plain or checkerboard background, writes `assets/art/<name>.webp` and rewrites the manifest. A card is listed only once all its states are painted, so the game never mixes painted and drawn looks on one card.
 
 ## Playing
@@ -84,7 +84,7 @@ Opening the file directly (`file://`) won't work, because the browser blocks the
 | `src/art/kit.js` | The drawing kit: people and props as SVG |
 | `src/art/painted.js` | Paintings that stand in for drawings, by key, and the harvest of drawings to paint over |
 | `src/art/scenery.js` | The scenes: painted skies, walls and hills as SVG, and the grounds painted on the pages |
-| `tools/paint/` | Harvest guides, request sheets, paint over them, fit the paintings (see Painted art) |
+| `tools/paint/` | Harvest guides, write the art brief and request sheets, paint over them, fit the paintings (see Painted art) |
 | `src/story/act1.js` … `act5.js` | One file per act: each page's pieces and puzzle, written as a short async script |
 
 Each chapter is an object with `run(d)`, which plays it from its first spread, so you can jump straight to any of them.

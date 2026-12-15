@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="nojs">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Painting requests</title>
-<meta name="claude:search" content="A work sheet of picture requests for repainting a pop-up book game's own drawings in a chat image tool. Each card shows a guide drawing, the file name to save the painting as and a prompt to copy, grouped by spread, with done ticks, filters and search. Warm storybook look: a red cloth band over a peach page with paper cards. Also called a prompt pack, art brief or asset request list.">
+<meta name="claude:search" content="The art brief and work sheet for repainting a pop-up book game's own drawings in ChatGPT or another chat image tool: a house style, a labelled cast sheet, a scene note for each spread, and one card per picture with the guide drawing, the file name to save as and a full descriptive brief to copy, grouped by spread, with done ticks, filters and search. All text is in the page itself, so a model can read it. Warm storybook look: a red cloth band over a peach page with paper cards. Also called a prompt pack, art bible, style guide or asset request list.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -25,27 +25,43 @@ a{color:inherit}
 .wrap{max-width:1240px;margin-inline:auto}
 header{background:var(--band);color:#FFF6EA}
 header h1{font-size:clamp(36px,5.4vw,52px)}
-header .lede{margin:.5em 0 0;max-width:64ch;font-size:17px;color:#FBE2D2}
+header .lede{margin:.5em 0 0;max-width:66ch;font-size:17px;color:#FBE2D2}
 .prog{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:20px;font-weight:800;font-size:17px}
+.nojs .prog{display:none}
 .bar{flex:1 1 220px;max-width:460px;height:14px;border-radius:99px;background:rgba(255,255,255,.2);overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:var(--gold);border-radius:99px;transition:width .35s}
-.intro{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(18px,3vw,36px);align-items:start}
-@media(max-width:860px){.intro{grid-template-columns:minmax(0,1fr)}}
-.intro h2{font-size:28px;margin-bottom:12px}
+.intro,.brief{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(18px,3vw,36px);align-items:start}
+@media(max-width:860px){.intro,.brief{grid-template-columns:minmax(0,1fr)}}
+.intro h2,.brief h2{font-size:28px;margin-bottom:12px}
 .steps{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .steps li{display:grid;grid-template-columns:42px minmax(0,1fr);gap:12px;align-items:start;background:var(--card);border-radius:16px;padding:12px 14px;box-shadow:0 0 0 1px var(--edge)}
 .steps svg{width:42px;height:42px}
 .steps b{display:block;font-family:Fredoka,Nunito,sans-serif;font-weight:600;font-size:18px;line-height:1.2}
 .steps span{color:var(--soft);font-size:15px}
+.steps i{font-style:normal;font-weight:800;color:var(--ink)}
 .die{background:var(--card);border-radius:20px;padding:18px;box-shadow:0 0 0 7px var(--card),0 0 0 8.5px var(--edge),0 10px 26px rgba(90,40,20,.18)}
 .die p{margin:.3em 0 .8em}
-.opener{font-size:15px;background:var(--well);border-radius:12px;padding:12px 14px;margin:10px 0 14px;max-height:15em;overflow:auto;white-space:pre-wrap}
+.opener{font-size:15px;background:var(--well);border-radius:12px;padding:12px 14px;margin:10px 0 14px;max-height:16em;overflow:auto;white-space:pre-wrap}
 .pilot{margin-top:20px;border-radius:16px;padding:14px 16px;background:var(--acc);color:var(--acc-ink)}
 .pilot a{font-weight:800}
 .pilot p{margin:0}
+.brief{border-top:2px solid var(--edge);padding-top:clamp(22px,3vw,34px)}
+.forai{background:var(--card);border-radius:16px;padding:14px 16px;box-shadow:0 0 0 1px var(--edge);margin-bottom:18px}
+.forai p{margin:0}
+.brief h3{font-size:21px;margin:18px 0 8px}
+.brief ul{margin:0;padding-left:1.2em;display:grid;gap:6px}
+.cast{list-style:none;padding:0!important;gap:10px!important}
+.cast li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;align-items:start}
+.cast li>i{width:22px;height:22px;border-radius:50%;margin-top:2px;box-shadow:0 0 0 1.5px var(--ink)}
+.cast li>i.none{background:repeating-linear-gradient(45deg,var(--chip) 0 4px,var(--edge) 4px 6px)}
+.cast b{font-weight:800}
+.sheet{margin:0 0 12px;background:var(--paper);border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px var(--edge)}
+.sheet img{display:block;width:100%;height:auto}
+.sheet figcaption{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--card);color:var(--soft);font-size:14px;font-weight:700}
 button{font:inherit;font-weight:800;font-size:15px;min-height:44px;padding:8px 16px;border-radius:12px;border:1.5px solid var(--edge);background:var(--chip);color:var(--ink);cursor:pointer}
 button.pri{background:var(--acc);color:var(--acc-ink);border-color:transparent}
 button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.nojs button,.nojs .tick,.nojs .find{display:none}
 button:focus-visible,input:focus-visible,a:focus-visible,label:focus-within{outline:3px solid var(--acc);outline-offset:2px}
 .tools{background:var(--bg);border-block:1.5px solid var(--edge)}
 .tools .wrap{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-block:8px}
@@ -59,26 +75,33 @@ input[type=search]{font:inherit;font-size:16px;min-height:44px;width:min(240px,1
 nav.scroll{display:flex;gap:6px;overflow-x:auto;padding-block:2px 10px;scrollbar-width:thin}
 nav.scroll a{flex:none;text-decoration:none;font-weight:700;font-size:15px;padding:6px 12px;border-radius:99px;background:var(--chip);border:1px solid var(--edge)}
 @media(min-width:900px){.tools{position:sticky;top:0;z-index:4}}
-section{margin-block:clamp(26px,4vw,48px)}
+main section{margin-block:clamp(26px,4vw,48px)}
 .sh{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:10px 18px;margin-bottom:16px;padding-bottom:10px;border-bottom:2px solid var(--edge)}
+.sh>div{flex:1 1 420px}
 .sh h2{font-size:clamp(26px,3.4vw,34px)}
-.sh p{margin:.35em 0 0;color:var(--soft);font-weight:600}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:18px}
+.sh .scene{margin:.45em 0 0;max-width:78ch;color:var(--ink);font-weight:600}
+.sh .count{margin:.3em 0 0;color:var(--soft);font-weight:700;font-size:15px}
+.nojs .sh .count{display:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:18px}
 .card{background:var(--card);border-radius:18px;box-shadow:0 0 0 1px var(--edge),0 6px 16px rgba(90,40,20,.12);display:flex;flex-direction:column;overflow:hidden}
 .card.done{opacity:.55}
 .card.done .pic::after{content:"Done";position:absolute;top:10px;right:10px;background:var(--acc);color:var(--acc-ink);font-weight:800;font-size:13px;padding:3px 10px;border-radius:99px}
 .pic{position:relative;margin:0;background:var(--paper);aspect-ratio:4/3}
-.pic img{width:100%;height:100%;object-fit:contain;display:block;cursor:grab}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;cursor:grab}
 .body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px;flex:1}
 .body h3{font-size:19px;overflow-wrap:anywhere}
 .body h3 small{display:block;font-family:Nunito,sans-serif;font-weight:700;font-size:13px;color:var(--soft);margin-bottom:2px}
 .what{margin:0;font-weight:700;line-height:1.35}
 .meta,.after{margin:0;font-size:14px;color:var(--soft)}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.sw{display:inline-flex;gap:4px}
+.sw i{width:16px;height:16px;border-radius:50%;box-shadow:0 0 0 1px rgba(59,44,36,.55)}
 .after{color:var(--ink);font-weight:700}
 .note{margin:0;font-size:14px;font-weight:700;background:var(--chip);border-radius:10px;padding:6px 10px}
-.prompt{margin:4px 0 0;font-size:14px;line-height:1.45;background:var(--well);border-radius:10px;padding:8px 10px;max-height:9.6em;overflow:auto}
+.prompt{margin:4px 0 0;font-size:14px;line-height:1.45;background:var(--well);border-radius:10px;padding:8px 10px;max-height:13.5em;overflow:auto;white-space:pre-line;overflow-wrap:anywhere}
 .acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:auto;padding-top:8px}
 .tick{display:flex;align-items:center;gap:8px;font-weight:800;min-height:44px;padding:0 6px;margin-left:auto;cursor:pointer}
+#none{font-weight:700}
 #toast{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:min(560px,calc(100% - 32px));background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:14px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.25);z-index:9}
 footer{color:var(--soft);font-size:15px}
 footer p{max-width:70ch}
@@ -88,7 +111,7 @@ footer p{max-width:70ch}
 <body>
 <header class="band"><div class="wrap">
   <h1>Painting requests</h1>
-  <p class="lede">Every drawing in <i>One More Time</i>, ready to repaint in a chat image tool: copy the picture, copy the prompt, save what comes back under the card's name. Anything you leave unpainted stays drawn.</p>
+  <p class="lede">Every drawing in <i>One More Time</i>, each with a full brief, ready to repaint in ChatGPT or any chat image tool. Copy the picture, copy its brief, and save what comes back under the card's name. Anything you leave unpainted stays drawn.</p>
   <div class="prog"><span id="prog">0 of {{COUNT}} painted</span><span class="bar" aria-hidden="true"><i id="bar"></i></span></div>
 </div></header>
 
@@ -96,16 +119,16 @@ footer p{max-width:70ch}
   <div>
     <h2>How it works</h2>
     <ol class="steps">
-      <li><svg viewBox="0 0 42 42" aria-hidden="true"><rect x="4" y="7" width="34" height="26" rx="8" fill="#9B3527"/><path d="M13 33l-3 7 9-7z" fill="#9B3527"/><circle cx="14" cy="20" r="2.6" fill="#FFF6EA"/><circle cx="21" cy="20" r="2.6" fill="#FFF6EA"/><circle cx="28" cy="20" r="2.6" fill="#FFF6EA"/></svg><div><b>One chat per spread</b><span>Start a new chat for each spread and paste the opener first, with one of your reference pictures attached.</span></div></li>
-      <li><svg viewBox="0 0 42 42" aria-hidden="true"><rect x="5" y="5" width="32" height="32" rx="7" fill="#F1EADC" stroke="#B5A184" stroke-width="2"/><circle cx="17" cy="17" r="4.5" fill="#E8B04A"/><path d="M8 33l9-10 6 6 5-4 7 8z" fill="#6E9A5B"/></svg><div><b>Picture, then prompt</b><span>On each card press Copy picture and paste it into the chat, then Copy prompt and paste that, and send. Or drag the picture in.</span></div></li>
-      <li><svg viewBox="0 0 42 42" aria-hidden="true"><path d="M9 6h17l8 8v22H9z" fill="#FFFBF1" stroke="#B5A184" stroke-width="2"/><path d="M26 6v8h8" fill="none" stroke="#B5A184" stroke-width="2"/><path d="M14 24l5 5 9-11" fill="none" stroke="#1E6A66" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>Save as the card says</b><span>Save each painting as PNG under the card's name, like <b style="display:inline;font:inherit;font-weight:800">p05-them-2.png</b>, and tick Done. Keep a spread's later states in the same chat as its first.</span></div></li>
-      <li><svg viewBox="0 0 42 42" aria-hidden="true"><path d="M5 14h12l3 4h17v17H5z" fill="#E8B04A"/><path d="M5 18h32v17H5z" fill="#F2C462"/><path d="M21 22v9m-4-4l4 4 4-4" fill="none" stroke="#3A2A20" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>Send them over</b><span>Upload the PNGs to <b style="display:inline;font:inherit;font-weight:800">game/tools/paint/raw/</b> in the repository, on any branch, or attach them in our chat. They get lined up with the drawings and wired in.</span></div></li>
+      <li><svg viewBox="0 0 42 42" aria-hidden="true"><rect x="4" y="7" width="34" height="26" rx="8" fill="#9B3527"/><path d="M13 33l-3 7 9-7z" fill="#9B3527"/><circle cx="14" cy="20" r="2.6" fill="#FFF6EA"/><circle cx="21" cy="20" r="2.6" fill="#FFF6EA"/><circle cx="28" cy="20" r="2.6" fill="#FFF6EA"/></svg><div><b>One chat per spread</b><span>Start a new chat for each spread and send the opener first. Attach the cast sheet below to it, and a style picture of your own if you have one.</span></div></li>
+      <li><svg viewBox="0 0 42 42" aria-hidden="true"><rect x="5" y="5" width="32" height="32" rx="7" fill="#F1EADC" stroke="#B5A184" stroke-width="2"/><circle cx="17" cy="17" r="4.5" fill="#E8B04A"/><path d="M8 33l9-10 6 6 5-4 7 8z" fill="#6E9A5B"/></svg><div><b>Picture, then brief</b><span>On each card press <i>Copy picture</i> and paste it into the chat, then <i>Copy brief</i> and paste that, and send. Or drag the picture in.</span></div></li>
+      <li><svg viewBox="0 0 42 42" aria-hidden="true"><path d="M9 6h17l8 8v22H9z" fill="#FFFBF1" stroke="#B5A184" stroke-width="2"/><path d="M26 6v8h8" fill="none" stroke="#B5A184" stroke-width="2"/><path d="M14 24l5 5 9-11" fill="none" stroke="#1E6A66" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>Save as the card says</b><span>Save each painting as PNG under the card's name, like <i>p05-them-2.png</i>, and tick Done. Keep a card's later states in the same chat as its first.</span></div></li>
+      <li><svg viewBox="0 0 42 42" aria-hidden="true"><path d="M5 14h12l3 4h17v17H5z" fill="#E8B04A"/><path d="M5 18h32v17H5z" fill="#F2C462"/><path d="M21 22v9m-4-4l4 4 4-4" fill="none" stroke="#3A2A20" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>Send them over</b><span>Upload the PNGs to <i>game/tools/paint/raw/</i> in the repository, on any branch, or attach them in our chat. They get lined up with the drawings and wired in.</span></div></li>
     </ol>
   </div>
   <div>
     <div class="die">
       <h2>The opener</h2>
-      <p>Paste this as the first message of every new chat. It sets the style once, so each prompt can stay short.</p>
+      <p>Send this as the first message of every new chat. It gives the style, the rules and the cast once, so each brief can stay short.</p>
       <div class="opener" id="opener">{{OPENER}}</div>
       <button class="pri" data-act="opener">Copy opener</button>
     </div>
@@ -113,15 +136,33 @@ footer p{max-width:70ch}
   </div>
 </div></div>
 
+<div class="band" style="padding-top:0"><div class="wrap brief" id="brief">
+  <div>
+    <div class="forai"><p><b>For ChatGPT, or any model reading this page:</b> this is the complete art brief for <i>One More Time</i>, a gentle video game played on a 3D paper pop-up book. Each card further down is one picture to paint: the file name, a brief that stands on its own, and the game's placeholder drawing to follow for the layout. Paint them one at a time, in the style below, and keep every character the same each time they come back.</p></div>
+    <h2>The house style</h2>
+    <ul>{{STYLE}}</ul>
+    <h3>Rules for every picture</h3>
+    <ul>{{RULES}}</ul>
+  </div>
+  <div>
+    <h2>The cast</h2>
+    <figure class="sheet"><img id="castimg" src="req/cast-sheet.webp" width="{{CAST_W}}" height="{{CAST_H}}" loading="lazy" decoding="async" alt="The cast sheet: each character at each age, from the game's placeholder drawings."><figcaption>Attach this to each chat's opener, so the model knows who is who.<button data-act="castpic">Copy cast sheet</button></figcaption></figure>
+    <ul class="cast">{{CAST}}</ul>
+  </div>
+</div></div>
+
 <div class="tools band" style="padding-block:0"><div class="wrap">
-  <div class="chips" id="chips" role="group" aria-label="Show"></div>
+  <div class="chips" id="chips" role="group" aria-label="Show">{{CHIPS}}</div>
   <div class="find">
     <label class="hide"><input type="checkbox" id="hide"> Hide done</label>
     <input type="search" id="q" placeholder="Find a picture" aria-label="Find a picture by name or description">
   </div>
-</div><div class="wrap"><nav class="scroll" id="nav" aria-label="Spreads"></nav></div></div>
+</div><div class="wrap"><nav class="scroll" aria-label="Spreads">{{NAV}}</nav></div></div>
 
-<main class="band" style="padding-top:0"><div class="wrap" id="cards"><p>Loading the pictures…</p></div></main>
+<main class="band" style="padding-top:0"><div class="wrap" id="cards">
+{{SECTIONS}}
+<p id="none" hidden>Nothing matches.</p>
+</div></main>
 
 <footer class="band"><div class="wrap">
   <p>Cut-outs should come back on a transparent background; a plain white one works too, it gets taken out. Keep each picture's shape (square, 3:2 or 2:3): the drawing on it shows where things go. A card switches to its paintings only once all its states are painted, so the game never mixes painted and drawn looks on one card. Ticks are kept in this browser only.</p>
@@ -130,68 +171,35 @@ footer p{max-width:70ch}
 
 <script>
 {
+document.documentElement.classList.remove('nojs');
 const KEY = 'omt-paint-done-v1';
-const $ = s => document.querySelector(s);
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
-const TIER = { all: 'All', characters: 'Characters', things: 'Things', scenery: 'Rooms and skies', floors: 'Floors' };
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 let done = new Set();
 try { done = new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify([...done])); } catch (e) {} };
-let data = null, tier = 'all', hide = false, q = '', tt = 0;
+const cards = $$('.card'), sections = $$('main section');
+let tier = 'all', hide = false, q = '', tt = 0;
 
 function toast(m) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => { t.hidden = true; }, 4500); }
 function flash(b, m) { const o = b.dataset.label || (b.dataset.label = b.textContent); b.textContent = m; setTimeout(() => { b.textContent = o; }, 1400); }
 
-function card(j) {
-  const on = done.has(j.name);
-  return `<article class="card${on ? ' done' : ''}" id="c-${esc(j.name)}" data-name="${esc(j.name)}">
-<figure class="pic"><img loading="lazy" decoding="async" src="req/${esc(j.name)}.webp" width="${+j.w}" height="${+j.h}" alt="Guide drawing for ${esc(j.name)}"></figure>
-<div class="body"><h3><small>Save as</small>${esc(j.name)}.png</h3>
-<p class="what">${esc(cap(j.what))}</p><p class="meta">${esc(j.how)}</p>
-${j.first ? `<p class="after">Paint after <a href="#c-${esc(j.first)}">${esc(j.first)}</a>, in the same chat</p>` : ''}
-${j.note ? `<p class="note">${esc(j.note)}</p>` : ''}
-<p class="prompt">${esc(j.prompt)}</p>
-<div class="acts"><button class="pri" data-act="pic">Copy picture</button><button data-act="txt">Copy prompt</button>
-<label class="tick"><input type="checkbox" data-act="done"${on ? ' checked' : ''}> Done</label></div></div></article>`;
-}
-
-function groups() {
-  return [...data.order.map(p => ({ id: p, title: data.titles[p], jobs: data.jobs.filter(j => j.page === p && !j.optional) })),
-    { id: 'optional', title: 'Optional: many small steps', jobs: data.jobs.filter(j => j.optional) }];
-}
-
-function counts() {
-  const main = data.jobs.filter(j => !j.optional);
-  const n = main.filter(j => done.has(j.name)).length;
+function apply() {
+  for (const c of cards) {
+    const on = done.has(c.dataset.name);
+    c.classList.toggle('done', on);
+    c.querySelector('input[data-act=done]').checked = on;
+    c.hidden = !((tier === 'all' || c.dataset.tier === tier) && (!hide || !on) && (!q || c.dataset.q.includes(q)));
+  }
+  for (const s of sections) {
+    const all = [...s.querySelectorAll('.card')];
+    s.hidden = !all.some(c => !c.hidden);
+    s.querySelector('.n').textContent = all.filter(c => done.has(c.dataset.name)).length;
+  }
+  $('#none').hidden = sections.some(s => !s.hidden);
+  const main = cards.filter(c => !c.dataset.optional), n = main.filter(c => done.has(c.dataset.name)).length;
   $('#prog').textContent = `${n} of ${main.length} painted`;
   $('#bar').style.width = (100 * n / main.length) + '%';
-  for (const g of groups()) {
-    const el = document.querySelector(`#${g.id} .n`);
-    if (el) el.textContent = g.jobs.filter(j => done.has(j.name)).length;
-  }
-}
-
-function render() {
-  const show = j => (tier === 'all' || j.tier === tier) && (!hide || !done.has(j.name)) &&
-    (!q || (j.name + ' ' + j.what).toLowerCase().includes(q));
-  const gs = groups();
-  $('#chips').innerHTML = Object.entries(TIER).map(([k, v]) => {
-    const n = k === 'all' ? data.jobs.length : data.jobs.filter(j => j.tier === k).length;
-    return `<button data-tier="${k}" aria-pressed="${k === tier}">${v}<small>${n}</small></button>`;
-  }).join('');
-  $('#nav').innerHTML = gs.map(g => `<a href="#${g.id}">${esc(g.title.split(' · ')[0])}</a>`).join('');
-  $('#cards').innerHTML = gs.map(g => {
-    const js = g.jobs.filter(show);
-    const sub = g.id === 'optional'
-      ? 'Two cards that step through many near-identical pictures. Each is used only once every step is painted.'
-      : 'One chat for this spread: paste the opener first.';
-    return `<section id="${g.id}"${js.length ? '' : ' hidden'}><div class="sh"><div><h2>${esc(g.title)}</h2>
-<p><span class="n">0</span> of ${g.jobs.length} done · ${sub}</p></div><button data-act="opener">Copy opener</button></div>
-<div class="grid">${js.map(card).join('')}</div></section>`;
-  }).join('');
-  if (!$('#cards section:not([hidden])')) $('#cards').insertAdjacentHTML('beforeend', '<p>Nothing matches.</p>');
-  counts();
+  for (const b of $$('#chips button')) b.setAttribute('aria-pressed', String(b.dataset.tier === tier));
 }
 
 async function pngOf(img) {
@@ -203,52 +211,48 @@ async function pngOf(img) {
   return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('no png')), 'image/png'));
 }
 
-async function copyText(text, btn, sel) {
-  try { await navigator.clipboard.writeText(text); flash(btn, 'Copied'); }
+async function copyPic(img, btn) {
+  try {
+    if (!window.ClipboardItem || !navigator.clipboard || !navigator.clipboard.write) throw new Error('no clipboard');
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngOf(img) })]);
+    flash(btn, 'Copied');
+  } catch (e) {
+    toast('Copying pictures is blocked here: drag the picture into the chat, or right-click it and copy or save it.');
+  }
+}
+
+async function copyText(el, btn) {
+  try { await navigator.clipboard.writeText(el.textContent.trim()); flash(btn, 'Copied'); }
   catch (e) {
-    if (sel) { const r = document.createRange(); r.selectNodeContents(sel); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+    const r = document.createRange(); r.selectNodeContents(el); const s = getSelection(); s.removeAllRanges(); s.addRange(r);
     toast('Copying is blocked here. The text is selected: press Ctrl+C, or Cmd+C on a Mac.');
   }
 }
 
-document.addEventListener('click', async ev => {
+document.addEventListener('click', ev => {
   const b = ev.target.closest('button');
   if (!b) return;
-  if (b.dataset.tier) { tier = b.dataset.tier; render(); return; }
+  if (b.dataset.tier) { tier = b.dataset.tier; apply(); return; }
   const act = b.dataset.act, el = b.closest('.card');
-  if (act === 'opener') return copyText(data ? data.opener : $('#opener').textContent, b, $('#opener'));
+  if (act === 'opener') return copyText($('#opener'), b);
+  if (act === 'castpic') return copyPic($('#castimg'), b);
   if (!el) return;
-  const j = data.jobs.find(x => x.name === el.dataset.name);
-  if (act === 'txt') return copyText(j.prompt, b, el.querySelector('.prompt'));
-  if (act === 'pic') {
-    try {
-      if (!window.ClipboardItem || !navigator.clipboard || !navigator.clipboard.write) throw new Error('no clipboard');
-      await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngOf(el.querySelector('img')) })]);
-      flash(b, 'Copied');
-    } catch (e) {
-      toast('Copying pictures is blocked here: drag the picture into the chat, or right-click it and copy or save it.');
-    }
-  }
+  if (act === 'txt') return copyText(el.querySelector('.prompt'), b);
+  if (act === 'pic') return copyPic(el.querySelector('img'), b);
 });
 
 document.addEventListener('change', ev => {
   const t = ev.target;
-  if (t.id === 'hide') { hide = t.checked; render(); return; }
+  if (t.id === 'hide') { hide = t.checked; apply(); return; }
   if (t.dataset.act !== 'done') return;
-  const el = t.closest('.card');
-  if (t.checked) done.add(el.dataset.name); else done.delete(el.dataset.name);
-  el.classList.toggle('done', t.checked);
-  save(); counts();
+  const name = t.closest('.card').dataset.name;
+  if (t.checked) done.add(name); else done.delete(name);
+  save(); apply();
 });
 
 let qt = 0;
-$('#q').addEventListener('input', ev => { clearTimeout(qt); qt = setTimeout(() => { q = ev.target.value.trim().toLowerCase(); render(); }, 150); });
-
-fetch('jobs.json').then(r => r.json()).then(d => {
-  data = d; render();
-  const target = location.hash && document.getElementById(location.hash.slice(1));
-  if (target) target.scrollIntoView();
-}).catch(() => { $('#cards').innerHTML = '<p>The list of pictures did not load. Reload the page to try again.</p>'; });
+$('#q').addEventListener('input', ev => { clearTimeout(qt); qt = setTimeout(() => { q = ev.target.value.trim().toLowerCase(); apply(); }, 150); });
+apply();
 }
 </script>
 </body>

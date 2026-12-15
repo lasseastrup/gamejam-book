@@ -1,13 +1,9 @@
-"""Prompts for painting over the guides: one house style, and what each thing is.
+"""What each picture shows, and the house style for the image API.
 
 The model sees the guide (the game's own drawing) and a prompt. The drawing
 already says where everything goes; the prompt says what it is, and how to
-paint it. Two flavours:
-
-  prompt_for()   for the image API (paint.py): one self-contained request.
-  chat_prompt()  for a chat image tool (the request sheets): the style is set
-                 once per chat by OPENER, and a later state of a card points
-                 back at the painting of its first state in the same chat.
+paint it. prompt_for() is one self-contained request for the image API
+(paint.py); the fuller briefs for a chat image tool are in brief.py.
 
 Descriptions are keyed by card ('p01-mum'), with STATES saying what each of a
 card's states shows, in order (p01-mum-1, p01-mum-2, ...).
@@ -41,20 +37,6 @@ GROUND = (
 REF = (
     "The second picture shows how this same thing was already painted: match its design, face, hair, clothes, "
     "colours and painting style exactly, changing only what the drawing changes."
-)
-
-# sent once at the start of each chat, with a reference picture if there is one
-OPENER = (
-    "I'm making the art for a cute, hand-made children's pop-up book that is played as a game. "
-    "In this chat I'll send you simple drawings, one at a time, and for each one you repaint the drawing "
-    "as a finished illustration, always in the same style: soft gouache with visible brush texture and a "
-    "little paper grain, warm golden-hour colours, simple rounded shapes, thin warm dark-brown outlines and "
-    "soft shading. People are sweet and chibi-like, with dot eyes with a tiny white highlight and rosy pink "
-    "cheeks. Always keep each drawing's composition, pose, proportions, colours and placement, keep every "
-    "character's colours exactly as drawn, and never add text, letters or numbers. When a character comes "
-    "back, keep them looking exactly the same. "
-    "If I attach a picture to this message, it shows the look I'm after. "
-    "Please answer this message with just \"Ready\": don't paint anything yet."
 )
 
 # -- what each card is -------------------------------------------------------------
@@ -110,9 +92,9 @@ DESC = {
     # page 6: all of them
     'p06-lights': "the wall of a party hall with strings of little lights",
     'p06-staff': "a member of the venue's staff dressed in black, stacking chairs at the end of the night",
-    'p06-uncles': "two old uncles at a little table with mugs, arguing happily",
+    'p06-uncles': "two old uncles at a little table with mugs, arguing happily: one in purple, one in brown with glasses",
     'p06-row': "a speech bubble full of wavy scribble (an argument)",
-    'p06-cake': "a three-tier white wedding cake with a cherry on top, on a little table",
+    'p06-cake': "a three-tier white wedding cake with pink icing swirls and a cherry on top, on a little table",
     'p06-menu': "a menu card with a plate, knife and fork",
     'p06-rota': "a work rota pinned on the wall, one day ringed in red",
     'p06-couple': "a just-married couple slow dancing: one in a dark blue suit, one in a white dress",
@@ -124,7 +106,7 @@ DESC = {
     'p07-hands': "a pair of black clock hands",
     'p07-coat': "a yellow raincoat hung over a wooden chair",
     'p07-table': "a little hospital side table with a blue mug on it",
-    'p07-magazine': "a pink magazine",
+    'p07-magazine': "a pink magazine with a red circle on the cover",
     'p07-you': "an adult with short dark hair in blue",
     'p07-bed': "a hospital bed with a woman with long brown hair lying in it, about to give birth",
     'p07-hand': "a hand and arm reaching out",
@@ -146,14 +128,14 @@ DESC = {
     'p08-groan': "a speech bubble",
     # page 9: nobody rings a bell
     'p09-slide': "a red playground slide with a ladder",
-    'p09-cereal': "a yellow cereal box, a bowl of cereal and a spoon",
+    'p09-cereal': "a yellow cereal box with a red circle on it, a bowl of cereal and a spoon",
     'p09-birds': "a window at dawn: a peach sky, a rising sun and two birds",
     'p09-car': "a little blue family car",
     'p09-torch': "a blue torch",
-    'p09-youngest': "two grown-ups at a party and a small child in blue in a party hat between them",
-    'p09-monsters': "a kid in bed at night",
+    'p09-youngest': "two grown-ups at a party, one in lavender and one in rust, and a small child in blue in a red party hat between them",
+    'p09-monsters': "a little kid tucked up in bed under a pale green blanket, at night",
     'p09-handhold': "an adult in blue holding hands with a kid in teal",
-    'p09-story': "a kid in bed",
+    'p09-story': "a little kid tucked up in bed under a pale green blanket",
     'p09-swing': "a tall swing frame",
     'p09-seat': "a kid in teal on a swing seat",
     'p09-bench': "a wooden park bench",
@@ -190,7 +172,7 @@ DESC = {
     'p13-bed': "an old double bed seen from its foot, with two very old people with grey hair on the pillows",
     'p13-hands': "two old hands holding on to each other",
     'p13-coat': "a door with a yellow raincoat hanging on a hook beside it",
-    'p14-bed': "an old double bed seen from its foot, with two very old people with grey hair on the pillows",
+    'p14-bed': "an old double bed seen from its foot, with two very old people with grey hair on the pillows, both asleep",
     'p14-lamp': "a floor lamp, switched off",
     'p14-window': "a bedroom window at night with rain",
     'p14-mem-sea': "a tiny wooden pier and a bike shed side by side",
@@ -212,13 +194,14 @@ STATES = {
     'p03-mum': ["arms open, reading aloud", "tired, eyes closed"],
     'p03-slippers': ["a fox's orange tail sticking up out of one slipper", "just the slippers, no tail"],
     'p03-storybook': [
-        "left page: a little white cloud; right page: a little yellow sun",
-        "a small green hill on each page",
-        "left page: a dark round hole; right page: a green pointed hill",
-        "left page: a dark round hole; right page: a little bubble with a question mark",
-        "left page: a little orange fox popping out of the hole; right page: a red burst with an exclamation mark",
-        "left page: the fox in the hole; right page: a little speech bubble with three dots",
-        "left page: a grey cat sitting on the hole; right page: a red burst with an exclamation mark",
+        "the left page showing a little white cloud and the right page a little yellow sun",
+        "each page showing a small green hill",
+        "the left page showing a dark round hole and the right page a green pointed hill",
+        "the left page showing a dark round hole and the right page a little bubble with a question mark symbol",
+        "the left page showing a little orange fox popping out of the hole and the right page a red burst with an "
+        "exclamation mark symbol",
+        "the left page showing the fox in the hole and the right page a little speech bubble with three dots",
+        "the left page showing a grey cat sitting on the hole and the right page a red burst with an exclamation mark symbol",
     ],
     'p04-friends': [
         "in summer clothes (cream, white and pink), all three cheering with arms up, big grins, eyes shut",
@@ -403,43 +386,13 @@ def prompt_for(name, e, kind, has_ref=False):
     return ' '.join(parts)
 
 
-def chat_prompt(name, kind, first=None):
-    """A request for a chat image tool, after OPENER: short, and pointing back
-    at the first state's painting for the later states of a card."""
-    what = describe(name)
-    look = "Keep the drawing's composition, pose, proportions, colours and placement."
-    if kind == 'cutout':
-        frame = ("Paint only the subject, on a transparent background (PNG): no border, frame, "
-                 "drop shadow or ground under it. Keep the same picture shape as the drawing.")
-    elif kind == 'scenery':
-        frame = ("It is a painted panel of the pop-up book: fill the shape edge to edge and keep its exact outline, "
-                 "size and position, including the scalloped top edge, and leave the plain area around it plain. "
-                 "Keep the same picture shape as the drawing.")
-    else:
-        frame = ("It is a flat print on the two facing pages of the book, seen from directly above: fill the "
-                 "printed band edge to edge at the same size and position, with no perspective, no horizon and "
-                 "nothing standing on it, and keep it continuous across the middle. Keep the same picture shape.")
-    if first:
-        card = card_of(name)
-        who = re.sub(r'^(a|an|the|two|three) ', '', DESC.get(card) or 'thing')
-        person = card in CHARACTERS
-        same = "faces, hair, clothes, colours and painting style" if person else "design, colours and painting style"
-        text = (f"Next, the same {who} as in your painting of {first} earlier in this chat. Keep everything "
-                f"identical ({same}) except this change: {state_words(name)}. "
-                f"Follow this drawing{' for the pose' if person else ''}. {frame} No text.")
-    else:
-        text = f"Repaint this drawing in our pop-up book style. It shows {what}. {look} {frame} No text."
-    if name in LABELS:
-        text += ' ' + LABELS[name]
-    return text
-
-
 if __name__ == '__main__':
-    # python3 tools/paint/prompts.py p01-mum-1 ...  prints both prompts for each picture
+    # python3 tools/paint/prompts.py p01-mum-1 ...  prints the image API prompt for each picture
+    # (python3 tools/paint/brief.py p01-mum-1 ... prints the chat brief)
     import sys
     sys.path.insert(0, __file__.rsplit('/', 1)[0])
     from jobs import load_jobs
     jobs = {j.name: j for j in load_jobs()}
     for name in sys.argv[1:]:
         j = jobs[name]
-        print(f'{name} ({j.kind}):\n  API:  {j.api_prompt()}\n  chat: {j.chat}\n')
+        print(f'{name} ({j.kind}):\n  {j.api_prompt()}\n')
