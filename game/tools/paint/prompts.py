@@ -56,10 +56,11 @@ DESC = {
     'p01-blanket': "a small pale blue baby blanket with a pattern of yellow and pink squares and a darker blue hem along the top",
     'p01-crib': "a wooden baby crib seen from the side, with round posts and bars, a soft cream mattress, "
                 "and a grey cat curled up asleep at its foot behind the bars",
-    'p01-mumbust': "a young mum with long brown hair in a rust-red dress, close up, head and shoulders only, like a "
-                   "portrait, with a big happy face, smiling eyes and a huge grin: she has just played peekaboo",
-    'p01-hands': "a young mum's two hands held up side by side with the fingers spread, as if covering her eyes "
-                 "for peekaboo, with her forearms in rust-red sleeves with cream cuffs slanting down and out to the elbows",
+    'p01-mumbust': "a young mum with long brown hair in a rust-red dress, close up like a portrait: her head, shoulders "
+                   "and upper arms, down to the elbows, with a big happy face, smiling eyes and a huge grin: she has just "
+                   "played peekaboo",
+    'p01-hands': "a young mum's two hands side by side, fingers spread, on forearms in rust-red sleeves with cream cuffs "
+                 "that slant down and out to the elbows",
     'p01-mobile': "the wooden stand of a baby's mobile: a tall thin wooden pole on a small base, with a curved wooden arm "
                   "at the top and a thread hanging down from the end of the arm",
     'p01-nightsky': "a round paper wheel printed as a little night sky: deep blue, with a pale yellow crescent moon, "
@@ -210,6 +211,9 @@ STATES = {
                  "leaning further out of his den", "sitting up out of his den facing us, his tail curled out to the side"],
     'p01-baby': ["sitting, looking surprised, arms out", "laughing, both arms up"],
     'p01-mum': ["hiding her face behind both hands (peekaboo)", "arms flung up and a huge grin: boo!"],
+    'p01-hands': ["seen from the front: the backs of her hands, held up over her eyes for peekaboo",
+                  "seen from the other side (the back of the same card): her open palms, with soft creases, and the "
+                  "darker insides of her sleeves"],
     'p02-dad': ["arms up, smiling", "arms still up, groaning, eyes squeezed shut"],
     'p02-kid': ["arms up, delighted", "arms up and knees tucked up, flying up in the air, delighted"],
     'p03-kidbed': ["eyes open, listening", "happy smiling eyes", "fast asleep, eyes closed"],

@@ -12,13 +12,18 @@ import { loadPainted } from './art/painted.js';
 
 // The book sits low in the frame, so the words have the sky above it to themselves.
 // The camera looks across the book from low down, as you would at a real pop-up.
+// Every shot keeps a strip of table below the book's front edge (it's at about
+// 75-82% of the way down the frame), so the tabs at the foot of a page sit well
+// clear of the bottom of a phone's screen, and the side tabs clear of its sides.
 export const POSE = {
-  closed: { pos: [0.64, 1.75, 2.2], look: [0.64, 0.16, -0.08] },
-  open: { pos: [0, 1.7, 2.95], look: [0, 0.3, -0.1] },
+  closed: { pos: [0.64, 1.91, 2.47], look: [0.64, 0.13, -0.08] },
+  open: { pos: [0, 1.85, 3.32], look: [0, 0.28, -0.1] },
   // the shots a spread can ask for, as the page turns to it
-  close: { pos: [0.08, 1.28, 2.2], look: [0.04, 0.34, -0.12] },
-  wide: { pos: [0, 1.45, 2.95], look: [0, 0.52, -0.12] },
-  two: { pos: [-0.04, 1.55, 2.95], look: [-0.02, 0.3, -0.08] },
+  close: { pos: [0.09, 1.46, 2.78], look: [0.04, 0.29, -0.12] },
+  wide: { pos: [0, 1.58, 3.72], look: [0, 0.42, -0.12] },
+  two: { pos: [-0.04, 1.68, 3.31], look: [-0.02, 0.28, -0.08] },
+  // page 2's big throw: back and up, to see how high you go, with the tab still in view
+  high: { pos: [0, 1.52, 4.32], look: [0, 0.6, -0.12] },
 };
 
 const frame = document.getElementById('frame');

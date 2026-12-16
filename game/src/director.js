@@ -28,6 +28,10 @@ const DEG = Math.PI / 180;
 // Backdrops stand at the back of the spread on a shallow V-fold: the crease at
 // the spine, each half leaning back toward its far corner.
 const BACKDROP = { alpha: LAYER_ALPHA, z: -0.272, k: 0.93 };
+// Where to look at a card for the window's light (see _lightKeys): across it and
+// up it, the top row (faces) mattering most.
+const LIGHT_GRID = [];
+for (const [fv, k] of [[0.8, 1.4], [0.5, 1], [0.2, 0.7]]) for (const fu of [0.25, 0.5, 0.75]) LIGHT_GRID.push([fu, fv, k]);
 
 function visibleChain(o) {
   for (let x = o; x; x = x.parent) if (!x.visible) return false;
@@ -335,6 +339,7 @@ export class Director {
   // Resolves to the piece. They glow while they're wanted, unless glow is false.
   click(targets, { hint = true, glow = true } = {}) {
     if (this.building) this.reveal();
+    else this._settle();
     const ts = this._targets(targets);
     return waitable(this, { kind: 'click', targets: ts, hint, glow, match: ev => ev.type === 'click' && ts.includes(ev.piece), value: ev => ev.piece });
   }
@@ -348,6 +353,7 @@ export class Director {
   // now: it counts if it's that way already (pulled out, open, at that stop).
   move(ms, kind = null, { hint = true, glow = true, test, now = false } = {}) {
     if (this.building) this.reveal();
+    else this._settle();
     const list = this._targets(ms).map(m => m.movable || m);
     const p = waitable(this, {
       kind: 'move', ms: list, targets: list.map(m => m.p), hint, glow,
@@ -389,6 +395,7 @@ export class Director {
   // morph ({ line: [words] } shown first, flipping as each is said), pinLast.
   async say(id, { volume = 1, keep = false, trimEnd = false, morph = null, pinLast = false } = {}) {
     if (this.building) await this.reveal();
+    else this._settle();
     const cue = this.voice.cue(id);
     if (!cue) { console.warn('missing cue', id); return; }
     this.lines.begin(id, cue, { kind: 'narr', speaker: 'narrator', keep, trimEnd, morph, pinLast });
@@ -423,6 +430,7 @@ export class Director {
   // one saying it wobbles as they talk. ambient: skipped if the narrator is talking.
   async bark(id, piece, { wait = true, cls = '', volume = 1, hold = 0.4, ambient = false } = {}) {
     if (this.building) await this.reveal();
+    else this._settle();
     const cue = this.voice.cue(id);
     if (!cue) { console.warn('missing cue', id); return; }
     if (ambient && this.narrating) return;
@@ -635,10 +643,13 @@ export class Director {
   // taken hold of now, and this waits until it has gone over and landed.
   reveal() {
     const b = this.building;
-    if (!b) return Promise.resolve();
+    if (!b) { this._settle(); return Promise.resolve(); }
     if (b.revealing) return b.revealing;
     b.revealing = (async () => {
       this.turnIdle = 0;
+      // where the window's light will go on it: worked out now, while the
+      // reader is still on the last page, so the turn itself never waits on it
+      b.light = this.stage.lightShiftFor(this._lightKeys(b.spread), b.spec.mood || this.mood);
       await this.book.armTurn(b.spread);
       this._landed(b);
     })();
@@ -651,6 +662,11 @@ export class Director {
     const spec = b.spec;
     if (!spec.keepText) this.lines.clear({ keepPinned: !!spec.keepPinned });
     if (spec.mood && spec.mood !== this.mood) { this.mood = spec.mood; this.stage.setMood(spec.mood, spec.moodTime ?? 2.2); }
+    // the window's light slides to where its bars miss what matters on the new
+    // spread (worked out in reveal; a spread opened part-way into the story
+    // isn't filled yet, so that waits: see _settle)
+    if (t.kind === 'jump') this.aimLater = b.spread;
+    else this.stage.slideLight(b.light || this.stage.lightShiftFor(this._lightKeys(b.spread), this.mood), 2.2);
     spec.onTurn?.();
     const shot = typeof spec.shot === 'object' ? spec.shot : this.POSE?.[spec.shot || 'open'];
     if (!shot) return;
@@ -662,6 +678,53 @@ export class Director {
     for (const s of this.book.spreads.slice()) if (s !== b.spread) this.book.dropSpread(s);
     if (this.building === b) this.building = null;
     this.hand(false);
+  }
+
+  // A spread opened part-way into the story is just there, so its window light
+  // is laid once its page script has filled it: when it first speaks or waits.
+  _settle() {
+    if (!this.aimLater) return;
+    const s = this.aimLater;
+    this.aimLater = null;
+    this.stage.slideLight(this.stage.lightShiftFor(this._lightKeys(s), this.mood), 0.6);
+  }
+
+  // Change the light in the middle of a page (time passes): the window's light
+  // is laid again for where the sun will be.
+  setMood(name, dur = 2.5) {
+    this.mood = name;
+    if (this.made) this.stage.slideLight(this.stage.lightShiftFor(this._lightKeys(this.made), name), dur);
+    return this.stage.setMood(name, dur);
+  }
+
+  // What the window's light should keep off: points over each piece on a
+  // spread, as it stands once the spread is open, and how much each matters
+  // (the parts the reader works most, then people and things to tap, then the
+  // rest; the upper part of a card most, where faces are). The backdrops and
+  // grounds don't count: they're what the light is for.
+  _lightKeys(spread) {
+    const ps = this.pieces.filter(p => p.spread === spread && !p.scenery && p.front && p.ext);
+    if (!ps.length) return [];
+    // stand it all up in the open spread for a moment, to see where it'll be
+    const angles = [spread.aL, spread.aR], folds = ps.map(p => p.fold);
+    spread.setAngles(0, 0);
+    for (const p of ps) { p.fold = 0; p.update(0); }
+    spread.group.updateMatrixWorld(true);
+    const keys = [];
+    for (const p of ps) {
+      const w = p.movable ? 1.6 : p.clickable ? 1 : 0.6, e = p.ext, sol = p.solid;
+      // a pull-tab shows only its head, out past the page's edge
+      const tabHead = p.movable?.kind === 'tab' && p.mount === 'flat' ? Math.min(0.5, 46 / p.geom.vb[3]) : 0;
+      for (const [fu, fv, k] of LIGHT_GRID) {
+        const u = sol.u0 + (sol.u1 - sol.u0) * fu, v = tabHead ? tabHead * fv : sol.v0 + (sol.v1 - sol.v0) * fv;
+        const x = e.x0 + (e.x1 - e.x0) * u, y = e.y0 + (e.y1 - e.y0) * v;
+        const g = p.halves ? p.halves[x < 0 ? 0 : 1] : p.body;
+        keys.push({ p: g.localToWorld(new THREE.Vector3(x, y, 0)), w: w * k });
+      }
+    }
+    spread.setAngles(...angles);
+    ps.forEach((p, i) => { p.fold = folds[i]; p.update(0); });
+    return keys;
   }
 
   // Close the book: the cover comes down, and everything folds into it.

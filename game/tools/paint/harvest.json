@@ -84,26 +84,6 @@
    "w": 1024,
    "h": 605
   },
-  "34850128": {
-   "name": "p01-mumbust-1",
-   "page": "p1",
-   "pages": [
-    "p1"
-   ],
-   "id": "mum",
-   "state": {},
-   "box": [
-    -108,
-    -192,
-    216,
-    195
-   ],
-   "scenery": false,
-   "worldH": 0.68,
-   "labels": [],
-   "w": 1024,
-   "h": 924
-  },
   "35493385": {
    "name": "p06-lights-1",
    "page": "p6",
@@ -511,6 +491,26 @@
    "w": 1024,
    "h": 757
   },
+  "7d648cbb": {
+   "name": "p01-mumbust-1",
+   "page": "p1",
+   "pages": [
+    "p1"
+   ],
+   "id": "mumbust",
+   "state": {},
+   "box": [
+    -108,
+    -192,
+    216,
+    195
+   ],
+   "scenery": false,
+   "worldH": 0.68,
+   "labels": [],
+   "w": 1024,
+   "h": 924
+  },
   "b0dea43f": {
    "name": "p01-hands-1",
    "page": "p1",
@@ -519,6 +519,28 @@
    ],
    "id": "hands",
    "state": {},
+   "box": [
+    -88,
+    -152,
+    176,
+    154
+   ],
+   "scenery": false,
+   "worldH": 0.537,
+   "labels": [],
+   "w": 1024,
+   "h": 896
+  },
+  "6b1f45f4": {
+   "name": "p01-hands-2",
+   "page": "p1",
+   "pages": [
+    "p1"
+   ],
+   "id": "hands",
+   "state": {
+    "side": "back"
+   },
    "box": [
     -88,
     -152,
@@ -6045,6 +6067,50 @@
    "w": 873,
    "h": 1024
   },
+  "28debaf7": {
+   "name": "p13-coat-2",
+   "page": "p13",
+   "pages": [
+    "p13"
+   ],
+   "id": "coat",
+   "state": {
+    "drip": true
+   },
+   "box": [
+    -38,
+    -120,
+    104,
+    122
+   ],
+   "scenery": false,
+   "worldH": 0.36,
+   "labels": [],
+   "w": 873,
+   "h": 1024
+  },
+  "866e6743": {
+   "name": "p13-hands-2",
+   "page": "p13",
+   "pages": [
+    "p13"
+   ],
+   "id": "hands",
+   "state": {
+    "squeeze": true
+   },
+   "box": [
+    -22,
+    -36,
+    44,
+    38
+   ],
+   "scenery": false,
+   "worldH": 0.13,
+   "labels": [],
+   "w": 1024,
+   "h": 884
+  },
   "a6fe15d4": {
    "name": "p13-lamp-2",
    "page": "p13",
@@ -6116,28 +6182,6 @@
    "w": 1024,
    "h": 690
   },
-  "866e6743": {
-   "name": "p13-hands-2",
-   "page": "p13",
-   "pages": [
-    "p13"
-   ],
-   "id": "hands",
-   "state": {
-    "squeeze": true
-   },
-   "box": [
-    -22,
-    -36,
-    44,
-    38
-   ],
-   "scenery": false,
-   "worldH": 0.13,
-   "labels": [],
-   "w": 1024,
-   "h": 884
-  },
   "02b30401": {
    "name": "p13-window-4",
    "page": "p13",
@@ -6161,28 +6205,6 @@
    "labels": [],
    "w": 1024,
    "h": 690
-  },
-  "28debaf7": {
-   "name": "p13-coat-2",
-   "page": "p13",
-   "pages": [
-    "p13"
-   ],
-   "id": "coat",
-   "state": {
-    "drip": true
-   },
-   "box": [
-    -38,
-    -120,
-    104,
-    122
-   ],
-   "scenery": false,
-   "worldH": 0.36,
-   "labels": [],
-   "w": 873,
-   "h": 1024
   },
   "7bf4ae09": {
    "name": "p13-bed-2",

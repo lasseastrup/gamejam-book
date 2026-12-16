@@ -63,12 +63,14 @@ export async function paintedGround(key) {
 
 const plain = v => { try { return JSON.parse(JSON.stringify(v, (k, x) => (typeof x === 'function' || (x && x.isObject3D) ? undefined : x))); } catch { return null; } };
 
-export function harvestArt(key, a, piece, scale) {
+// (extra: more to note in its state, such as { side: 'back' } for the picture
+// printed on a card's back)
+export function harvestArt(key, a, piece, scale, extra) {
   const page = window.__game?.chapter || '?';
   const seen = HARVEST.arts[key];
   if (seen) { if (!seen.pages.includes(page)) seen.pages.push(page); return; }
   HARVEST.arts[key] = {
-    page, pages: [page], id: piece.id, state: plain(piece.state), inner: a.inner, box: a.box.map(Number),
+    page, pages: [page], id: piece.id, state: extra ? { ...plain(piece.state), ...extra } : plain(piece.state), inner: a.inner, box: a.box.map(Number),
     scenery: !!piece.scenery || /^scenery-/.test(piece.id || ''), worldH: +(a.box[3] * scale).toFixed(4),
     labels: (a.labels || []).map(l => l.t ?? l.text ?? '').filter(Boolean),
   };

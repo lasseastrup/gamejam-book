@@ -8,9 +8,9 @@ There are no words in the book. What is said floats above it, one or two lines a
 
 ## How it looks
 
-A hand-made pop-up book on a walnut table by a window. The sun comes through the window's panes, so bars of light and shadow lie across the table and the pages. Behind the book the room is softly out of focus: the window, with a sky and a treeline and linen curtains, shelves of books, a plant and fairy lights. Dust drifts in the air and glints only in the sunbeam. The light changes with the time of day in the story (`morning`, `noon`, `afternoon`, `golden`, and `lamp` for nights, when a warm lamp lights the scene from the front and the moon comes in cool from the side), and so do the sky, the room and the fairy lights.
+A hand-made pop-up book on a walnut table by a window. The sun comes through the window's panes, so bars of light and shadow lie across the table and the pages, though never across what matters on a spread: as each page goes over, the window's light slides a little so that its bars miss the cards in it, above all the ones you work by hand. Behind the book the room is softly out of focus: the window, with a sky and a treeline and linen curtains, shelves of books, a plant and fairy lights. Dust drifts in the air and glints only in the sunbeam. The light changes with the time of day in the story (`morning`, `noon`, `afternoon`, `golden`, and `lamp` for nights, when a warm lamp lights the scene from the front and the moon comes in cool from the side), and so do the sky, the room and the fairy lights.
 
-- **Each spread is a shot.** The camera frames every spread like a panel in a picture book: a close-up of Mum's face for peekaboo, a wide shot of the whole kitchen, a two-shot at bedtime. It moves as the page goes over.
+- **Each spread is a shot.** The camera frames every spread like a panel in a picture book: a close-up of Mum's face for peekaboo, a wide shot of the whole kitchen, a two-shot at bedtime. It moves as the page goes over. Every shot keeps a strip of table below the book, so the tabs at the foot of a page sit well clear of the bottom of a phone's screen.
 - **The book** has a red cloth cover with the title in gold foil, and a thick block of cream pages. Reflections come from a real room (an HDRI), so the foil and the paper's sheen look real.
 - **Every spread is a scene.** A painted backdrop stands along the back of each page (a sky with a scalloped, cloud-shaped top, or a papered wall with a picture or two), low hills with trees stand in front of it outdoors, and the pages are printed with a painted ground: grass and flowers, floorboards and rugs, tiles, sand and sea. The scenery is drawn in code in `src/art/scenery.js`; each spread names its scene, for example `d.spread({ scene: 'nursery', … })`.
 - **Every picture is a cut-out card** with a thick cream die-cut border, a little paint grain, light from above, and a cut edge that catches the light.
@@ -88,12 +88,12 @@ Opening the file directly (`file://`) won't work, because the browser blocks the
 | File | What it does |
 |---|---|
 | `src/main.js` | Start-up, the start screen and the chapter loop |
-| `src/stage.js` | three.js renderer, camera and shots, the table, the room (window, sky, curtains, shelves, fairy lights), the sun through the window's panes, the room's reflections (HDRI), dust in the air, light moods (`morning` … `dark`), tweens, the automatic quality step |
+| `src/stage.js` | three.js renderer, camera and shots, the table, the room (window, sky, curtains, shelves, fairy lights), the sun through the window's panes and where to lay it so its bars miss the cards, the room's reflections (HDRI), dust in the air, light moods (`morning` … `dark`), tweens, the automatic quality step |
 | `src/post.js` | The last pass: a lens with depth of field from the scene's depth, glow, warm grade, tone mapping, vignette and grain |
 | `src/book.js` | The book: the cover and pages as hinged frames that the reader drags over, with weight and inertia; opening and closing |
 | `src/paper.js` | Paper, book cloth, the page edges and the cover title |
-| `src/pieces.js` | Pop-up pieces: SVG art cut out as paper cards on V-folds, folded across the gutter, glued flat or standing on another card, all driven by the page's angle; each V-fold stands at an angle that still folds flat; clear acetate strips |
-| `src/movables.js` | The parts the reader works by hand: pull-tabs, cords and chains, flaps, and paper wheels (volvelles) and arms on a pivot, each with a drag and a tap |
+| `src/pieces.js` | Pop-up pieces: SVG art cut out as paper cards on V-folds, folded across the gutter, glued flat or standing on another card, all driven by the page's angle; each V-fold stands at an angle that still folds flat; clear acetate strips; a picture printed on a card's back |
+| `src/movables.js` | The parts the reader works by hand: pull-tabs, cords and chains, flaps (on an elastic if need be), and paper wheels (volvelles) and arms on a pivot, each with a drag and a tap |
 | `src/director.js` | What the chapters script with: spreads and their shots, tabs, flaps and wheels and waiting for them, say and bark (voice and floating text), taps and what glows, forgiving hit tests, hints, page ends |
 | `src/text.js` | The floating lines: pencil to ink in time with the voice, act titles, found words flying up out of the book, the phrase that grows tap by tap |
 | `src/hud.js` | The layer over the 3D view: the veil behind the floating lines, the start screen and the menu |

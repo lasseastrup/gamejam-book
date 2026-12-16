@@ -33,7 +33,7 @@ Research notes. The sources are listed at the end.
 | **V-fold** | A card glued across the gutter at an angle. Opening the spread pushes it up and out; the angle of the glue lines sets how far it leans. | `mount: 'vfold'`: a card folded down the middle, straddling the gutter (dad, the act marks). The default, `mount: 'wing'`, is a card on its own small V-fold on one page. Each one stands at 100° if it can still fold flat inside the page edges, or else at the nearest angle that can. |
 | **Parallel fold (layer)** | A box scored parallel to the spine lifts a flat plane off the page. Several of them make layered scenery at different depths. | The backdrops: the sky or wall stands on the crease (`crease: true`), and the hills are a second layer just in front (`layer: 1`). Both rise with the page. |
 | **Pull-tab** | A paper strip in a slot. Pulling it slides, turns or changes something. Some have an elastic and spring back; some stay. | `d.tab({ edge, travel, spring, onMove })`: a strip out of the page's edge. `d.tab({ parent })`: a cord or chain hanging off a card. |
-| **Lift-the-flap** | A hinged paper door over a hidden picture. It falls back when let go unless it is folded past upright. | `d.flap({ hinge, tapTo, hold, max })`. Gravity, a little stiffness, and a fall back to shut. |
+| **Lift-the-flap** | A hinged paper door over a hidden picture, printed on both sides. It falls back when let go unless it is folded past upright; one with an elastic behind it springs back shut whichever way it hangs. | `d.flap({ hinge, tapTo, hold, max, spring })`. Gravity, a little stiffness, and a fall back to shut; `spring` is the elastic. The card's art can give a `back` drawing for its other side, drawn in line with the front (each point right behind the same point of the front). |
 | **Volvelle** | A paper wheel on a rivet. Turning it shows a new picture through a window, with notches to stop at. | `d.wheel({ stops })`: drag it round; it settles into the nearest notch. |
 | **Swinging arm / pivot** | A linkage on a pivot, often driven by the spine, swings a figure across the spread. | `d.wheel({ range })` used as an arm; `d.swing(arm, end)`. |
 | **Clear acetate** | Clear plastic strips hold up things that should look like they float: a thrown child, a bird, a cloud. | `strip: { len }` on a card: a clear strip under it, catching the light. |
@@ -72,7 +72,12 @@ a two-shot. The camera moves as the page goes over.
 | `wide` | The whole room or the whole pier: The Top of the World. |
 | `two` | Two people and what is between them: bedtime in The Fox on Page Four. |
 | `open` | The whole spread from the reader's seat: act cards and most of Acts II to V. |
-| a pose of its own | A moment, such as the camera tilting up for the big throw on page 2. |
+| `high` | A moment: the camera tilting up for the big throw on page 2. |
+
+Every shot keeps a strip of table below the book's front edge, which sits at
+about 75–82% of the way down the frame. So the tabs at the foot of a page are
+well clear of the bottom of a phone's screen, and the tabs on the sides clear
+of its edges.
 
 ## The room and the light
 
@@ -80,6 +85,13 @@ The book lies on a wooden table by a window at golden hour.
 
 - The sun comes through a four-by-four paned window, so the light on the table
   and the pages has bars and a soft edge (`windowCookie`).
+- The bars never fall across the things that matter. Before the reader can turn
+  to a spread, the director samples the cards in it (what you work by hand
+  counts most, then what you can tap, then the rest) and finds the smallest
+  slide of the window's light that leaves them in clear sun
+  (`stage.lightShiftFor`). As the page goes over, the light slides there
+  (`stage.slideLight`), so the bars still cross the table and the open floor of
+  the page, but not mum's face or the tab you need.
 - Through the window you can see a sky and a treeline, with linen curtains.
   Behind the book are shelves of books, a plant and fairy lights, all softly out
   of focus.
@@ -102,10 +114,11 @@ stands up as the cover opens. A pull-tab at the foot of the page (with an
 elastic) makes it jump, and you shout it.
 
 **1 · Peekaboo** (close-up, morning)
-- Right: mum as a big portrait bust, her face behind her hands. Her hands and
-  forearms are a **flap** hinged at her hairline. Lift them and there she is
-  (BOO). Let go and they fall back over her face. Lifting them tips the baby
-  over laughing.
+- Right: mum as a big portrait bust, her face behind her hands. Her forearms
+  and hands are a **flap** hinged at her elbows, with an elastic behind it.
+  Fold them down and there she is (BOO), her arms out and her palms up (the
+  palms are printed on the back of the flap). Let go and the elastic brings
+  them back up over her face. Folding them down tips the baby over laughing.
 - Left: the crib, with the baby in it. The blanket is a **flap**: lift it for
   the cat. Behind the crib is a mobile, with a night-sky **volvelle** on its
   hub: turn it to bring the moon out from behind the cloud.

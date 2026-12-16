@@ -153,7 +153,7 @@ Shape: Wide landscape, 3:2 (1536 x 1024). A flat print on the two facing pages o
 
 ### Spread 1 · Peekaboo
 
-*The nursery in the morning, seen close up; the main character is a baby. A close-up: Mum's face fills the right-hand page as a big portrait, hidden behind her hands, and the reader lifts her hands like a flap: boo! On the left the baby laughs in a wooden crib, the cat sleeps under a blanket flap at its foot, and a night-sky wheel on the mobile turns the moon out from behind a cloud. The feeling: giggly, tender, full of surprise.*
+*The nursery in the morning, seen close up; the main character is a baby. A close-up: Mum's face fills the right-hand page as a big portrait, hidden behind her hands, and the reader folds her forearms down at the elbows like a flap, her palms turning up: boo! On the left the baby laughs in a wooden crib, the cat sleeps under a blanket flap at its foot, and a night-sky wheel on the mobile turns the moon out from behind a cloud. The feeling: giggly, tender, full of surprise.*
 
 #### p01-baby-2.png
 
@@ -187,10 +187,25 @@ Shape: Wide landscape, 3:2 (1536 x 1024). A cut-out: paint only the subject, who
 Attach the game's painting of p01-mum-1 too (game/assets/art/p01-mum-1.webp), so mum's hands, sleeves and skin match it.
 
 Picture p01-hands-1.  
-Paint a young mum's two hands held up side by side with the fingers spread, as if covering her eyes for peekaboo, with her forearms in rust-red sleeves with cream cuffs slanting down and out to the elbows.  
+Paint a young mum's two hands side by side, fingers spread, on forearms in rust-red sleeves with cream cuffs that slant down and out to the elbows, seen from the front: the backs of her hands, held up over her eyes for peekaboo.  
 These are Mum's hands and forearms: rust-red sleeves, the same warm skin as her face.  
 Scene: the nursery in the morning, seen close up; the main character is a baby. The feeling: giggly, tender, full of surprise.  
 Main colours to match: skin #F3D5BA, rust #B9674C.  
+Follow the attached drawing for the pose, proportions, framing and placement.  
+Shape: Square (1024 x 1024). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
+
+#### p01-hands-2.png
+
+<img src="req/p01-hands-2.webp" width="300" alt="The drawing for p01-hands-2">
+
+Paint after p01-hands-1, in the same chat.
+
+Picture p01-hands-2.  
+Paint a young mum's two hands side by side, fingers spread, on forearms in rust-red sleeves with cream cuffs that slant down and out to the elbows, seen from the other side (the back of the same card): her open palms, with soft creases, and the darker insides of her sleeves.  
+These are Mum's hands and forearms: rust-red sleeves, the same warm skin as her face.  
+Same hands and sleeves as in your painting of p01-hands-1 earlier in this chat: keep the skin, sleeves, colours and painting style identical, and change only this: seen from the other side (the back of the same card): her open palms, with soft creases, and the darker insides of her sleeves.  
+Scene: the nursery in the morning, seen close up; the main character is a baby. The feeling: giggly, tender, full of surprise.  
+Main colours to match: skin #F6D9C2, rust #A95C44.  
 Follow the attached drawing for the pose, proportions, framing and placement.  
 Shape: Square (1024 x 1024). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
 
@@ -232,7 +247,7 @@ Shape: Tall portrait, 2:3 (1024 x 1536). A cut-out: paint only the subject, whol
 Attach the game's painting of p01-mum-2 too (game/assets/art/p01-mum-2.webp), so mum's face, hair, skin and rust-red dress match it.
 
 Picture p01-mumbust-1.  
-Paint a young mum with long brown hair in a rust-red dress, close up, head and shoulders only, like a portrait, with a big happy face, smiling eyes and a huge grin: she has just played peekaboo.  
+Paint a young mum with long brown hair in a rust-red dress, close up like a portrait: her head, shoulders and upper arms, down to the elbows, with a big happy face, smiling eyes and a huge grin: she has just played peekaboo.  
 This is Mum, close up: long brown hair, dressed in rust red.  
 Scene: the nursery in the morning, seen close up; the main character is a baby. The feeling: giggly, tender, full of surprise.  
 Main colours to match: rust #B9674C, brown #6B4A34, skin #F3D5BA.  
@@ -1865,7 +1880,7 @@ Paint after p07-hand-1, in the same chat.
 Picture p07-hand-2.  
 Paint a hand and arm reaching out, being held by another hand in a blue sleeve.  
 This is the partner's hand, reaching for the main character's.  
-Same hand as in your painting of p07-hand-1 earlier in this chat: keep the face, hair, clothes, colours and painting style identical, and change only this: being held by another hand in a blue sleeve.  
+Same hand as in your painting of p07-hand-1 earlier in this chat: keep the skin, sleeves, colours and painting style identical, and change only this: being held by another hand in a blue sleeve.  
 Scene: a hospital room, from night into dawn. The feeling: tense, then overwhelming joy.  
 Paint it in clear, even light with its true colours: the game adds the night light itself.  
 Main colours to match: skin #F3D5BA, denim blue #46719C.  
@@ -3502,7 +3517,7 @@ Paint after p13-hands-1, in the same chat.
 Picture p13-hands-2.  
 Paint two old hands holding on to each other, holding hands tightly, a little red heart above them.  
 These are the hands of the main character and the partner, both very old.  
-Same hands as in your painting of p13-hands-1 earlier in this chat: keep the face, hair, clothes, colours and painting style identical, and change only this: holding hands tightly, a little red heart above them.  
+Same hands as in your painting of p13-hands-1 earlier in this chat: keep the skin, sleeves, colours and painting style identical, and change only this: holding hands tightly, a little red heart above them.  
 Scene: the bedroom at night, with rain on the window; the main character and the partner are both very old. The feeling: quiet, tender, peaceful.  
 Paint it in clear, even light with its true colours: the game adds the night light itself.  
 Main colours to match: skin #EBCDB2, brick red #AD4E39.  

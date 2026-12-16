@@ -31,6 +31,8 @@ const MOODS = {
   dark:      { sun: 0x6f7fa8, sunI: 0.25, sunPos: [-2.6, 2.9, -0.4], hemiSky: 0x303850, hemiGround: 0x0c0a09, hemiI: 0.12, env: 0.05, lamp: 0, bg: 0x070606, exposure: 0.9, glow: 0.1, skyTop: 0x0a0f1e, skyLow: 0x141a2b, skyI: 0.2, fairy: 0.45, room: 0.12 },
 };
 const SUN_DIST = 7.5;   // how far off the window light sits (it's a spotlight with a window in it)
+const SUN_AIM = new THREE.Vector3(0, 0, -0.1);   // where its beam is centred: the middle of the open book
+const _sunDir = new THREE.Vector3();
 
 // The sun's cookie. The light comes in through a window, so it falls in panes:
 // the glazing bars throw soft shadows across the table and the book, and the
@@ -53,7 +55,7 @@ function windowCookie() {
   // light scatters a little into the shadows of the bars
   ctx.filter = 'none';
   ctx.globalCompositeOperation = 'lighter';
-  ctx.fillStyle = 'rgba(255,255,255,0.26)';
+  ctx.fillStyle = 'rgba(255,255,255,0.3)';
   ctx.fillRect(0.15 * S, 0.15 * S, 0.7 * S, 0.7 * S);
   // and it fades toward the edge of the beam
   ctx.globalCompositeOperation = 'multiply';
@@ -197,15 +199,20 @@ export class Stage {
 
     // the sun, through a window: a spotlight far off, with the window as its cookie
     const sun = this.sun = new THREE.SpotLight(MOODS.morning.sun, MOODS.morning.sunI, 0, 0.5, 0.2, 0);
-    sun.map = new THREE.CanvasTexture(windowCookie());
+    const cookie = windowCookie();
+    sun.map = new THREE.CanvasTexture(cookie);
     sun.map.colorSpace = THREE.SRGBColorSpace;
+    // how bright the window's light is across its beam, to see where its bars fall (lightShiftFor)
+    const px = cookie.getContext('2d').getImageData(0, 0, cookie.width, cookie.height).data;
+    this.cookie = { S: cookie.width, lum: Uint8Array.from({ length: cookie.width * cookie.height }, (_, i) => px[i * 4]) };
+    this.sunShift = new THREE.Vector3();   // how far the beam has been slid along the table
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
     sun.shadow.camera.near = 3; sun.shadow.camera.far = 14;
     sun.shadow.bias = -0.0003;
     sun.shadow.normalBias = 0.01;
     sun.shadow.radius = 4;
-    sun.target.position.set(0, 0, -0.1);
+    sun.target.position.copy(SUN_AIM);
     scene.add(sun, sun.target);
 
     // A bedside lamp for the last act.
@@ -434,8 +441,7 @@ export class Stage {
   _applyMood() {
     const m = this.mood;
     this.sun.color.set(m.sun); this.sun.intensity = m.sunI;
-    const d = new THREE.Vector3(...m.sunPos).normalize().multiplyScalar(SUN_DIST);
-    this.sun.position.copy(this.sun.target.position).add(d);
+    this._placeSun();
     this.hemi.color.set(m.hemiSky); this.hemi.groundColor.set(m.hemiGround); this.hemi.intensity = m.hemiI;
     this.scene.environmentIntensity = m.env;
     // the window's sky, the fairy lights, and how much light the room has
@@ -457,6 +463,72 @@ export class Stage {
     this.renderer.toneMappingExposure = m.exposure;
     this.post.u.exposure.value = m.exposure;
     this.post.u.glow.value = m.glow ?? 0.15;
+  }
+
+  // The sun's beam: from where the mood has it, slid along the table by sunShift.
+  _placeSun() {
+    this.sun.target.position.copy(SUN_AIM).add(this.sunShift);
+    this.sun.position.copy(this.sun.target.position).add(_sunDir.set(...this.mood.sunPos).normalize().multiplyScalar(SUN_DIST));
+  }
+
+  // Where to lay the window's light so the shadows of its glazing bars fall
+  // between the things that matter on a page, not across them, the way a
+  // photographer shifts a book in the light from a window. keys: [{ p (a world
+  // point), w (how much it matters) }]; mood: the light it will be in (where its
+  // sun is). Returns how far to slide the beam along the table: never more than
+  // a pane or so, and no further than it needs to.
+  lightShiftFor(keys, mood) {
+    if (!keys.length) return new THREE.Vector3();
+    const sunPos = (MOODS[mood] || this.mood).sunPos;
+    const cam = this._aimCam ||= new THREE.PerspectiveCamera();
+    cam.fov = THREE.MathUtils.radToDeg(2 * this.sun.angle); cam.aspect = 1;
+    cam.near = this.sun.shadow.camera.near; cam.far = this.sun.shadow.camera.far;
+    cam.updateProjectionMatrix();
+    cam.position.set(...sunPos).normalize().multiplyScalar(SUN_DIST).add(SUN_AIM);
+    cam.lookAt(SUN_AIM);
+    cam.updateMatrixWorld();
+    // the window's projection (as the light's own camera has it), row by row
+    const e = new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements;
+    const { S, lum } = this.cookie, n = keys.length;
+    const kx = new Float32Array(n), ky = new Float32Array(n), kz = new Float32Array(n), kw = new Float32Array(n);
+    let W = 0;
+    keys.forEach((k, i) => { kx[i] = k.p.x; ky[i] = k.p.y; kz[i] = k.p.z; kw[i] = k.w; W += k.w; });
+    // Sliding the beam by s lights a point p the way it now lights p - s, so one
+    // projection does for every slide tried.
+    const score = (sx, sz) => {
+      let sum = 0;
+      for (let i = 0; i < n; i++) {
+        const x = kx[i] - sx, y = ky[i], z = kz[i] - sz;
+        const w = 1 / (e[3] * x + e[7] * y + e[11] * z + e[15]);
+        const u = (e[0] * x + e[4] * y + e[8] * z + e[12]) * w * 0.5 + 0.5;
+        const v = (e[1] * x + e[5] * y + e[9] * z + e[13]) * w * 0.5 + 0.5;
+        if (u > 0 && u < 1 && v > 0 && v < 1) sum += kw[i] * lum[((1 - v) * S | 0) * S + (u * S | 0)];
+      }
+      // the light on what matters, and a little against sliding the beam far
+      return sum / (255 * W) - 0.06 * Math.hypot(sx, sz);
+    };
+    let bx = 0, bz = 0, best = score(0, 0);
+    for (let i = -12; i <= 12; i++) for (let j = -12; j <= 12; j++) {
+      const sc = score(i * 0.1, j * 0.1);
+      if (sc > best + 1e-6) { best = sc; bx = i * 0.1; bz = j * 0.1; }
+    }
+    for (const step of [0.04, 0.015]) {
+      const cx = bx, cz = bz;
+      for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) {
+        const sc = score(cx + i * step, cz + j * step);
+        if (sc > best + 1e-6) { best = sc; bx = cx + i * step; bz = cz + j * step; }
+      }
+    }
+    return new THREE.Vector3(bx, 0, bz);
+  }
+  // Slide the window's beam to a shift (from lightShiftFor) over dur seconds.
+  slideLight(to, dur = 0) {
+    const from = this.sunShift.clone(), tw = this._sliding = {};
+    return this.animate(dur, t => {
+      if (this._sliding !== tw) return;          // a newer slide has taken over
+      this.sunShift.lerpVectors(from, to, t);
+      this._placeSun();
+    });
   }
 
   // Move the camera to a pose: { pos: [x,y,z], look: [x,y,z] }

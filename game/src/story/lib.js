@@ -127,7 +127,7 @@ export async function flipCard(d, p, state, dur = 0.5) {
 // Run things one after another, even when they are started at the same time.
 export function queue() { let p = Promise.resolve(); return fn => (p = p.then(fn, fn)); }
 // Change the light (and remember it, so the next spread starts from here).
-export function mood(d, name, dur = 2.5) { d.mood = name; return d.stage.setMood(name, dur); }
+export function mood(d, name, dur = 2.5) { return d.setMood(name, dur); }
 // Shrink a piece away to nothing (out of the story).
 export async function shrink(d, p, dur = 0.5) {
   await d.stage.animate(dur, t => { p.body.scale.setScalar(Math.max(0.001, 1 - t)); }, ease.in);

@@ -114,8 +114,10 @@ export class PullTab extends Movable {
 // A card on a paper hinge along one edge (its pivot): 'top', 'bottom', 'left'
 // or 'right'. Lifted, it turns on the hinge; let go, it falls the way gravity
 // takes it (the fold is a little stiff, so it stays put when it's nearly
-// balanced). o: { hinge, max (radians it can open), openAt (past this, it's
-// open), weight, stiff (0..1), tapTo (where a tap lifts it to) }.
+// balanced), or, with an elastic behind it, springs back shut. o: { hinge, max
+// (radians it can open), openAt (past this, it's open), weight, stiff (0..1),
+// spring (the elastic's pull), tapTo (where a tap lifts it to), hold (how long
+// a tap holds it there) }.
 export class Flap extends Movable {
   constructor(d, piece, o = {}) {
     super(d, piece, o);
@@ -124,6 +126,7 @@ export class Flap extends Movable {
     this.openAt = o.openAt ?? 1.2;
     this.weight = o.weight ?? 26;
     this.stiff = o.stiff ?? 0.28;
+    this.spring = o.spring ?? 0;
     this.a = o.start ?? 0; this.w = 0; this.target = this.a;
     this.opened = this.a > this.openAt;
     this.kind = 'flap';
@@ -218,6 +221,7 @@ export class Flap extends Movable {
     const n = Math.max(1, Math.ceil(dt * 240)), h = dt / n;
     for (let i = 0; i < n; i++) {
       if (this.held || this.autoing) this.w += (300 * (this.target - this.a) - 30 * this.w) * h;
+      else if (this.spring) this.w += (tq - this.spring * this.a - 3.2 * this.w) * h;   // the elastic takes it home
       else {
         // a stiff fold holds it where it's nearly balanced
         if (Math.abs(this.w) < 0.12 && Math.abs(tq) < this.stiff * this.weight) this.w *= Math.exp(-30 * h);

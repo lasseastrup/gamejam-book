@@ -4,7 +4,7 @@
 // stands up stands up because the pages open; after that nothing moves unless
 // the reader moves it, and paper does what paper does (a flap falls back, a
 // tab on an elastic springs home). Each spread is also a different shot:
-// Peekaboo is a close-up (mum's face fills the page: lift her hands), The Top
+// Peekaboo is a close-up (mum's face fills the page: fold her arms down), The Top
 // of the World is the whole kitchen (a fridge door, a cuckoo clock's chain, and
 // the tab that throws you up), and The Fox on Page Four is a two-shot at
 // bedtime (a wheel that turns the little book's pages, a strip that slides the
@@ -63,17 +63,22 @@ export const act1 = {
 };
 
 // ------------------------------------------------------------------ Page 1 · Peekaboo
-// Mum, close up: a portrait bust, her face big as weather. Her hands (and her
-// forearms) are a flap hinged at her hairline: lift it and there she is; let
-// go and it falls back over her face.
+// Mum, close up: a portrait bust, her face big as weather. Her forearms and
+// hands are a flap hinged at her elbows, with an elastic behind it: fold them
+// down and there she is; let go and they come back up over her face.
 const MUM = { h: 0.68, box: [-108, -192, 216, 195] };
-const HANDS = { top: -177, box: [-88, -152, 176, 154] };
+const HANDS = { elbow: -8.6, box: [-88, -152, 176, 154] };
 function mumBustArt() {
   const r = 48, hy = -128, hair = '#6B4A34', skin = C.skin;
   let s = '';
   s += K.P('M-64 -28 Q-84 -100 -62 -152 Q-40 -188 0 -188 Q40 -188 62 -152 Q84 -100 64 -28 Z', { fill: hair, sw: 1.5 });
   s += K.P('M-104 0 L-100 -36 Q-94 -68 -54 -76 L54 -76 Q94 -68 100 -36 L104 0 Z', { fill: C.mum, sw: 1.6 });
   s += '<path d="M30 -74 L54 -74 Q92 -66 98 -36 L102 -2 L58 -2 Z" fill="#2A1A10" opacity="0.12"/>';
+  // her upper arms, down her sides to the elbows (where her forearms fold)
+  for (const sx of [-1, 1]) {
+    s += K.P(`M${sx * 66} -73 Q${sx * 95} -70 ${sx * 101} -42 L${sx * 91} -14 L${sx * 49} -14 Q${sx * 55} -48 ${sx * 66} -73 Z`, { fill: C.mum, sw: 1.5 });
+    s += `<path d="M${sx * 51} -16 Q${sx * 57} -48 ${sx * 67} -71 L${sx * 74} -70 Q${sx * 63} -46 ${sx * 58} -16 Z" fill="#2A1A10" opacity="0.13"/>`;
+  }
   s += K.P('M-22 -76 Q0 -44 22 -76 Z', { fill: skin, sw: 1.3 });
   s += K.R(-13, -95, 26, 22, { fill: skin, sw: 1.3 });
   s += K.O(0, hy, r, { fill: skin, sw: 1.6 });
@@ -82,24 +87,39 @@ function mumBustArt() {
   return { inner: s, box: MUM.box };
 }
 // her two hands over her eyes, the forearms slanting out to the elbows, so her
-// chin, her neck and her collar show between them
+// chin, her neck and her collar show between them. On the back of the card:
+// the same hands from the other side, her palms, which face up at you when
+// she folds her arms down.
 function handsArt() {
   const skin = C.skin, cuff = '#F6EBDD';
-  let s = '';
-  for (const sx of [-1, 1]) {
-    s += K.P(`M${sx * 8} -66 L${sx * 46} -66 L${sx * 84} 0 L${sx * 46} 0 Z`, { fill: C.mum, sw: 1.5 });
-    s += `<path d="M${sx * 46} -66 L${sx * 84} 0 L${sx * 70} 0 L${sx * 38} -60 Z" fill="#2A1A10" opacity="0.10"/>`;
-    s += K.P(`M${sx * 9} -66 L${sx * 46} -66 L${sx * 51} -57 L${sx * 13} -57 Z`, { fill: cuff, sw: 1.3 });
-    const cx = sx * 27;
+  const hand = (cx, sx, fill, extra) => {
+    let h = '';
     for (let i = 0; i < 4; i++) {
       const fx = cx + (i - 1.5) * 10.5, len = [24, 33, 35, 28][sx < 0 ? 3 - i : i];
-      s += K.R(fx - 5.2, -110 - len, 10.4, len + 8, { fill: skin, rx: 5.2, sw: 1.4 });
+      h += K.R(fx - 5.2, -110 - len, 10.4, len + 8, { fill, rx: 5.2, sw: 1.4 });
+      if (extra) h += K.PL(`M${fx - 3} ${-112 - len * 0.45} L${fx + 3} ${-112 - len * 0.45} M${fx - 3} ${-106} L${fx + 3} ${-106}`, { sw: 0.9, stroke: '#D9A487' });
     }
-    s += K.P(`M${cx - 22} -64 Q${cx - 26} -98 ${cx - 21} -112 L${cx + 21} -112 Q${cx + 26} -98 ${cx + 22} -64 Q${cx} -58 ${cx - 22} -64 Z`, { fill: skin, sw: 1.5 });
-    s += K.P(`M${cx - sx * 16} -78 Q${cx - sx * 34} -92 ${cx - sx * 31} -106 Q${cx - sx * 25} -111 ${cx - sx * 19} -97 Z`, { fill: skin, sw: 1.4 });
+    h += K.P(`M${cx - 22} -64 Q${cx - 26} -98 ${cx - 21} -112 L${cx + 21} -112 Q${cx + 26} -98 ${cx + 22} -64 Q${cx} -58 ${cx - 22} -64 Z`, { fill, sw: 1.5 });
+    h += K.P(`M${cx - sx * 16} -78 Q${cx - sx * 34} -92 ${cx - sx * 31} -106 Q${cx - sx * 25} -111 ${cx - sx * 19} -97 Z`, { fill, sw: 1.4 });
+    return h;
+  };
+  let s = '', back = '';
+  for (const sx of [-1, 1]) {
+    const arm = `M${sx * 8} -66 L${sx * 46} -66 L${sx * 84} 0 L${sx * 46} 0 Z`, cuffs = `M${sx * 9} -66 L${sx * 46} -66 L${sx * 51} -57 L${sx * 13} -57 Z`;
+    const cx = sx * 27;
+    s += K.P(arm, { fill: C.mum, sw: 1.5 });
+    s += `<path d="M${sx * 46} -66 L${sx * 84} 0 L${sx * 70} 0 L${sx * 38} -60 Z" fill="#2A1A10" opacity="0.10"/>`;
+    s += K.P(cuffs, { fill: cuff, sw: 1.3 });
+    s += hand(cx, sx, skin, false);
     s += `<ellipse cx="${cx}" cy="-66" rx="18" ry="4" fill="${C.cheek}" opacity="0.25"/>`;
+    // the back: the insides of her sleeves, and her palms with their creases
+    back += K.P(arm, { fill: '#A95C44', sw: 1.5 });
+    back += K.P(cuffs, { fill: cuff, sw: 1.3 });
+    back += hand(cx, sx, '#F6D9C2', true);
+    back += K.PL(`M${cx - 15} -96 Q${cx - 2} -86 ${cx + 15} -93 M${cx - 13} -84 Q${cx - 4} -74 ${cx + 9} -72 M${cx + 4} -108 Q${cx + 1} -88 ${cx - 6} -70`, { sw: 1.1, stroke: '#D9A487' });
+    back += `<ellipse cx="${cx}" cy="-80" rx="13" ry="9" fill="${C.cheek}" opacity="0.18"/>`;
   }
-  return { inner: s, box: HANDS.box };
+  return { inner: s, box: HANDS.box, back };
 }
 export function mumArt(s) {
   // mum standing, for later pages (hands over her face when s.hide)
@@ -173,11 +193,12 @@ export const page1 = {
     const crib = await d.add({ id: 'crib', art: cribArt, h: CRIB.h, x: -0.47, z: 0.05, click: false });
     const baby = await d.add({ id: 'baby', parent: crib, atArt: [-36, -20], art: babyArt, state: { laugh: true }, h: 0.25, depth: -0.008, poke: (p, d) => d.sfx.laughTiny() });
     const blanket = await d.flap({ id: 'blanket', parent: crib, atArt: [64, -81], art: blanketArt, h: CRIB.h * 68 / CRIB.box[3], hinge: 'top', depth: 0.004, tapTo: 1.75, hold: 1.4, max: 2.4 });
-    // right: mum, close up, behind her hands. As they go up, you go over laughing.
-    const mum = await d.add({ id: 'mum', art: mumBustArt, h: MUM.h, x: 0.43, z: -0.26, click: false });
+    // right: mum, close up, behind her hands. Her forearms fold down at the
+    // elbows (an elastic brings them back up); as they come down, you go over laughing.
+    const mum = await d.add({ id: 'mumbust', art: mumBustArt, h: MUM.h, x: 0.43, z: -0.26, click: false });
     const hands = await d.flap({
-      id: 'hands', parent: mum, atArt: [0, HANDS.top], art: handsArt, h: MUM.h * HANDS.box[3] / MUM.box[3], hinge: 'top', depth: 0.006,
-      tapTo: 1.85, hold: 1.2, max: 2.7, onMove: a => { baby.spin = -0.32 * smooth(a / 1.5); },
+      id: 'hands', parent: mum, atArt: [0, HANDS.elbow], art: handsArt, h: MUM.h * HANDS.box[3] / MUM.box[3], hinge: 'bottom', depth: 0.006,
+      spring: 46, openAt: 0.95, tapTo: 1.5, hold: 1.3, max: 1.62, onMove: a => { baby.spin = -0.32 * smooth(a / 1.1); },
     });
 
     // once she's been found twice it's a game: she's always found
@@ -362,9 +383,9 @@ export const page2 = {
     d.sfx.creak(1.0, 0.9);
     await d.bark('p2.dad.groan', dad);
     dad.draw({ groan: false });
-    // the big one: the camera looks up after you
+    // the big one: the camera draws back and looks up after you (the tab stays in view)
     H = 0.44;
-    d.stage.moveCamera({ pos: [0, 1.4, 3.05], look: [0, 0.74, -0.12] }, 1.6);
+    d.stage.moveCamera(d.POSE.high, 1.6);
     const cap = d.say('p2.capital');
     await d.pull(up);
     await cap;

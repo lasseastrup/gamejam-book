@@ -108,6 +108,22 @@ function cutImage(img, box, vb, pw, ph, co, back) {
   return c;
 }
 
+// The picture on a card's back, laid on its plain back (and only on the card
+// itself): a painting of it, if there is one, or else the drawing. The back
+// shares the front's texture layout, so the picture is drawn in line with the
+// front, each point of it right behind the same point of the front: whichever
+// way the card turns over, it shows the way printed card does.
+async function printBack(c, inner, img, box, vb, pw, ph) {
+  const art = img ? null : await rasterize(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb.join(' ')}" width="${pw}" height="${ph}">${inner}</svg>`, pw, ph);
+  const ctx = c.getContext('2d');
+  ctx.save();
+  ctx.globalCompositeOperation = 'source-atop';
+  if (img) ctx.drawImage(img, (box[0] - vb[0]) * pw / vb[2], (box[1] - vb[1]) * ph / vb[3], box[2] * pw / vb[2], box[3] * ph / vb[3]);
+  else ctx.drawImage(art, 0, 0);
+  ctx.restore();
+  if (art) release(art);
+}
+
 // Paint and light on a cut-out: a gouache grain, a soft fall of light from the
 // top (light: 0..1), and the cut edge catching the light along the top and in
 // shade along the bottom (edge: band width in pixels; 0 for none).
@@ -388,6 +404,15 @@ export class Piece {
     } else {
       const backCut = cutout(a.inner, a.box, Object.assign({}, co, { back: true }));
       [front, back] = await Promise.all([rasterize(sized(cut.svg), pw, ph), rasterize(sized(backCut.svg), pw, ph)]);
+    }
+    // printed on the back as well (a flap shows its other side as it opens):
+    // a drawing of its own, harvested and painted as the card's next state, and
+    // painted only along with the front, so a card never mixes the two looks
+    if (a.back) {
+      const b = { inner: a.back, box: a.box }, bk = artKey(b);
+      if (HARVEST) harvestArt(bk, b, this, scale, { side: 'back' });
+      const pb = painted ? await paintedArt(bk) : null;
+      await printBack(back, a.back, pb && pb.img, a.box, vb, pw, ph);
     }
     this.painted = !!painted;
     const fctx = front.getContext('2d');

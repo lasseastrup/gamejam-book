@@ -144,12 +144,13 @@ WHO = {
     'p07-midwife': "This is the midwife: kind, in sage-green scrubs, with her hair in a bun.",
 }
 ANIMALS = {'p03-fox', 'back-fox', 'p14-mem-fox', 'p04-gull', 'p02-bird', 'p01-bed', 'p01-blanket', 'p01-crib'}
+HANDS = {'p01-hands', 'p07-hand', 'p13-hands'}   # cards of just hands: no face or hair to keep
 
 # what "the same ..." calls a card in its later states' briefs
 SAME = {
     'p01-mum': "Mum", 'p03-mum': "Mum", 'p02-dad': "Dad", 'p05-them': "partner", 'p07-bed': "hospital bed and partner",
     'p03-kidbed': "child in bed", 'p03-kid': "child", 'p09-monsters': "kid in bed", 'p09-story': "kid in bed", 'p13-bed': "bed and couple",
-    'p09-car': "car, Dad and child", 'p04-friends': "three friends", 'p06-couple': "couple", 'p13-hands': "hands",
+    'p09-car': "car, Dad and child", 'p04-friends': "three friends", 'p06-couple': "couple", 'p13-hands': "hands", 'p01-hands': "hands and sleeves",
     'p06-staff': "member of staff", 'p03-slippers': "slippers", 'p07-hand': "hand", 'back-fox': "fox in his den",
 }
 
@@ -161,7 +162,7 @@ SCENES = {
              "bright, fresh, joyful"),
     'p01': ("the nursery in the morning, seen close up; the main character is a baby",
             "A close-up: Mum's face fills the right-hand page as a big portrait, hidden behind her hands, and the "
-            "reader lifts her hands like a flap: boo! On the left the baby laughs in a wooden crib, the cat sleeps under "
+            "reader folds her forearms down at the elbows like a flap, her palms turning up: boo! On the left the baby laughs in a wooden crib, the cat sleeps under "
             "a blanket flap at its foot, and a night-sky wheel on the mobile turns the moon out from behind a cloud.",
             "giggly, tender, full of surprise"),
     'p02': ("the kitchen and hall in the morning, seen wide; the main character is about 3",
@@ -391,6 +392,7 @@ def brief(job, size):
         thing = SAME.get(card) or ("character" if person else
                                    re.sub(r'^(a|an|the|two|three) ', '', DESC.get(card) or 'thing').split(',')[0])
         same = ("face, fur, colours and painting style" if card in ANIMALS else
+                "skin, sleeves, colours and painting style" if card in HANDS else
                 "face, hair, clothes, colours and painting style" if person else "design, colours and painting style")
         lines.append(f"Same {thing} as in your painting of {job.first} earlier in this chat: keep the {same} "
                      f"identical, and change only this: {state_words(name)}.")
