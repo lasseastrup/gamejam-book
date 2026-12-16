@@ -103,7 +103,7 @@ Opening the file directly (`file://`) won't work, because the browser blocks the
 | `src/art/scenery.js` | The scenes: painted skies, walls and hills as SVG, and the grounds painted on the pages |
 | `tools/paint/` | Harvest guides, write the art brief and request sheets, paint over them, fit the paintings (see Painted art) |
 | `src/story/act1.js` … `act5.js` | One file per act: each page's pieces and puzzle, written as a short async script |
-| `assets/room/` | The room's reflections: Poly Haven's "Kiara Interior" HDRI, small and warm-graded |
+| `assets/room/` | The room's reflections: Poly Haven's "Kiara Interior" HDRI, small and warm-graded, as base64 text, because not every host serves `.hdr` files (the artifact host doesn't). The `.hdr` itself is in `tools/room/`; after changing it, run `base64 -w0 tools/room/kiara_interior-warm.hdr > assets/room/kiara_interior-warm.hdr.b64.txt` |
 | `vendor/addons/` | three.js add-ons: the HDR loader and rounded boxes |
 
 Each chapter is an object with `run(d)`, which plays it from its first spread, so you can jump straight to any of them.

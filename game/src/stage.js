@@ -170,14 +170,21 @@ export class Stage {
     scene.environment = this.envTex;
     // then a real room's light, for what shines (the gold on the cover, the
     // varnish on the table): a photographed interior (Poly Haven, CC0)
-    new HDRLoader().load('assets/room/kiara_interior-warm.hdr', t => {
-      t.mapping = THREE.EquirectangularReflectionMapping;
+    // the room's reflections: a small, warm-graded HDRI ("Kiara Interior", Poly
+    // Haven, CC0), kept as base64 text so that any static host will serve it
+    fetch('assets/room/kiara_interior-warm.hdr.b64.txt').then(r => r.ok ? r.text() : Promise.reject(new Error(r.status))).then(b64 => {
+      const bin = atob(b64.trim()), bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const d = new HDRLoader().parse(bytes.buffer);
+      const t = new THREE.DataTexture(d.data, d.width, d.height, THREE.RGBAFormat, d.type);
+      Object.assign(t, { colorSpace: d.colorSpace, minFilter: d.minFilter, magFilter: d.magFilter, generateMipmaps: false, flipY: d.flipY, mapping: THREE.EquirectangularReflectionMapping });
+      t.needsUpdate = true;
       const env = pm.fromEquirectangular(t).texture;
       t.dispose();
       scene.environment = env;
       scene.environmentRotation.set(0, 2.2, 0);
       this.envTex = env;
-    });
+    }).catch(e => console.warn('room reflections:', e.message));
     scene.environmentIntensity = MOODS.morning.env;
 
     this.camera = new THREE.PerspectiveCamera(30, 16 / 9, 0.05, 40);
