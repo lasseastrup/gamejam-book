@@ -24,9 +24,11 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from jobs import load_jobs, canvas_for, BG  # noqa: E402
+from prompts import LIKE  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 RAW = HERE / 'raw'
+ART = HERE.parent.parent / 'assets' / 'art'
 MODEL = os.environ.get('PAINT_MODEL', 'gpt-image-2')
 QUALITY = os.environ.get('PAINT_QUALITY', 'medium')
 JOBS = int(os.environ.get('PAINT_JOBS', '4'))
@@ -66,7 +68,9 @@ def call(fields, images):
         return json.loads(e.read() or b'{}') or {'error': {'message': str(e)}}
 
 
-def paint_one(job, reference=None):
+def paint_one(job, reference=None, how=True):
+    """how: True (reference is the card's first state) or 'like' (a painting of
+    the same someone on another card, prompts.LIKE)."""
     canvas, rects, size = canvas_for(job)
     images = [canvas]
     if reference is not None:
@@ -74,7 +78,7 @@ def paint_one(job, reference=None):
         ref.alpha_composite(reference.convert('RGBA'))
         images.append(ref.convert('RGB'))
     fields = {
-        'model': MODEL, 'prompt': job.api_prompt(reference is not None),
+        'model': MODEL, 'prompt': job.api_prompt(how if reference is not None else False),
         'size': f'{size[0]}x{size[1]}', 'quality': QUALITY, 'n': '1', 'output_format': 'png',
         'background': 'transparent' if job.kind == 'cutout' else 'opaque', 'input_fidelity': 'high',
     }
@@ -101,6 +105,21 @@ def paint_one(job, reference=None):
     return Image.open(io.BytesIO(data))
 
 
+def painting(name):
+    """A painting already made of this picture: its raw painting, or else the
+    fitted one the game uses (assets/art), or None."""
+    if (RAW / f'{name}.png').exists():
+        return Image.open(RAW / f'{name}.png')
+    if (ART / f'{name}.webp').exists():
+        return Image.open(ART / f'{name}.webp')
+    return None
+
+
+def done(job):
+    """Painted already: a raw painting, or every picture it stands for fitted."""
+    return (RAW / f'{job.name}.png').exists() or all((ART / f'{m}.webp').exists() for m in job.members)
+
+
 def main(patterns):
     jobs = load_jobs()
     if patterns:
@@ -114,15 +133,21 @@ def main(patterns):
 
     def run(group):
         head = first_of[group[0].card]
-        ref = Image.open(RAW / f'{head.name}.png') if (RAW / f'{head.name}.png').exists() else None
+        ref = painting(head.name)
+        like = LIKE.get(group[0].card)
         for j in sorted(group, key=lambda j: j.state):
-            if (RAW / f'{j.name}.png').exists():
+            if done(j):
                 continue
-            img = paint_one(j, reference=ref if j.first else None)
+            if j.first:
+                img = paint_one(j, reference=ref)
+            elif like and painting(like[0]) is not None:
+                img = paint_one(j, reference=painting(like[0]), how='like')
+            else:
+                img = paint_one(j)
             if not j.first:
                 ref = img
-    todo = [g for g in groups.values() if any(not (RAW / f'{j.name}.png').exists() for j in g)]
-    print(f'{sum(len(g) for g in todo)} pictures to paint in {len(todo)} groups, {JOBS} at a time ({MODEL}, {QUALITY})', flush=True)
+    todo = [g for g in groups.values() if any(not done(j) for j in g)]
+    print(f'{sum(not done(j) for g in todo for j in g)} pictures to paint in {len(todo)} groups, {JOBS} at a time ({MODEL}, {QUALITY})', flush=True)
     with ThreadPoolExecutor(JOBS) as pool:
         list(pool.map(run, todo))
 

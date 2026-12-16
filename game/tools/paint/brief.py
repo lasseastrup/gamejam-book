@@ -50,7 +50,7 @@ CAST = [
     {'id': 'you', 'name': "The main character", 'aka': '"you" in the story', 'colour': ("denim blue", '#46719C'),
      'look': "The player, who grows up through the whole book. Blue is their colour all the way through. "
              "Short dark-brown hair (#4A3B30), a round face, dot eyes and rosy cheeks.",
-     'ages': [("baby", "a yellow romper, the one time not in blue", 'p01-baby-1'),
+     'ages': [("baby", "a yellow romper, the one time not in blue", 'p01-baby-2'),
               ("about 3", "a toddler in blue", 'p02-kid-1'),
               ("16", "a blue swimsuit at the pier, a blue hoodie at the bike shed", 'p05-you-1'),
               ("wedding", "a dark navy suit", 'p06-couple-1'),
@@ -87,7 +87,7 @@ CAST = [
     {'id': 'others', 'name': "Others", 'colour': None,
      'look': "A grey cat (Spread 1), three teenage friends (Spread 4), two old uncles and a member of staff in black "
              "(Spread 6), and a kind midwife in sage-green scrubs (#7FA7A0) with her hair in a bun (Spread 7).",
-     'ages': [("the cat", "", 'p01-bed-1'), ("friends", "", 'p04-friends-1'), ("uncles", "", 'p06-uncles-1'),
+     'ages': [("the cat", "", 'p01-crib-1'), ("friends", "", 'p04-friends-1'), ("uncles", "", 'p06-uncles-1'),
               ("staff", "", 'p06-staff-1'), ("midwife", "", 'p07-midwife-1')]},
 ]
 
@@ -98,6 +98,8 @@ WHO = {
                 "the book, but for this yellow romper.",
     'p02-kid': f"This is {MAIN}, as a toddler of about 3, with short dark-brown hair.",
     'p03-kidbed': f"This is {MAIN}, at about 4, tucked up in bed.",
+    'p03-kid': f"This is {MAIN}, at about 4, in blue pyjamas, sitting up in bed (the bed is a separate card).",
+    'p01-hands': "These are Mum's hands and forearms: rust-red sleeves, the same warm skin as her face.",
     'p04-you': f"This is {MAIN}, at 16, with short dark-brown hair.",
     'p05-you': f"This is {MAIN}, at 16, with short dark-brown hair.",
     'p06-couple': "These are the main character, in a dark navy suit with short dark-brown hair, and the partner, "
@@ -119,6 +121,7 @@ WHO = {
     'p07-coat': "This is the partner's yellow raincoat, the brightest thing in the book.",
     'p13-coat': "This is the partner's yellow raincoat, fifty years on and still the brightest thing in the room.",
     'p01-mum': "This is Mum: long brown hair, dressed in rust red.",
+    'p01-mumbust': "This is Mum, close up: long brown hair, dressed in rust red.",
     'p03-mum': "This is Mum: long brown hair, dressed in rust red.",
     'p02-dad': "This is Dad: short dark hair, a moss-green jumper.",
     'p09-car': "The grown-up is Dad, in his moss-green jumper; the child is the main character, small.",
@@ -140,12 +143,12 @@ WHO = {
     'p03-slippers-1': "The tail belongs to the fox from the bedtime picture book, hiding in the slipper.",
     'p07-midwife': "This is the midwife: kind, in sage-green scrubs, with her hair in a bun.",
 }
-ANIMALS = {'p03-fox', 'back-fox', 'p14-mem-fox', 'p04-gull', 'p02-bird', 'p01-bed', 'p01-blanket'}
+ANIMALS = {'p03-fox', 'back-fox', 'p14-mem-fox', 'p04-gull', 'p02-bird', 'p01-bed', 'p01-blanket', 'p01-crib'}
 
 # what "the same ..." calls a card in its later states' briefs
 SAME = {
     'p01-mum': "Mum", 'p03-mum': "Mum", 'p02-dad': "Dad", 'p05-them': "partner", 'p07-bed': "hospital bed and partner",
-    'p03-kidbed': "child in bed", 'p09-monsters': "kid in bed", 'p09-story': "kid in bed", 'p13-bed': "bed and couple",
+    'p03-kidbed': "child in bed", 'p03-kid': "child", 'p09-monsters': "kid in bed", 'p09-story': "kid in bed", 'p13-bed': "bed and couple",
     'p09-car': "car, Dad and child", 'p04-friends': "three friends", 'p06-couple': "couple", 'p13-hands': "hands",
     'p06-staff': "member of staff", 'p03-slippers': "slippers", 'p07-hand': "hand", 'back-fox': "fox in his den",
 }
@@ -156,16 +159,20 @@ SCENES = {
     'act1': ("a spring meadow at dawn",
              "The card for Act I, early childhood: a big red exclamation mark springs up out of the fold. A demand. A delight.",
              "bright, fresh, joyful"),
-    'p01': ("the nursery in the morning; the main character is a baby",
-            "Mum hides behind her hands and pops out: boo! The moon peeks out from behind a cloud, the cat hides under "
-            "a blanket, and the baby's only word is \"more\".",
+    'p01': ("the nursery in the morning, seen close up; the main character is a baby",
+            "A close-up: Mum's face fills the right-hand page as a big portrait, hidden behind her hands, and the "
+            "reader lifts her hands like a flap: boo! On the left the baby laughs in a wooden crib, the cat sleeps under "
+            "a blanket flap at its foot, and a night-sky wheel on the mobile turns the moon out from behind a cloud.",
             "giggly, tender, full of surprise"),
-    'p02': ("the kitchen and hall in the morning; the main character is about 3",
-            "Dad throws the toddler up towards the paper sky again and again, one more time, until his arms give out.",
+    'p02': ("the kitchen and hall in the morning, seen wide; the main character is about 3",
+            "The whole kitchen: a fridge whose door opens like a flap, a cuckoo clock with a chain to pull, and Dad in "
+            "the middle throwing the toddler up towards the ceiling with a pull-tab, again and again, one more time, "
+            "until his arms give out.",
             "bouncy, sunny, a little exhausted"),
-    'p03': ("a child's bedroom in the evening, by lamplight; the main character is 4",
-            "Mum reads the fox book again and again; the fox hides in a slipper and hops back onto page four, "
-            "until the child falls asleep.",
+    'p03': ("a child's bedroom in the evening, by lamplight, seen as a two-shot; the main character is 4",
+            "Mum reads the fox book in her chair on the left, turning its pages with a card wheel; the fox hides behind "
+            "the toy box and slides home on a paper strip. On the right the child sits up in bed on a pull-tab, "
+            "asking for one more time, until a pull on the lamp's cord and sleep.",
             "cosy, sleepy, warm"),
     'act2': ("a summer meadow at noon",
              "The card for Act II, growing up: a big red question mark. A question. A dare. A held breath.",

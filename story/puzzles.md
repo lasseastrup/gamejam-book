@@ -4,6 +4,10 @@
 
 Each act is a chapter of two to four pages. Each page is one puzzle made of a few small steps, and you solve it by clicking things in the pop-up. Page numbers match the spreads in [the story](one-more-time.md). Where this differs from a *[PLAY]* note there, this wins.
 
+## Update: a real pop-up book
+
+The book now works like a real movable book: pages are dragged over, everything stands up because the page opens, and on an open page only the reader moves things, with pull-tabs, flaps, wheels and cords that take a drag or a tap. Act I is rebuilt this way, and Acts II to V are next. See [pop-up-design.md](pop-up-design.md); where it disagrees with this file, it wins.
+
 ## Update: tap only
 
 The playable version is much simpler than the first pass. Where the page sections below say otherwise, this section and its table win.

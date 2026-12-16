@@ -53,9 +53,25 @@ DESC = {
     'p01-window': "a piece of nursery wall with a night window: a crescent moon and stars, and a window sill",
     'p01-cloud': "a small fluffy white cloud",
     'p01-bed': "a little bed with a grey cat curled up asleep on it",
-    'p01-blanket': "a pale blue blanket draped over a sleeping cat, the cat's tail peeking out",
+    'p01-blanket': "a small pale blue baby blanket with a pattern of yellow and pink squares and a darker blue hem along the top",
+    'p01-crib': "a wooden baby crib seen from the side, with round posts and bars, a soft cream mattress, "
+                "and a grey cat curled up asleep at its foot behind the bars",
+    'p01-mumbust': "a young mum with long brown hair in a rust-red dress, close up, head and shoulders only, like a "
+                   "portrait, with a big happy face, smiling eyes and a huge grin: she has just played peekaboo",
+    'p01-hands': "a young mum's two hands held up side by side with the fingers spread, as if covering her eyes "
+                 "for peekaboo, with her forearms in rust-red sleeves with cream cuffs slanting down and out to the elbows",
+    'p01-mobile': "the wooden stand of a baby's mobile: a tall thin wooden pole on a small base, with a curved wooden arm "
+                  "at the top and a thread hanging down from the end of the arm",
+    'p01-nightsky': "a round paper wheel printed as a little night sky: deep blue, with a pale yellow crescent moon, "
+                    "small yellow stars, a dotted gold ring near the rim and a brass rivet in the middle",
     # page 2: the top of the world
     'p02-fridge': "a tall pale-blue kitchen fridge",
+    'p02-fridgebody': "a tall pale-blue kitchen fridge with its door taken off, showing the inside: a freezer compartment "
+                      "at the top, shelves with a bottle of milk, a wedge of cheese, three eggs and a red jelly, and a "
+                      "salad drawer at the bottom",
+    'p02-fridgedoor': "the front door of a pale-blue kitchen fridge, with a handle, a child's drawing of a sun and a hill "
+                      "held on by a magnet, and three round fridge magnets: red, blue and green",
+    'p02-chain': "a little brass cuckoo-clock chain with a carved wooden pine-cone weight on the end",
     'p02-magnets': "three blank fridge magnets in a row: red, yellow and blue",
     'p02-clock': "a little wooden cuckoo clock on a post",
     'p02-bird': "a little yellow cuckoo bird holding a blank white card",
@@ -73,6 +89,12 @@ DESC = {
                      "a wavy line at the top of each page and little dots for page numbers",
     'p03-lamp': "a floor lamp with a yellow shade",
     'p03-fox': "a small, cute orange fox's head and tail",
+    'p03-kid': "a small child in blue pyjamas sitting up in bed, seen from the waist up, hands resting at the sides",
+    'p03-bed': "a little wooden bed seen from the side, its headboard on the left, with a lilac quilt with soft folds over the covers",
+    'p03-pillow': "a small soft white pillow",
+    'p03-cord': "a lamp's pull cord: a thin cord with a small round wooden bead on the end",
+    'p03-pagewheel': "a round card wheel, like the turning wheel of a pop-up book: cream card with a ribbed rim, "
+                     "four curved red arrows going round, and a brass rivet in the middle",
     # page 4: the pier
     'p04-friends': "three teenage friends standing on a low stone sea wall",
     'p04-gull': "a white seagull standing on a wooden post",
@@ -191,6 +213,7 @@ STATES = {
     'p02-dad': ["arms up, smiling", "arms still up, groaning, eyes squeezed shut"],
     'p02-kid': ["arms up, delighted", "arms up and knees tucked up, flying up in the air, delighted"],
     'p03-kidbed': ["eyes open, listening", "happy smiling eyes", "fast asleep, eyes closed"],
+    'p03-kid': ["eyes open and a big grin", "fast asleep, eyes closed, smiling"],
     'p03-mum': ["arms open, reading aloud", "tired, eyes closed"],
     'p03-slippers': ["a fox's orange tail sticking up out of one slipper", "just the slippers, no tail"],
     'p03-storybook': [
@@ -261,6 +284,18 @@ STATES = {
     'p13-window': ["rain falling", "heavy rain", "heavy rain", "heavy rain"],
 }
 
+# a card that shows someone or something already painted on another card: that
+# painting goes with the request, so it keeps the same face, clothes and colours
+LIKE = {
+    'p01-hands': ('p01-mum-1', "mum's hands, sleeves and skin"),
+    'p01-mumbust': ('p01-mum-2', "mum's face, hair, skin and rust-red dress"),
+    'p02-fridgebody': ('p02-fridge-1', "this fridge's colours and style"),
+    'p02-fridgedoor': ('p02-fridge-1', "this fridge's door, colours and style"),
+    'p03-kid': ('p02-kid-1', "this child's face, hair and blue clothes"),
+}
+LIKE_REF = ("The second picture shows how {what} were already painted elsewhere in the book: match them exactly, "
+            "in the same painting style, but follow the drawing for the pose and everything else.")
+
 # the game writes these words on top of the picture: the painting leaves them blank
 LABELS = {
     'p02-magnets-1': "Leave the magnets blank: the game puts a letter on each.",
@@ -325,7 +360,7 @@ TUFT = "a little clump of grass with two flowers"
 # people and animals, for sorting the sheets
 CHARACTERS = {
     'act4-little-hand', 'back-fox', 'p01-baby', 'p01-mum', 'p01-bed', 'p01-blanket', 'p02-bird', 'p02-dad',
-    'p02-kid', 'p03-fox', 'p03-kidbed', 'p03-mum', 'p04-friends', 'p04-gull', 'p04-swim', 'p04-you',
+    'p02-kid', 'p03-fox', 'p03-kid', 'p03-kidbed', 'p03-mum', 'p01-hands', 'p01-mumbust', 'p04-friends', 'p04-gull', 'p04-swim', 'p04-you',
     'p05-them', 'p05-you', 'p06-couple', 'p06-staff', 'p06-uncles', 'p07-baby', 'p07-bed', 'p07-hand',
     'p07-midwife', 'p07-you', 'p08-kid', 'p08-you', 'p09-car', 'p09-handhold', 'p09-monsters', 'p09-runner',
     'p09-seat', 'p09-story', 'p09-youngest', 'p10-fold-scene', 'p10-you', 'p11-doorway', 'p11-grandkid',
@@ -376,12 +411,15 @@ def state_words(name):
 
 
 def prompt_for(name, e, kind, has_ref=False):
-    """One self-contained request for the image API."""
+    """One self-contained request for the image API. has_ref: True (the card's
+    first state goes with it) or 'like' (a painting of the same someone, LIKE)."""
     parts = [STYLE, f"It shows {describe(name, e)}.", KEEP]
     parts.append({'cutout': CUTOUT, 'scenery': SCENERY, 'ground': GROUND}[kind])
     if name in LABELS:
         parts.append(LABELS[name])
-    if has_ref:
+    if has_ref == 'like':
+        parts.append(LIKE_REF.format(what=LIKE[card_of(name)][1]))
+    elif has_ref:
         parts.append(REF)
     return ' '.join(parts)
 

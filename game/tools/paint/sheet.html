@@ -179,6 +179,8 @@ try { done = new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch (e)
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify([...done])); } catch (e) {} };
 const cards = $$('.card'), sections = $$('main section');
 let tier = 'all', hide = false, q = '', tt = 0;
+// the pictures the game already has painted start ticked
+for (const c of cards) if (c.dataset.painted) done.add(c.dataset.name);
 
 function toast(m) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => { t.hidden = true; }, 4500); }
 function flash(b, m) { const o = b.dataset.label || (b.dataset.label = b.textContent); b.textContent = m; setTimeout(() => { b.textContent = o; }, 1400); }

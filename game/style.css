@@ -19,6 +19,8 @@ html, body { margin: 0; height: 100%; background: #0b0908; overflow: hidden; -we
 body { font-family: 'Nunito Sans', system-ui, sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
 #frame { position: absolute; overflow: hidden; background: #1a1512; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; --u: 1px; }
 #frame.pointing { cursor: pointer; }
+#frame.grab { cursor: grab; }
+#frame.grabbing, #frame.grabbing * { cursor: grabbing; }
 /* every tap gets a ring where it landed: warm if it hit something the page wanted */
 .tap { position: absolute; width: max(calc(var(--u) * 96), 56px); height: max(calc(var(--u) * 96), 56px); border-radius: 50%; pointer-events: none;
   border: max(calc(var(--u) * 4), 3px) solid rgba(255,246,226,.9); transform: translate(-50%, -50%) scale(.35); animation: tap .55s cubic-bezier(.2,.7,.3,1) forwards;
@@ -118,3 +120,16 @@ body { font-family: 'Nunito Sans', system-ui, sans-serif; color: var(--ink); -we
 .credits { margin: calc(var(--u) * 14) 0 0; font: 400 max(calc(var(--u) * 14), 10px) 'Nunito Sans'; line-height: 1.45; color: #7A7064; }
 .mute { display: flex; align-items: center; gap: calc(var(--u) * 10); margin-top: calc(var(--u) * 14); font: 700 max(calc(var(--u) * 19), 14px) 'Nunito Sans'; }
 .mute input { width: max(calc(var(--u) * 20), 18px); height: max(calc(var(--u) * 20), 18px); }
+
+/* a page waiting to be turned: a fingertip takes the corner and drags it over */
+.turnhand { position: absolute; width: max(calc(var(--u) * 70), 40px); height: max(calc(var(--u) * 70), 40px); pointer-events: none; opacity: 0;
+  margin: calc(max(calc(var(--u) * 70), 40px) / -2) 0 0 calc(max(calc(var(--u) * 70), 40px) / -2); border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,250,238,.95) 0 34%, rgba(255,250,238,.35) 36% 56%, rgba(255,250,238,0) 60%);
+  filter: drop-shadow(0 2px 6px rgba(60,30,10,.45)); transition: opacity .5s; }
+.turnhand.on { animation: turnhand 2.6s cubic-bezier(.45,.05,.4,1) infinite; }
+@keyframes turnhand {
+  0% { opacity: 0; transform: translate(0, 0) scale(1.15); }
+  12% { opacity: .95; transform: translate(0, 0) scale(.9); }
+  62% { opacity: .95; transform: translate(calc(var(--u) * -520), calc(var(--u) * -150)) scale(.9); }
+  78%, 100% { opacity: 0; transform: translate(calc(var(--u) * -620), calc(var(--u) * -120)) scale(1.1); }
+}

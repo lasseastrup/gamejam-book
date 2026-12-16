@@ -432,14 +432,14 @@ export const page9 = {
 
     // The road runs by itself. At each stop a memory pops up; tap it, and its
     // moment plays, and then it's gone, and the road goes on.
-    let rx = runner.root.position.x;
+    let rx = runner.at.x;
     const runTo = async (x, dur = 1.1) => {
       await runner.draw({ legs: 'run' });
       const x0 = rx;
       let steps = 0;
       await d.stage.animate(dur, t => {
         rx = lerp(x0, x, t);
-        runner.root.position.x = rx; runner.root.position.z = roadZ(rx);
+        runner.place(rx, roadZ(rx));
         runner.lift = Math.abs(Math.sin(t * Math.PI * 4)) * 0.012;
         const s = Math.floor(t * 4); if (s > steps) { steps = s; d.sfx.poke(); }
       }, ease.inOut);
@@ -522,7 +522,7 @@ export const page9 = {
       seat.spin = 0;
       await d.flatten(bench);
       bench.setVisible(false);
-      runner.root.position.z = roadZ(rx);
+      runner.place(rx, roadZ(rx));
       await runner.draw({ legs: 'stand' });
     });
 

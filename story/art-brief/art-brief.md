@@ -47,6 +47,8 @@ Start one chat per spread. Send the opener (opener.txt) first, with cast-sheet.p
 
 <img src="req/act1-actmark-1.webp" width="300" alt="The drawing for act1-actmark-1">
 
+*Already painted in the game: skip it unless you want to redo it.*
+
 Picture act1-actmark-1.  
 Paint a big red paper exclamation mark.  
 Scene: a spring meadow at dawn. The feeling: bright, fresh, joyful.  
@@ -57,6 +59,8 @@ Shape: Tall portrait, 2:3 (1024 x 1536). A cut-out: paint only the subject, whol
 #### act1-scenery-back-L-1.png
 
 <img src="req/act1-scenery-back-L-1.webp" width="300" alt="The drawing for act1-scenery-back-L-1">
+
+*Already painted in the game: skip it unless you want to redo it.*
 
 Picture act1-scenery-back-L-1.  
 Paint a soft pink and peach dawn sky with a pale sun, small white clouds and two little birds.  
@@ -70,6 +74,8 @@ Shape: Wide landscape, 3:2 (1536 x 1024). A backdrop panel that stands along the
 
 <img src="req/act1-scenery-back-R-1.webp" width="300" alt="The drawing for act1-scenery-back-R-1">
 
+*Already painted in the game: skip it unless you want to redo it.*
+
 Picture act1-scenery-back-R-1.  
 Paint a soft pink and peach dawn sky with a pale sun, small white clouds and two little birds.  
 This is the right-hand panel of a pair: paint it to match your painting of act1-scenery-back-L-1 earlier in this chat, so the two join up as one wall or sky.  
@@ -81,6 +87,8 @@ Shape: Wide landscape, 3:2 (1536 x 1024). A backdrop panel that stands along the
 #### act1-scenery-mid-L-1.png
 
 <img src="req/act1-scenery-mid-L-1.webp" width="300" alt="The drawing for act1-scenery-mid-L-1">
+
+*Already painted in the game: skip it unless you want to redo it.*
 
 Picture act1-scenery-mid-L-1.  
 Paint low rolling green hills with little round trees, a small pine and bushes.  
@@ -94,6 +102,8 @@ Shape: Wide landscape, 3:2 (1536 x 1024). A low strip of hills that stands in fr
 
 <img src="req/act1-scenery-mid-R-1.webp" width="300" alt="The drawing for act1-scenery-mid-R-1">
 
+*Already painted in the game: skip it unless you want to redo it.*
+
 Picture act1-scenery-mid-R-1.  
 Paint low rolling green hills with little round trees, a small pine and bushes.  
 This is the right-hand panel of a pair: paint it to match your painting of act1-scenery-mid-L-1 earlier in this chat, so the two join up as one wall or sky.  
@@ -106,6 +116,8 @@ Shape: Wide landscape, 3:2 (1536 x 1024). A low strip of hills that stands in fr
 
 <img src="req/act1-scenery-tuft-0-1.webp" width="300" alt="The drawing for act1-scenery-tuft-0-1">
 
+*Already painted in the game: skip it unless you want to redo it.*
+
 Picture act1-scenery-tuft-0-1.  
 Paint a little clump of grass with two flowers.  
 Scene: a spring meadow at dawn. The feeling: bright, fresh, joyful.  
@@ -116,6 +128,8 @@ Shape: Wide landscape, 3:2 (1536 x 1024). A cut-out: paint only the subject, who
 #### act1-scenery-tuft-1-1.png
 
 <img src="req/act1-scenery-tuft-1-1.webp" width="300" alt="The drawing for act1-scenery-tuft-1-1">
+
+*Already painted in the game: skip it unless you want to redo it.*
 
 Picture act1-scenery-tuft-1-1.  
 Paint a little clump of grass with two flowers.  
@@ -128,6 +142,8 @@ Shape: Wide landscape, 3:2 (1536 x 1024). A cut-out: paint only the subject, who
 
 <img src="req/act1-ground.webp" width="300" alt="The drawing for act1-ground">
 
+*Already painted in the game: skip it unless you want to redo it.*
+
 Picture act1-ground.  
 Paint green meadow grass with tiny flowers.  
 Scene: a spring meadow at dawn. The feeling: bright, fresh, joyful.  
@@ -137,65 +153,57 @@ Shape: Wide landscape, 3:2 (1536 x 1024). A flat print on the two facing pages o
 
 ### Spread 1 · Peekaboo
 
-*The nursery in the morning; the main character is a baby. Mum hides behind her hands and pops out: boo! The moon peeks out from behind a cloud, the cat hides under a blanket, and the baby's only word is "more". The feeling: giggly, tender, full of surprise.*
-
-#### p01-baby-1.png
-
-<img src="req/p01-baby-1.webp" width="300" alt="The drawing for p01-baby-1">
-
-Picture p01-baby-1.  
-Paint a cute baby in a yellow romper, sitting, looking surprised, arms out.  
-This is the main character ("you" in the story) as a baby. Their colour is blue all the way through the book, but for this yellow romper.  
-Scene: the nursery in the morning; the main character is a baby. The feeling: giggly, tender, full of surprise.  
-Main colours to match: golden yellow #E8C547, skin #F3D5BA.  
-Follow the attached drawing for the pose, proportions, framing and placement.  
-Shape: Tall portrait, 2:3 (1024 x 1536). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
+*The nursery in the morning, seen close up; the main character is a baby. A close-up: Mum's face fills the right-hand page as a big portrait, hidden behind her hands, and the reader lifts her hands like a flap: boo! On the left the baby laughs in a wooden crib, the cat sleeps under a blanket flap at its foot, and a night-sky wheel on the mobile turns the moon out from behind a cloud. The feeling: giggly, tender, full of surprise.*
 
 #### p01-baby-2.png
 
 <img src="req/p01-baby-2.webp" width="300" alt="The drawing for p01-baby-2">
 
-Paint after p01-baby-1, in the same chat.
+*Already painted in the game: skip it unless you want to redo it.*
 
 Picture p01-baby-2.  
 Paint a cute baby in a yellow romper, laughing, both arms up.  
 This is the main character ("you" in the story) as a baby. Their colour is blue all the way through the book, but for this yellow romper.  
-Same character as in your painting of p01-baby-1 earlier in this chat: keep the face, hair, clothes, colours and painting style identical, and change only this: laughing, both arms up.  
-Scene: the nursery in the morning; the main character is a baby. The feeling: giggly, tender, full of surprise.  
+Scene: the nursery in the morning, seen close up; the main character is a baby. The feeling: giggly, tender, full of surprise.  
 Main colours to match: golden yellow #E8C547, skin #F3D5BA.  
 Follow the attached drawing for the pose, proportions, framing and placement.  
 Shape: Tall portrait, 2:3 (1024 x 1536). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
-
-#### p01-bed-1.png
-
-<img src="req/p01-bed-1.webp" width="300" alt="The drawing for p01-bed-1">
-
-Picture p01-bed-1.  
-Paint a little bed with a grey cat curled up asleep on it.  
-Scene: the nursery in the morning; the main character is a baby. The feeling: giggly, tender, full of surprise.  
-Main colours to match: off-white #FBF6EA, grey #8C8C8C, wood brown #B88A5E.  
-Follow the attached drawing for the pose, proportions, framing and placement.  
-Shape: Wide landscape, 3:2 (1536 x 1024). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
 
 #### p01-blanket-1.png
 
 <img src="req/p01-blanket-1.webp" width="300" alt="The drawing for p01-blanket-1">
 
 Picture p01-blanket-1.  
-Paint a pale blue blanket draped over a sleeping cat, the cat's tail peeking out.  
-Scene: the nursery in the morning; the main character is a baby. The feeling: giggly, tender, full of surprise.  
-Main colours to match: pale blue #C9D7E3, sea blue #8FA6BD.  
+Paint a small pale blue baby blanket with a pattern of yellow and pink squares and a darker blue hem along the top.  
+Scene: the nursery in the morning, seen close up; the main character is a baby. The feeling: giggly, tender, full of surprise.  
+Main colours to match: sky blue #9FC3D6, dusty pink #D6AAAB, sand #DDC486.  
 Follow the attached drawing for the pose, proportions, framing and placement.  
 Shape: Wide landscape, 3:2 (1536 x 1024). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
+
+#### p01-hands-1.png
+
+<img src="req/p01-hands-1.webp" width="300" alt="The drawing for p01-hands-1">
+
+Attach the game's painting of p01-mum-1 too (game/assets/art/p01-mum-1.webp), so mum's hands, sleeves and skin match it.
+
+Picture p01-hands-1.  
+Paint a young mum's two hands held up side by side with the fingers spread, as if covering her eyes for peekaboo, with her forearms in rust-red sleeves with cream cuffs slanting down and out to the elbows.  
+These are Mum's hands and forearms: rust-red sleeves, the same warm skin as her face.  
+Scene: the nursery in the morning, seen close up; the main character is a baby. The feeling: giggly, tender, full of surprise.  
+Main colours to match: skin #F3D5BA, rust #B9674C.  
+Follow the attached drawing for the pose, proportions, framing and placement.  
+Shape: Square (1024 x 1024). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
 
 #### p01-mum-1.png
 
 <img src="req/p01-mum-1.webp" width="300" alt="The drawing for p01-mum-1">
 
+*Already painted in the game: skip it unless you want to redo it.*
+
 Picture p01-mum-1.  
 Paint a young mum with long brown hair in a rust-red dress, playing peekaboo with her baby, hiding her face behind both hands (peekaboo).  
 This is Mum: long brown hair, dressed in rust red.  
-Scene: the nursery in the morning; the main character is a baby. The feeling: giggly, tender, full of surprise.  
+Scene: the nursery in the morning, seen close up; the main character is a baby. The feeling: giggly, tender, full of surprise.  
 Main colours to match: rust #B9674C, skin #F4D9C0.  
 Follow the attached drawing for the pose, proportions, framing and placement.  
 Shape: Tall portrait, 2:3 (1024 x 1536). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
@@ -204,16 +212,32 @@ Shape: Tall portrait, 2:3 (1024 x 1536). A cut-out: paint only the subject, whol
 
 <img src="req/p01-mum-2.webp" width="300" alt="The drawing for p01-mum-2">
 
+*Already painted in the game: skip it unless you want to redo it.*
+
 Paint after p01-mum-1, in the same chat.
 
 Picture p01-mum-2.  
 Paint a young mum with long brown hair in a rust-red dress, playing peekaboo with her baby, arms flung up and a huge grin: boo!.  
 This is Mum: long brown hair, dressed in rust red.  
 Same Mum as in your painting of p01-mum-1 earlier in this chat: keep the face, hair, clothes, colours and painting style identical, and change only this: arms flung up and a huge grin: boo!.  
-Scene: the nursery in the morning; the main character is a baby. The feeling: giggly, tender, full of surprise.  
+Scene: the nursery in the morning, seen close up; the main character is a baby. The feeling: giggly, tender, full of surprise.  
 Main colours to match: rust #B9674C, skin #EAC9AF.  
 Follow the attached drawing for the pose, proportions, framing and placement.  
 Shape: Tall portrait, 2:3 (1024 x 1536). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
+
+#### p01-mumbust-1.png
+
+<img src="req/p01-mumbust-1.webp" width="300" alt="The drawing for p01-mumbust-1">
+
+Attach the game's painting of p01-mum-2 too (game/assets/art/p01-mum-2.webp), so mum's face, hair, skin and rust-red dress match it.
+
+Picture p01-mumbust-1.  
+Paint a young mum with long brown hair in a rust-red dress, close up, head and shoulders only, like a portrait, with a big happy face, smiling eyes and a huge grin: she has just played peekaboo.  
+This is Mum, close up: long brown hair, dressed in rust red.  
+Scene: the nursery in the morning, seen close up; the main character is a baby. The feeling: giggly, tender, full of surprise.  
+Main colours to match: rust #B9674C, brown #6B4A34, skin #F3D5BA.  
+Follow the attached drawing for the pose, proportions, framing and placement.  
+Shape: Square (1024 x 1024). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
 
 #### p01-cloud-1.png
 
@@ -221,19 +245,41 @@ Shape: Tall portrait, 2:3 (1024 x 1536). A cut-out: paint only the subject, whol
 
 Picture p01-cloud-1.  
 Paint a small fluffy white cloud.  
-Scene: the nursery in the morning; the main character is a baby. The feeling: giggly, tender, full of surprise.  
+Scene: the nursery in the morning, seen close up; the main character is a baby. The feeling: giggly, tender, full of surprise.  
 Main colours to match: off-white #FBF6EA.  
 Follow the attached drawing for the shape, proportions, framing and placement.  
 Shape: Wide landscape, 3:2 (1536 x 1024). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
 
-#### p01-window-1.png
+#### p01-crib-1.png
 
-<img src="req/p01-window-1.webp" width="300" alt="The drawing for p01-window-1">
+<img src="req/p01-crib-1.webp" width="300" alt="The drawing for p01-crib-1">
 
-Picture p01-window-1.  
-Paint a piece of nursery wall with a night window: a crescent moon and stars, and a window sill.  
-Scene: the nursery in the morning; the main character is a baby. The feeling: giggly, tender, full of surprise.  
-Main colours to match: beige #EADBC2, night blue #33406A.  
+Picture p01-crib-1.  
+Paint a wooden baby crib seen from the side, with round posts and bars, a soft cream mattress, and a grey cat curled up asleep at its foot behind the bars.  
+Scene: the nursery in the morning, seen close up; the main character is a baby. The feeling: giggly, tender, full of surprise.  
+Main colours to match: peach #E8C193, off-white #FBF2E2, wood brown #BE8E5F.  
+Follow the attached drawing for the shape, proportions, framing and placement.  
+Shape: Wide landscape, 3:2 (1536 x 1024). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
+
+#### p01-mobile-1.png
+
+<img src="req/p01-mobile-1.webp" width="300" alt="The drawing for p01-mobile-1">
+
+Picture p01-mobile-1.  
+Paint the wooden stand of a baby's mobile: a tall thin wooden pole on a small base, with a curved wooden arm at the top and a thread hanging down from the end of the arm.  
+Scene: the nursery in the morning, seen close up; the main character is a baby. The feeling: giggly, tender, full of surprise.  
+Main colours to match: light wood #DDB78C.  
+Follow the attached drawing for the shape, proportions, framing and placement.  
+Shape: Tall portrait, 2:3 (1024 x 1536). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
+
+#### p01-nightsky-1.png
+
+<img src="req/p01-nightsky-1.webp" width="300" alt="The drawing for p01-nightsky-1">
+
+Picture p01-nightsky-1.  
+Paint a round paper wheel printed as a little night sky: deep blue, with a pale yellow crescent moon, small yellow stars, a dotted gold ring near the rim and a brass rivet in the middle.  
+Scene: the nursery in the morning, seen close up; the main character is a baby. The feeling: giggly, tender, full of surprise.  
+Main colours to match: night blue #49578B.  
 Follow the attached drawing for the shape, proportions, framing and placement.  
 Shape: Square (1024 x 1024). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
 
@@ -241,10 +287,12 @@ Shape: Square (1024 x 1024). A cut-out: paint only the subject, whole and uncrop
 
 <img src="req/p01-scenery-back-L-1.webp" width="300" alt="The drawing for p01-scenery-back-L-1">
 
+*Already painted in the game: skip it unless you want to redo it.*
+
 Picture p01-scenery-back-L-1.  
 Paint the nursery wall: pale yellow wallpaper with tiny dots, a lace edge along the top and a little framed picture.  
 This is the left-hand panel of a pair; p01-scenery-back-R-1 is the right-hand one.  
-Scene: the nursery in the morning; the main character is a baby. The feeling: giggly, tender, full of surprise.  
+Scene: the nursery in the morning, seen close up; the main character is a baby. The feeling: giggly, tender, full of surprise.  
 Main colours to match: pale yellow #F6E4B5.  
 Follow the attached drawing for the shape, layout and colours.  
 Shape: Wide landscape, 3:2 (1536 x 1024). A backdrop panel that stands along the back of the page: fill the drawn shape edge to edge and keep its exact outline, size and position, including the scalloped top edge, and keep the plain area around it plain. Keep it soft and calm so the characters in front stand out. No text.
@@ -253,10 +301,12 @@ Shape: Wide landscape, 3:2 (1536 x 1024). A backdrop panel that stands along the
 
 <img src="req/p01-scenery-back-R-1.webp" width="300" alt="The drawing for p01-scenery-back-R-1">
 
+*Already painted in the game: skip it unless you want to redo it.*
+
 Picture p01-scenery-back-R-1.  
 Paint the nursery wall: pale yellow wallpaper with tiny dots, a lace edge along the top and a little framed picture.  
 This is the right-hand panel of a pair: paint it to match your painting of p01-scenery-back-L-1 earlier in this chat, so the two join up as one wall or sky.  
-Scene: the nursery in the morning; the main character is a baby. The feeling: giggly, tender, full of surprise.  
+Scene: the nursery in the morning, seen close up; the main character is a baby. The feeling: giggly, tender, full of surprise.  
 Main colours to match: pale yellow #F6E4B5.  
 Follow the attached drawing for the shape, layout and colours.  
 Shape: Wide landscape, 3:2 (1536 x 1024). A backdrop panel that stands along the back of the page: fill the drawn shape edge to edge and keep its exact outline, size and position, including the scalloped top edge, and keep the plain area around it plain. Keep it soft and calm so the characters in front stand out. No text.
@@ -265,24 +315,30 @@ Shape: Wide landscape, 3:2 (1536 x 1024). A backdrop panel that stands along the
 
 <img src="req/p01-ground.webp" width="300" alt="The drawing for p01-ground">
 
+*Already painted in the game: skip it unless you want to redo it.*
+
 Picture p01-ground.  
 Paint warm wooden floorboards with a round rug with a pink scalloped edge on the left page.  
-Scene: the nursery in the morning; the main character is a baby. The feeling: giggly, tender, full of surprise.  
+Scene: the nursery in the morning, seen close up; the main character is a baby. The feeling: giggly, tender, full of surprise.  
 Main colours to match: wood brown #C79C6A, cream #F8EBD3.  
 Follow the attached drawing for the layout, colours and pattern.  
 Shape: Wide landscape, 3:2 (1536 x 1024). A flat print on the two facing pages of the open book, seen from directly above: fill the whole picture edge to edge, with no perspective, no horizon and nothing standing up on it. Keep it continuous across the middle fold, and calm where the characters stand. No text.
 
 ### Spread 2 · The top of the world
 
-*The kitchen and hall in the morning; the main character is about 3. Dad throws the toddler up towards the paper sky again and again, one more time, until his arms give out. The feeling: bouncy, sunny, a little exhausted.*
+*The kitchen and hall in the morning, seen wide; the main character is about 3. The whole kitchen: a fridge whose door opens like a flap, a cuckoo clock with a chain to pull, and Dad in the middle throwing the toddler up towards the ceiling with a pull-tab, again and again, one more time, until his arms give out. The feeling: bouncy, sunny, a little exhausted.*
 
 #### p02-bird-1.png
 
 <img src="req/p02-bird-1.webp" width="300" alt="The drawing for p02-bird-1">
 
+*Already painted in the game: skip it unless you want to redo it.*
+
+Leave the card blank: the game writes a word on it.
+
 Picture p02-bird-1.  
 Paint a little yellow cuckoo bird holding a blank white card.  
-Scene: the kitchen and hall in the morning; the main character is about 3. The feeling: bouncy, sunny, a little exhausted.  
+Scene: the kitchen and hall in the morning, seen wide; the main character is about 3. The feeling: bouncy, sunny, a little exhausted.  
 Main colours to match: off-white #FBF6EA, golden yellow #E5AC2E.  
 Follow the attached drawing for the pose, proportions, framing and placement.  
 Leave the card blank: the game writes a word on it.  
@@ -292,10 +348,12 @@ Shape: Wide landscape, 3:2 (1536 x 1024). A cut-out: paint only the subject, who
 
 <img src="req/p02-dad-1.webp" width="300" alt="The drawing for p02-dad-1">
 
+*Already painted in the game: skip it unless you want to redo it.*
+
 Picture p02-dad-1.  
 Paint a dad with short dark hair in a green jumper, arms up, playing with his toddler, arms up, smiling.  
 This is Dad: short dark hair, a moss-green jumper.  
-Scene: the kitchen and hall in the morning; the main character is about 3. The feeling: bouncy, sunny, a little exhausted.  
+Scene: the kitchen and hall in the morning, seen wide; the main character is about 3. The feeling: bouncy, sunny, a little exhausted.  
 Main colours to match: moss green #6F8E62, skin #F2D2B7.  
 Follow the attached drawing for the pose, proportions, framing and placement.  
 Shape: Tall portrait, 2:3 (1024 x 1536). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
@@ -304,13 +362,15 @@ Shape: Tall portrait, 2:3 (1024 x 1536). A cut-out: paint only the subject, whol
 
 <img src="req/p02-dad-2.webp" width="300" alt="The drawing for p02-dad-2">
 
+*Already painted in the game: skip it unless you want to redo it.*
+
 Paint after p02-dad-1, in the same chat.
 
 Picture p02-dad-2.  
 Paint a dad with short dark hair in a green jumper, arms up, playing with his toddler, arms still up, groaning, eyes squeezed shut.  
 This is Dad: short dark hair, a moss-green jumper.  
 Same Dad as in your painting of p02-dad-1 earlier in this chat: keep the face, hair, clothes, colours and painting style identical, and change only this: arms still up, groaning, eyes squeezed shut.  
-Scene: the kitchen and hall in the morning; the main character is about 3. The feeling: bouncy, sunny, a little exhausted.  
+Scene: the kitchen and hall in the morning, seen wide; the main character is about 3. The feeling: bouncy, sunny, a little exhausted.  
 Main colours to match: moss green #6F8E62, skin #F2D2B7.  
 Follow the attached drawing for the pose, proportions, framing and placement.  
 Shape: Tall portrait, 2:3 (1024 x 1536). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
@@ -319,10 +379,12 @@ Shape: Tall portrait, 2:3 (1024 x 1536). A cut-out: paint only the subject, whol
 
 <img src="req/p02-kid-1.webp" width="300" alt="The drawing for p02-kid-1">
 
+*Already painted in the game: skip it unless you want to redo it.*
+
 Picture p02-kid-1.  
 Paint a toddler in blue, being thrown up in the air, arms up, delighted.  
 This is the main character ("you" in the story), whose colour is blue all the way through the book, as a toddler of about 3, with short dark-brown hair.  
-Scene: the kitchen and hall in the morning; the main character is about 3. The feeling: bouncy, sunny, a little exhausted.  
+Scene: the kitchen and hall in the morning, seen wide; the main character is about 3. The feeling: bouncy, sunny, a little exhausted.  
 Main colours to match: denim blue #46719C, skin #F3D5BA.  
 Follow the attached drawing for the pose, proportions, framing and placement.  
 Shape: Tall portrait, 2:3 (1024 x 1536). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
@@ -331,15 +393,28 @@ Shape: Tall portrait, 2:3 (1024 x 1536). A cut-out: paint only the subject, whol
 
 <img src="req/p02-kid-2.webp" width="300" alt="The drawing for p02-kid-2">
 
+*Already painted in the game: skip it unless you want to redo it.*
+
 Paint after p02-kid-1, in the same chat.
 
 Picture p02-kid-2.  
 Paint a toddler in blue, being thrown up in the air, arms up and knees tucked up, flying up in the air, delighted.  
 This is the main character ("you" in the story), whose colour is blue all the way through the book, as a toddler of about 3, with short dark-brown hair.  
 Same character as in your painting of p02-kid-1 earlier in this chat: keep the face, hair, clothes, colours and painting style identical, and change only this: arms up and knees tucked up, flying up in the air, delighted.  
-Scene: the kitchen and hall in the morning; the main character is about 3. The feeling: bouncy, sunny, a little exhausted.  
+Scene: the kitchen and hall in the morning, seen wide; the main character is about 3. The feeling: bouncy, sunny, a little exhausted.  
 Main colours to match: denim blue #46719C, skin #F3D5BA.  
 Follow the attached drawing for the pose, proportions, framing and placement.  
+Shape: Tall portrait, 2:3 (1024 x 1536). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
+
+#### p02-chain-1.png
+
+<img src="req/p02-chain-1.webp" width="300" alt="The drawing for p02-chain-1">
+
+Picture p02-chain-1.  
+Paint a little brass cuckoo-clock chain with a carved wooden pine-cone weight on the end.  
+Scene: the kitchen and hall in the morning, seen wide; the main character is about 3. The feeling: bouncy, sunny, a little exhausted.  
+Main colours to match: chestnut brown #8A5A34.  
+Follow the attached drawing for the shape, proportions, framing and placement.  
 Shape: Tall portrait, 2:3 (1024 x 1536). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
 
 #### p02-clock-1.png
@@ -348,8 +423,8 @@ Shape: Tall portrait, 2:3 (1024 x 1536). A cut-out: paint only the subject, whol
 
 Picture p02-clock-1.  
 Paint a little wooden cuckoo clock on a post.  
-Scene: the kitchen and hall in the morning; the main character is about 3. The feeling: bouncy, sunny, a little exhausted.  
-Main colours to match: wood brown #B88A5E, off-white #FBF6EA.  
+Scene: the kitchen and hall in the morning, seen wide; the main character is about 3. The feeling: bouncy, sunny, a little exhausted.  
+Main colours to match: wood brown #A8734A, off-white #FBF6EA.  
 Follow the attached drawing for the shape, proportions, framing and placement.  
 Shape: Tall portrait, 2:3 (1024 x 1536). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
 
@@ -357,9 +432,11 @@ Shape: Tall portrait, 2:3 (1024 x 1536). A cut-out: paint only the subject, whol
 
 <img src="req/p02-door-1.webp" width="300" alt="The drawing for p02-door-1">
 
+*Already painted in the game: skip it unless you want to redo it.*
+
 Picture p02-door-1.  
 Paint a closed wooden hall door.  
-Scene: the kitchen and hall in the morning; the main character is about 3. The feeling: bouncy, sunny, a little exhausted.  
+Scene: the kitchen and hall in the morning, seen wide; the main character is about 3. The feeling: bouncy, sunny, a little exhausted.  
 Main colours to match: sand #D9C3A0.  
 Follow the attached drawing for the shape, proportions, framing and placement.  
 Shape: Tall portrait, 2:3 (1024 x 1536). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
@@ -368,20 +445,50 @@ Shape: Tall portrait, 2:3 (1024 x 1536). A cut-out: paint only the subject, whol
 
 <img src="req/p02-fridge-1.webp" width="300" alt="The drawing for p02-fridge-1">
 
+*Already painted in the game: skip it unless you want to redo it.*
+
 Picture p02-fridge-1.  
 Paint a tall pale-blue kitchen fridge.  
-Scene: the kitchen and hall in the morning; the main character is about 3. The feeling: bouncy, sunny, a little exhausted.  
+Scene: the kitchen and hall in the morning, seen wide; the main character is about 3. The feeling: bouncy, sunny, a little exhausted.  
 Main colours to match: white #E9EEF0.  
 Follow the attached drawing for the shape, proportions, framing and placement.  
 Shape: Tall portrait, 2:3 (1024 x 1536). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
+
+#### p02-fridgebody-1.png
+
+<img src="req/p02-fridgebody-1.webp" width="300" alt="The drawing for p02-fridgebody-1">
+
+Attach the game's painting of p02-fridge-1 too (game/assets/art/p02-fridge-1.webp), so this fridge's colours and style match it.
+
+Picture p02-fridgebody-1.  
+Paint a tall pale-blue kitchen fridge with its door taken off, showing the inside: a freezer compartment at the top, shelves with a bottle of milk, a wedge of cheese, three eggs and a red jelly, and a salad drawer at the bottom.  
+Scene: the kitchen and hall in the morning, seen wide; the main character is about 3. The feeling: bouncy, sunny, a little exhausted.  
+Main colours to match: white #F3F6F7, dusty pink #B59282.  
+Follow the attached drawing for the shape, proportions, framing and placement.  
+Shape: Tall portrait, 2:3 (1024 x 1536). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
+
+#### p02-fridgedoor-1.png
+
+<img src="req/p02-fridgedoor-1.webp" width="300" alt="The drawing for p02-fridgedoor-1">
+
+Attach the game's painting of p02-fridge-1 too (game/assets/art/p02-fridge-1.webp), so this fridge's door, colours and style match it.
+
+Picture p02-fridgedoor-1.  
+Paint the front door of a pale-blue kitchen fridge, with a handle, a child's drawing of a sun and a hill held on by a magnet, and three round fridge magnets: red, blue and green.  
+Scene: the kitchen and hall in the morning, seen wide; the main character is about 3. The feeling: bouncy, sunny, a little exhausted.  
+Main colours to match: white #E9EEF0.  
+Follow the attached drawing for the shape, proportions, framing and placement.  
+Shape: Square (1024 x 1024). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
 
 #### p02-lamp-1.png
 
 <img src="req/p02-lamp-1.webp" width="300" alt="The drawing for p02-lamp-1">
 
+*Already painted in the game: skip it unless you want to redo it.*
+
 Picture p02-lamp-1.  
 Paint a floor lamp with a yellow shade.  
-Scene: the kitchen and hall in the morning; the main character is about 3. The feeling: bouncy, sunny, a little exhausted.  
+Scene: the kitchen and hall in the morning, seen wide; the main character is about 3. The feeling: bouncy, sunny, a little exhausted.  
 Main colours to match: golden yellow #E5AC2E.  
 Follow the attached drawing for the shape, proportions, framing and placement.  
 Shape: Tall portrait, 2:3 (1024 x 1536). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
@@ -390,9 +497,13 @@ Shape: Tall portrait, 2:3 (1024 x 1536). A cut-out: paint only the subject, whol
 
 <img src="req/p02-magnets-1.webp" width="300" alt="The drawing for p02-magnets-1">
 
+*Already painted in the game: skip it unless you want to redo it.*
+
+Leave the magnets blank: the game puts a letter on each.
+
 Picture p02-magnets-1.  
 Paint three blank fridge magnets in a row: red, yellow and blue.  
-Scene: the kitchen and hall in the morning; the main character is about 3. The feeling: bouncy, sunny, a little exhausted.  
+Scene: the kitchen and hall in the morning, seen wide; the main character is about 3. The feeling: bouncy, sunny, a little exhausted.  
 Main colours to match: golden yellow #E5AC2E, denim blue #46719C, tomato red #C4462F.  
 Follow the attached drawing for the shape, proportions, framing and placement.  
 Leave the magnets blank: the game puts a letter on each.  
@@ -402,9 +513,11 @@ Shape: Wide landscape, 3:2 (1536 x 1024). A cut-out: paint only the subject, who
 
 <img src="req/p02-sky-1.webp" width="300" alt="The drawing for p02-sky-1">
 
+*Already painted in the game: skip it unless you want to redo it.*
+
 Picture p02-sky-1.  
 Paint a painted blue sky with a white cloud, on a pole.  
-Scene: the kitchen and hall in the morning; the main character is about 3. The feeling: bouncy, sunny, a little exhausted.  
+Scene: the kitchen and hall in the morning, seen wide; the main character is about 3. The feeling: bouncy, sunny, a little exhausted.  
 Main colours to match: sky blue #A9CBDC, off-white #FBF6EA.  
 Follow the attached drawing for the shape, proportions, framing and placement.  
 Shape: Square (1024 x 1024). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
@@ -413,10 +526,12 @@ Shape: Square (1024 x 1024). A cut-out: paint only the subject, whole and uncrop
 
 <img src="req/p02-scenery-back-L-1.webp" width="300" alt="The drawing for p02-scenery-back-L-1">
 
+*Already painted in the game: skip it unless you want to redo it.*
+
 Picture p02-scenery-back-L-1.  
 Paint the hall wall: soft mint striped wallpaper with a little framed picture.  
 This is the left-hand panel of a pair; p02-scenery-back-R-1 is the right-hand one.  
-Scene: the kitchen and hall in the morning; the main character is about 3. The feeling: bouncy, sunny, a little exhausted.  
+Scene: the kitchen and hall in the morning, seen wide; the main character is about 3. The feeling: bouncy, sunny, a little exhausted.  
 Main colours to match: mint #D2E6DA.  
 Follow the attached drawing for the shape, layout and colours.  
 Shape: Wide landscape, 3:2 (1536 x 1024). A backdrop panel that stands along the back of the page: fill the drawn shape edge to edge and keep its exact outline, size and position, including the scalloped top edge, and keep the plain area around it plain. Keep it soft and calm so the characters in front stand out. No text.
@@ -425,10 +540,12 @@ Shape: Wide landscape, 3:2 (1536 x 1024). A backdrop panel that stands along the
 
 <img src="req/p02-scenery-back-R-1.webp" width="300" alt="The drawing for p02-scenery-back-R-1">
 
+*Already painted in the game: skip it unless you want to redo it.*
+
 Picture p02-scenery-back-R-1.  
 Paint the hall wall: soft mint striped wallpaper with a little framed picture.  
 This is the right-hand panel of a pair: paint it to match your painting of p02-scenery-back-L-1 earlier in this chat, so the two join up as one wall or sky.  
-Scene: the kitchen and hall in the morning; the main character is about 3. The feeling: bouncy, sunny, a little exhausted.  
+Scene: the kitchen and hall in the morning, seen wide; the main character is about 3. The feeling: bouncy, sunny, a little exhausted.  
 Main colours to match: mint #C0DACA, beige #E8DDC8.  
 Follow the attached drawing for the shape, layout and colours.  
 Shape: Wide landscape, 3:2 (1536 x 1024). A backdrop panel that stands along the back of the page: fill the drawn shape edge to edge and keep its exact outline, size and position, including the scalloped top edge, and keep the plain area around it plain. Keep it soft and calm so the characters in front stand out. No text.
@@ -437,83 +554,75 @@ Shape: Wide landscape, 3:2 (1536 x 1024). A backdrop panel that stands along the
 
 <img src="req/p02-ground.webp" width="300" alt="The drawing for p02-ground">
 
+*Already painted in the game: skip it unless you want to redo it.*
+
 Picture p02-ground.  
 Paint peach and cream checked kitchen tiles.  
-Scene: the kitchen and hall in the morning; the main character is about 3. The feeling: bouncy, sunny, a little exhausted.  
+Scene: the kitchen and hall in the morning, seen wide; the main character is about 3. The feeling: bouncy, sunny, a little exhausted.  
 Main colours to match: cream #F4EBD8, rosy pink #E5A891.  
 Follow the attached drawing for the layout, colours and pattern.  
 Shape: Wide landscape, 3:2 (1536 x 1024). A flat print on the two facing pages of the open book, seen from directly above: fill the whole picture edge to edge, with no perspective, no horizon and nothing standing up on it. Keep it continuous across the middle fold, and calm where the characters stand. No text.
 
 ### Spread 3 · The fox on page four
 
-*A child's bedroom in the evening, by lamplight; the main character is 4. Mum reads the fox book again and again; the fox hides in a slipper and hops back onto page four, until the child falls asleep. The feeling: cosy, sleepy, warm.*
+*A child's bedroom in the evening, by lamplight, seen as a two-shot; the main character is 4. Mum reads the fox book in her chair on the left, turning its pages with a card wheel; the fox hides behind the toy box and slides home on a paper strip. On the right the child sits up in bed on a pull-tab, asking for one more time, until a pull on the lamp's cord and sleep. The feeling: cosy, sleepy, warm.*
 
 #### p03-fox-1.png
 
 <img src="req/p03-fox-1.webp" width="300" alt="The drawing for p03-fox-1">
 
+*Already painted in the game: skip it unless you want to redo it.*
+
 Picture p03-fox-1.  
 Paint a small, cute orange fox's head and tail.  
 This is the fox from the bedtime picture book: small, cute and orange, with a white muzzle.  
-Scene: a child's bedroom in the evening, by lamplight; the main character is 4. The feeling: cosy, sleepy, warm.  
+Scene: a child's bedroom in the evening, by lamplight, seen as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
 Paint it in clear, even light with its true colours: the game adds the night light itself.  
 Main colours to match: fox orange #D9782D, off-white #FBF6EA.  
 Follow the attached drawing for the pose, proportions, framing and placement.  
 Shape: Wide landscape, 3:2 (1536 x 1024). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
 
-#### p03-kidbed-1.png
+#### p03-kid-1.png
 
-<img src="req/p03-kidbed-1.webp" width="300" alt="The drawing for p03-kidbed-1">
+<img src="req/p03-kid-1.webp" width="300" alt="The drawing for p03-kid-1">
 
-Picture p03-kidbed-1.  
-Paint a small child tucked up in bed under a lilac blanket, eyes open, listening.  
-This is the main character ("you" in the story), whose colour is blue all the way through the book, at about 4, tucked up in bed.  
-Scene: a child's bedroom in the evening, by lamplight; the main character is 4. The feeling: cosy, sleepy, warm.  
+Attach the game's painting of p02-kid-1 too (game/assets/art/p02-kid-1.webp), so this child's face, hair and blue clothes match it.
+
+Picture p03-kid-1.  
+Paint a small child in blue pyjamas sitting up in bed, seen from the waist up, hands resting at the sides, eyes open and a big grin.  
+This is the main character ("you" in the story), whose colour is blue all the way through the book, at about 4, in blue pyjamas, sitting up in bed (the bed is a separate card).  
+Scene: a child's bedroom in the evening, by lamplight, seen as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
 Paint it in clear, even light with its true colours: the game adds the night light itself.  
-Main colours to match: lilac #D7C9E8, off-white #FBF6EA.  
+Main colours to match: denim blue #46719C, skin #F3D5BA.  
 Follow the attached drawing for the pose, proportions, framing and placement.  
-Shape: Wide landscape, 3:2 (1536 x 1024). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
+Shape: Tall portrait, 2:3 (1024 x 1536). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
 
-#### p03-kidbed-2.png
+#### p03-kid-2.png
 
-<img src="req/p03-kidbed-2.webp" width="300" alt="The drawing for p03-kidbed-2">
+<img src="req/p03-kid-2.webp" width="300" alt="The drawing for p03-kid-2">
 
-Paint after p03-kidbed-1, in the same chat.
+Paint after p03-kid-1, in the same chat.
 
-Picture p03-kidbed-2.  
-Paint a small child tucked up in bed under a lilac blanket, happy smiling eyes.  
-This is the main character ("you" in the story), whose colour is blue all the way through the book, at about 4, tucked up in bed.  
-Same child in bed as in your painting of p03-kidbed-1 earlier in this chat: keep the face, hair, clothes, colours and painting style identical, and change only this: happy smiling eyes.  
-Scene: a child's bedroom in the evening, by lamplight; the main character is 4. The feeling: cosy, sleepy, warm.  
+Picture p03-kid-2.  
+Paint a small child in blue pyjamas sitting up in bed, seen from the waist up, hands resting at the sides, fast asleep, eyes closed, smiling.  
+This is the main character ("you" in the story), whose colour is blue all the way through the book, at about 4, in blue pyjamas, sitting up in bed (the bed is a separate card).  
+Same child as in your painting of p03-kid-1 earlier in this chat: keep the face, hair, clothes, colours and painting style identical, and change only this: fast asleep, eyes closed, smiling.  
+Scene: a child's bedroom in the evening, by lamplight, seen as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
 Paint it in clear, even light with its true colours: the game adds the night light itself.  
-Main colours to match: lilac #D7C9E8, off-white #FBF6EA.  
+Main colours to match: denim blue #46719C, skin #F3D5BA.  
 Follow the attached drawing for the pose, proportions, framing and placement.  
-Shape: Wide landscape, 3:2 (1536 x 1024). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
-
-#### p03-kidbed-3.png
-
-<img src="req/p03-kidbed-3.webp" width="300" alt="The drawing for p03-kidbed-3">
-
-Paint after p03-kidbed-1, in the same chat.
-
-Picture p03-kidbed-3.  
-Paint a small child tucked up in bed under a lilac blanket, fast asleep, eyes closed.  
-This is the main character ("you" in the story), whose colour is blue all the way through the book, at about 4, tucked up in bed.  
-Same child in bed as in your painting of p03-kidbed-1 earlier in this chat: keep the face, hair, clothes, colours and painting style identical, and change only this: fast asleep, eyes closed.  
-Scene: a child's bedroom in the evening, by lamplight; the main character is 4. The feeling: cosy, sleepy, warm.  
-Paint it in clear, even light with its true colours: the game adds the night light itself.  
-Main colours to match: lilac #D7C9E8, off-white #FBF6EA.  
-Follow the attached drawing for the pose, proportions, framing and placement.  
-Shape: Wide landscape, 3:2 (1536 x 1024). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
+Shape: Tall portrait, 2:3 (1024 x 1536). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
 
 #### p03-mum-1.png
 
 <img src="req/p03-mum-1.webp" width="300" alt="The drawing for p03-mum-1">
 
+*Already painted in the game: skip it unless you want to redo it.*
+
 Picture p03-mum-1.  
 Paint a mum in a rust-red cardigan sitting on a wooden chair, reading a bedtime story aloud, arms open, reading aloud.  
 This is Mum: long brown hair, dressed in rust red.  
-Scene: a child's bedroom in the evening, by lamplight; the main character is 4. The feeling: cosy, sleepy, warm.  
+Scene: a child's bedroom in the evening, by lamplight, seen as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
 Paint it in clear, even light with its true colours: the game adds the night light itself.  
 Main colours to match: rust #B9674C, brown #714C36, skin #E3C0A1.  
 Follow the attached drawing for the pose, proportions, framing and placement.  
@@ -523,55 +632,79 @@ Shape: Tall portrait, 2:3 (1024 x 1536). A cut-out: paint only the subject, whol
 
 <img src="req/p03-mum-2.webp" width="300" alt="The drawing for p03-mum-2">
 
+*Already painted in the game: skip it unless you want to redo it.*
+
 Paint after p03-mum-1, in the same chat.
 
 Picture p03-mum-2.  
 Paint a mum in a rust-red cardigan sitting on a wooden chair, reading a bedtime story aloud, tired, eyes closed.  
 This is Mum: long brown hair, dressed in rust red.  
 Same Mum as in your painting of p03-mum-1 earlier in this chat: keep the face, hair, clothes, colours and painting style identical, and change only this: tired, eyes closed.  
-Scene: a child's bedroom in the evening, by lamplight; the main character is 4. The feeling: cosy, sleepy, warm.  
+Scene: a child's bedroom in the evening, by lamplight, seen as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
 Paint it in clear, even light with its true colours: the game adds the night light itself.  
 Main colours to match: rust #B9674C, brown #714C36, skin #E3C0A1.  
 Follow the attached drawing for the pose, proportions, framing and placement.  
+Shape: Tall portrait, 2:3 (1024 x 1536). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
+
+#### p03-bed-1.png
+
+<img src="req/p03-bed-1.webp" width="300" alt="The drawing for p03-bed-1">
+
+Picture p03-bed-1.  
+Paint a little wooden bed seen from the side, its headboard on the left, with a lilac quilt with soft folds over the covers.  
+Scene: a child's bedroom in the evening, by lamplight, seen as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
+Paint it in clear, even light with its true colours: the game adds the night light itself.  
+Main colours to match: lilac #D7C9E8, off-white #FBF6EA, wood brown #B88A5E.  
+Follow the attached drawing for the shape, proportions, framing and placement.  
+Shape: Wide landscape, 3:2 (1536 x 1024). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
+
+#### p03-cord-1.png
+
+<img src="req/p03-cord-1.webp" width="300" alt="The drawing for p03-cord-1">
+
+Picture p03-cord-1.  
+Paint a lamp's pull cord: a thin cord with a small round wooden bead on the end.  
+Scene: a child's bedroom in the evening, by lamplight, seen as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
+Paint it in clear, even light with its true colours: the game adds the night light itself.  
+Main colours to match: wood brown #C98F5A, brown #7E6A52.  
+Follow the attached drawing for the shape, proportions, framing and placement.  
 Shape: Tall portrait, 2:3 (1024 x 1536). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
 
 #### p03-lamp-1.png
 
 <img src="req/p03-lamp-1.webp" width="300" alt="The drawing for p03-lamp-1">
 
+*Already painted in the game: skip it unless you want to redo it.*
+
 Picture p03-lamp-1.  
 Paint a floor lamp with a yellow shade.  
-Scene: a child's bedroom in the evening, by lamplight; the main character is 4. The feeling: cosy, sleepy, warm.  
+Scene: a child's bedroom in the evening, by lamplight, seen as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
 Paint it in clear, even light with its true colours: the game adds the night light itself.  
 Main colours to match: golden yellow #E5AC2E.  
 Follow the attached drawing for the shape, proportions, framing and placement.  
 Shape: Tall portrait, 2:3 (1024 x 1536). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
 
-#### p03-slippers-1.png
+#### p03-pagewheel-1.png
 
-<img src="req/p03-slippers-1.webp" width="300" alt="The drawing for p03-slippers-1">
+<img src="req/p03-pagewheel-1.webp" width="300" alt="The drawing for p03-pagewheel-1">
 
-Picture p03-slippers-1.  
-Paint a pair of pink slippers, a fox's orange tail sticking up out of one slipper.  
-The tail belongs to the fox from the bedtime picture book, hiding in the slipper.  
-Scene: a child's bedroom in the evening, by lamplight; the main character is 4. The feeling: cosy, sleepy, warm.  
+Picture p03-pagewheel-1.  
+Paint a round card wheel, like the turning wheel of a pop-up book: cream card with a ribbed rim, four curved red arrows going round, and a brass rivet in the middle.  
+Scene: a child's bedroom in the evening, by lamplight, seen as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
 Paint it in clear, even light with its true colours: the game adds the night light itself.  
-Main colours to match: pink #C98FA0, fox orange #D9782D.  
+Main colours to match: cream #F6EBD3, tomato red #BE4B34, camel #B29978.  
 Follow the attached drawing for the shape, proportions, framing and placement.  
-Shape: Wide landscape, 3:2 (1536 x 1024). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
+Shape: Square (1024 x 1024). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
 
-#### p03-slippers-2.png
+#### p03-pillow-1.png
 
-<img src="req/p03-slippers-2.webp" width="300" alt="The drawing for p03-slippers-2">
+<img src="req/p03-pillow-1.webp" width="300" alt="The drawing for p03-pillow-1">
 
-Paint after p03-slippers-1, in the same chat.
-
-Picture p03-slippers-2.  
-Paint a pair of pink slippers, just the slippers, no tail.  
-Same slippers as in your painting of p03-slippers-1 earlier in this chat: keep the design, colours and painting style identical, and change only this: just the slippers, no tail.  
-Scene: a child's bedroom in the evening, by lamplight; the main character is 4. The feeling: cosy, sleepy, warm.  
+Picture p03-pillow-1.  
+Paint a small soft white pillow.  
+Scene: a child's bedroom in the evening, by lamplight, seen as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
 Paint it in clear, even light with its true colours: the game adds the night light itself.  
-Main colours to match: pink #C98FA0.  
+Main colours to match: off-white #FBF6EA.  
 Follow the attached drawing for the shape, proportions, framing and placement.  
 Shape: Wide landscape, 3:2 (1536 x 1024). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
 
@@ -579,9 +712,11 @@ Shape: Wide landscape, 3:2 (1536 x 1024). A cut-out: paint only the subject, who
 
 <img src="req/p03-storybook-1.webp" width="300" alt="The drawing for p03-storybook-1">
 
+*Already painted in the game: skip it unless you want to redo it.*
+
 Picture p03-storybook-1.  
 Paint an open children's picture book standing on a little stand, with one simple picture on each page, a wavy line at the top of each page and little dots for page numbers, the left page showing a little white cloud and the right page a little yellow sun.  
-Scene: a child's bedroom in the evening, by lamplight; the main character is 4. The feeling: cosy, sleepy, warm.  
+Scene: a child's bedroom in the evening, by lamplight, seen as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
 Paint it in clear, even light with its true colours: the game adds the night light itself.  
 Main colours to match: off-white #FBF6EA.  
 Follow the attached drawing for the shape, proportions, framing and placement.  
@@ -591,12 +726,14 @@ Shape: Wide landscape, 3:2 (1536 x 1024). A cut-out: paint only the subject, who
 
 <img src="req/p03-storybook-2.webp" width="300" alt="The drawing for p03-storybook-2">
 
+*Already painted in the game: skip it unless you want to redo it.*
+
 Paint after p03-storybook-1, in the same chat.
 
 Picture p03-storybook-2.  
 Paint an open children's picture book standing on a little stand, with one simple picture on each page, a wavy line at the top of each page and little dots for page numbers, each page showing a small green hill.  
 Same open children's picture book standing on a little stand as in your painting of p03-storybook-1 earlier in this chat: keep the design, colours and painting style identical, and change only this: each page showing a small green hill.  
-Scene: a child's bedroom in the evening, by lamplight; the main character is 4. The feeling: cosy, sleepy, warm.  
+Scene: a child's bedroom in the evening, by lamplight, seen as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
 Paint it in clear, even light with its true colours: the game adds the night light itself.  
 Main colours to match: off-white #FBF6EA, moss green #6E9460.  
 Follow the attached drawing for the shape, proportions, framing and placement.  
@@ -606,12 +743,14 @@ Shape: Wide landscape, 3:2 (1536 x 1024). A cut-out: paint only the subject, who
 
 <img src="req/p03-storybook-3.webp" width="300" alt="The drawing for p03-storybook-3">
 
+*Already painted in the game: skip it unless you want to redo it.*
+
 Paint after p03-storybook-1, in the same chat.
 
 Picture p03-storybook-3.  
 Paint an open children's picture book standing on a little stand, with one simple picture on each page, a wavy line at the top of each page and little dots for page numbers, the left page showing a dark round hole and the right page a green pointed hill.  
 Same open children's picture book standing on a little stand as in your painting of p03-storybook-1 earlier in this chat: keep the design, colours and painting style identical, and change only this: the left page showing a dark round hole and the right page a green pointed hill.  
-Scene: a child's bedroom in the evening, by lamplight; the main character is 4. The feeling: cosy, sleepy, warm.  
+Scene: a child's bedroom in the evening, by lamplight, seen as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
 Paint it in clear, even light with its true colours: the game adds the night light itself.  
 Main colours to match: off-white #FBF6EA.  
 Follow the attached drawing for the shape, proportions, framing and placement.  
@@ -621,12 +760,14 @@ Shape: Wide landscape, 3:2 (1536 x 1024). A cut-out: paint only the subject, who
 
 <img src="req/p03-storybook-4.webp" width="300" alt="The drawing for p03-storybook-4">
 
+*Already painted in the game: skip it unless you want to redo it.*
+
 Paint after p03-storybook-1, in the same chat.
 
 Picture p03-storybook-4.  
 Paint an open children's picture book standing on a little stand, with one simple picture on each page, a wavy line at the top of each page and little dots for page numbers, the left page showing a dark round hole and the right page a little bubble with a question mark symbol.  
 Same open children's picture book standing on a little stand as in your painting of p03-storybook-1 earlier in this chat: keep the design, colours and painting style identical, and change only this: the left page showing a dark round hole and the right page a little bubble with a question mark symbol.  
-Scene: a child's bedroom in the evening, by lamplight; the main character is 4. The feeling: cosy, sleepy, warm.  
+Scene: a child's bedroom in the evening, by lamplight, seen as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
 Paint it in clear, even light with its true colours: the game adds the night light itself.  
 Main colours to match: off-white #FBF6EA, dark brown #5C5048.  
 Follow the attached drawing for the shape, proportions, framing and placement.  
@@ -636,42 +777,14 @@ Shape: Wide landscape, 3:2 (1536 x 1024). A cut-out: paint only the subject, who
 
 <img src="req/p03-storybook-5.webp" width="300" alt="The drawing for p03-storybook-5">
 
+*Already painted in the game: skip it unless you want to redo it.*
+
 Paint after p03-storybook-1, in the same chat.
 
 Picture p03-storybook-5.  
 Paint an open children's picture book standing on a little stand, with one simple picture on each page, a wavy line at the top of each page and little dots for page numbers, the left page showing a little orange fox popping out of the hole and the right page a red burst with an exclamation mark symbol.  
 Same open children's picture book standing on a little stand as in your painting of p03-storybook-1 earlier in this chat: keep the design, colours and painting style identical, and change only this: the left page showing a little orange fox popping out of the hole and the right page a red burst with an exclamation mark symbol.  
-Scene: a child's bedroom in the evening, by lamplight; the main character is 4. The feeling: cosy, sleepy, warm.  
-Paint it in clear, even light with its true colours: the game adds the night light itself.  
-Main colours to match: off-white #FBF6EA.  
-Follow the attached drawing for the shape, proportions, framing and placement.  
-Shape: Wide landscape, 3:2 (1536 x 1024). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
-
-#### p03-storybook-6.png
-
-<img src="req/p03-storybook-6.webp" width="300" alt="The drawing for p03-storybook-6">
-
-Paint after p03-storybook-1, in the same chat.
-
-Picture p03-storybook-6.  
-Paint an open children's picture book standing on a little stand, with one simple picture on each page, a wavy line at the top of each page and little dots for page numbers, the left page showing the fox in the hole and the right page a little speech bubble with three dots.  
-Same open children's picture book standing on a little stand as in your painting of p03-storybook-1 earlier in this chat: keep the design, colours and painting style identical, and change only this: the left page showing the fox in the hole and the right page a little speech bubble with three dots.  
-Scene: a child's bedroom in the evening, by lamplight; the main character is 4. The feeling: cosy, sleepy, warm.  
-Paint it in clear, even light with its true colours: the game adds the night light itself.  
-Main colours to match: off-white #FBF6EA, dark brown #5C5048.  
-Follow the attached drawing for the shape, proportions, framing and placement.  
-Shape: Wide landscape, 3:2 (1536 x 1024). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
-
-#### p03-storybook-7.png
-
-<img src="req/p03-storybook-7.webp" width="300" alt="The drawing for p03-storybook-7">
-
-Paint after p03-storybook-1, in the same chat.
-
-Picture p03-storybook-7.  
-Paint an open children's picture book standing on a little stand, with one simple picture on each page, a wavy line at the top of each page and little dots for page numbers, the left page showing a grey cat sitting on the hole and the right page a red burst with an exclamation mark symbol.  
-Same open children's picture book standing on a little stand as in your painting of p03-storybook-1 earlier in this chat: keep the design, colours and painting style identical, and change only this: the left page showing a grey cat sitting on the hole and the right page a red burst with an exclamation mark symbol.  
-Scene: a child's bedroom in the evening, by lamplight; the main character is 4. The feeling: cosy, sleepy, warm.  
+Scene: a child's bedroom in the evening, by lamplight, seen as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
 Paint it in clear, even light with its true colours: the game adds the night light itself.  
 Main colours to match: off-white #FBF6EA.  
 Follow the attached drawing for the shape, proportions, framing and placement.  
@@ -681,9 +794,11 @@ Shape: Wide landscape, 3:2 (1536 x 1024). A cut-out: paint only the subject, who
 
 <img src="req/p03-toybox-1.webp" width="300" alt="The drawing for p03-toybox-1">
 
+*Already painted in the game: skip it unless you want to redo it.*
+
 Picture p03-toybox-1.  
 Paint a red-orange wooden toy box with a yellow circle and a blue square on the front.  
-Scene: a child's bedroom in the evening, by lamplight; the main character is 4. The feeling: cosy, sleepy, warm.  
+Scene: a child's bedroom in the evening, by lamplight, seen as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
 Paint it in clear, even light with its true colours: the game adds the night light itself.  
 Main colours to match: terracotta #C9724B.  
 Follow the attached drawing for the shape, proportions, framing and placement.  
@@ -693,10 +808,12 @@ Shape: Wide landscape, 3:2 (1536 x 1024). A cut-out: paint only the subject, who
 
 <img src="req/p03-scenery-back-L-1.webp" width="300" alt="The drawing for p03-scenery-back-L-1">
 
+*Already painted in the game: skip it unless you want to redo it.*
+
 Picture p03-scenery-back-L-1.  
 Paint the bedroom wall at night: deep blue wallpaper with soft streaks and a little framed picture.  
 This is the left-hand panel of a pair; p03-scenery-back-R-1 is the right-hand one.  
-Scene: a child's bedroom in the evening, by lamplight; the main character is 4. The feeling: cosy, sleepy, warm.  
+Scene: a child's bedroom in the evening, by lamplight, seen as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
 Main colours to match: denim blue #616C99, night blue #353F6B.  
 Follow the attached drawing for the shape, layout and colours.  
 Shape: Wide landscape, 3:2 (1536 x 1024). A backdrop panel that stands along the back of the page: fill the drawn shape edge to edge and keep its exact outline, size and position, including the scalloped top edge, and keep the plain area around it plain. Keep it soft and calm so the characters in front stand out. No text.
@@ -705,10 +822,12 @@ Shape: Wide landscape, 3:2 (1536 x 1024). A backdrop panel that stands along the
 
 <img src="req/p03-scenery-back-R-1.webp" width="300" alt="The drawing for p03-scenery-back-R-1">
 
+*Already painted in the game: skip it unless you want to redo it.*
+
 Picture p03-scenery-back-R-1.  
 Paint the bedroom wall at night: deep blue wallpaper with soft streaks and a little framed picture.  
 This is the right-hand panel of a pair: paint it to match your painting of p03-scenery-back-L-1 earlier in this chat, so the two join up as one wall or sky.  
-Scene: a child's bedroom in the evening, by lamplight; the main character is 4. The feeling: cosy, sleepy, warm.  
+Scene: a child's bedroom in the evening, by lamplight, seen as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
 Main colours to match: night blue #4B5789.  
 Follow the attached drawing for the shape, layout and colours.  
 Shape: Wide landscape, 3:2 (1536 x 1024). A backdrop panel that stands along the back of the page: fill the drawn shape edge to edge and keep its exact outline, size and position, including the scalloped top edge, and keep the plain area around it plain. Keep it soft and calm so the characters in front stand out. No text.
@@ -717,9 +836,11 @@ Shape: Wide landscape, 3:2 (1536 x 1024). A backdrop panel that stands along the
 
 <img src="req/p03-ground.webp" width="300" alt="The drawing for p03-ground">
 
+*Already painted in the game: skip it unless you want to redo it.*
+
 Picture p03-ground.  
 Paint wooden floorboards with a round rug with a blue scalloped edge on the left page.  
-Scene: a child's bedroom in the evening, by lamplight; the main character is 4. The feeling: cosy, sleepy, warm.  
+Scene: a child's bedroom in the evening, by lamplight, seen as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
 Main colours to match: wood brown #C79C6A, cream #F1E4C8.  
 Follow the attached drawing for the layout, colours and pattern.  
 Shape: Wide landscape, 3:2 (1536 x 1024). A flat print on the two facing pages of the open book, seen from directly above: fill the whole picture edge to edge, with no perspective, no horizon and nothing standing up on it. Keep it continuous across the middle fold, and calm where the characters stand. No text.
@@ -2029,6 +2150,8 @@ Shape: Wide landscape, 3:2 (1536 x 1024). A cut-out: paint only the subject, who
 
 Paint after p08-groan-1, in the same chat.
 
+Leave the bubble empty: the game writes a word in it.
+
 Picture p08-groan-2.  
 Paint a speech bubble, empty.  
 Same speech bubble as in your painting of p08-groan-1 earlier in this chat: keep the design, colours and painting style identical, and change only this: empty.  
@@ -2152,6 +2275,8 @@ Shape: Wide landscape, 3:2 (1536 x 1024). A cut-out: paint only the subject, who
 #### p08-yes-card-1.png
 
 <img src="req/p08-yes-card-1.webp" width="300" alt="The drawing for p08-yes-card-1">
+
+Leave the card blank: the game writes a word on it.
 
 Picture p08-yes-card-1.  
 Paint a blank white card.  

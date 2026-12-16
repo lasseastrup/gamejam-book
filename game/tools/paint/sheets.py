@@ -24,12 +24,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from jobs import load_jobs, canvas_for, ORDER, TITLES, TIERS  # noqa: E402
-from prompts import CHARACTERS, LABELS  # noqa: E402
+from prompts import CHARACTERS, LABELS, LIKE  # noqa: E402
 from brief import (OPENER, STYLE_RULES, RULES, CAST, ANIMALS, brief, cast_sheet, cast_text,  # noqa: E402
                    main_colours, scene_text)
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
+ART = REPO / 'game' / 'assets' / 'art'
+PAINTED_NOTE = "Already painted in the game: skip it unless you want to redo it."
 KIND = {'cutout': "Cut-out on a transparent background", 'scenery': "Panel: keep the outline", 'ground': "Floor print for both pages"}
 SHAPE = {(1024, 1024): "square", (1536, 1024): "landscape 3:2", (1024, 1536): "portrait 2:3"}
 TIER_NAMES = {'all': "All", 'characters': "Characters", 'things': "Things", 'scenery': "Rooms and skies", 'floors': "Floors"}
@@ -68,6 +70,15 @@ time.
 """
 
 
+def like_note(j):
+    """For a card that shows someone already painted on another card (prompts.LIKE)."""
+    if j.first or j.card not in LIKE:
+        return ''
+    other, what = LIKE[j.card]
+    return (f"Attach the game's painting of {other} too (game/assets/art/{other}.webp), "
+            f"so {what} match it.")
+
+
 def esc(s):
     return html.escape(str(s), quote=True)
 
@@ -83,6 +94,9 @@ def card_html(r):
              if r['first'] else '')
     note = f'<p class="note">{esc(r["note"])}</p>' if r['note'] else ''
     opt = ' data-optional="1"' if r['optional'] else ''
+    if r['painted']:
+        opt += ' data-painted="1"'
+        note = f'<p class="note">{esc(PAINTED_NOTE)}</p>' + note
     return (f'<article class="card" id="c-{esc(r["name"])}" data-name="{esc(r["name"])}" data-tier="{r["tier"]}" '
             f'data-q="{esc((r["name"] + " " + r["what"]).lower())}"{opt}>\n'
             f'<figure class="pic"><img loading="lazy" decoding="async" src="req/{esc(r["name"])}.webp" width="{r["w"]}" '
@@ -136,6 +150,10 @@ def brief_md(rows, pic, where):
         out += [f"### {title}", "", f"*{scene}*", ""]
         for r in rs:
             after = f"Paint after {r['first']}, in the same chat.\n\n" if r['first'] else ''
+            if r['painted']:
+                after = f"*{PAINTED_NOTE}*\n\n" + after
+            if r['note']:
+                after += r['note'] + "\n\n"
             img = f'<img src="{pic(r)}" width="300" alt="The drawing for {r["name"]}">'
             out += [f"#### {r['name']}.png", "", img, "", after + r['brief'].replace('\n', '  \n'), ""]
     return '\n'.join(out)
@@ -194,10 +212,16 @@ def main(out, zip_path):
             people = j.card in CHARACTERS and j.card not in ANIMALS
             rows.append({'name': j.name, 'page': j.page, 'kind': j.kind, 'tier': j.tier, 'card': j.card,
                          'state': j.state, 'first': j.first, 'optional': j.optional, 'what': j.what,
-                         'brief': text, 'note': LABELS.get(j.name, ''), 'w': small.width, 'h': small.height,
+                         'brief': text, 'note': ' '.join(filter(None, [LABELS.get(j.name, ''), like_note(j)])),
+                         'w': small.width, 'h': small.height,
                          'colours': [list(c[:2]) for c in main_colours(tuple(j.members), people)],
-                         'how': f"{KIND[j.kind]} · {SHAPE[tuple(size)]}"})
+                         'how': f"{KIND[j.kind]} · {SHAPE[tuple(size)]}",
+                         'painted': all((ART / f'{m}.webp').exists() for m in j.members)})
             after = f"(paint after {j.first}, in the same chat)\n\n" if j.first else ''
+            if rows[-1]['painted']:
+                after = f"({PAINTED_NOTE})\n\n" + after
+            if rows[-1]['note']:
+                after += rows[-1]['note'] + "\n\n"
             texts.setdefault(folder, []).append(f"## {j.name}.png\n\n{after}{text}\n")
         for folder, items in texts.items():
             page = folder.split('-', 1)[1]

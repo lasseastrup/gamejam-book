@@ -86,6 +86,16 @@ export class Sfx {
     this.noise({ t: t + 0.75, dur: 0.18, f: 1200, f2: 400, q: 0.8, gain: 0.2, a: 0.01 });
     this.tone({ t: t + 0.8, f: 120, f2: 60, gain: 0.18, d: 0.15 });
   }
+  // a page landing: a soft slap of paper; the cover adds a thump of board
+  pageLand(v = 0.5, cover = false) {
+    this.noise({ dur: 0.1 + 0.12 * v, type: 'lowpass', f: cover ? 700 : 1500, gain: (cover ? 0.3 : 0.15) * v, a: 0.002 });
+    if (cover) this.tone({ f: 92, f2: 52, gain: 0.24 * v, d: 0.24 });
+    else this.noise({ dur: 0.07, f: 2800, q: 0.7, gain: 0.045 * v, a: 0.002 });
+  }
+  // paper sliding over paper: a tab in its slot
+  slide(v = 0.5) { this.noise({ dur: 0.08 + 0.08 * v, f: 1700 + 1400 * v, q: 0.9, gain: 0.04 + 0.06 * v, a: 0.012 }); }
+  // a flap falling shut (or open) against the page
+  flap(v = 0.5) { this.noise({ dur: 0.06 + 0.07 * v, type: 'lowpass', f: 1900, gain: 0.07 + 0.13 * v, a: 0.002 }); this.tone({ f: 170, f2: 90, gain: 0.05 * v, d: 0.08 }); }
   tick() { this.noise({ dur: 0.03, f: 3000, q: 2, gain: 0.12, a: 0.001 }); this.tone({ f: 1500, gain: 0.04, d: 0.05 }); }
   tile() { this.noise({ dur: 0.05, f: 1500, q: 1.5, gain: 0.18, a: 0.002 }); this.tone({ f: 220, f2: 140, gain: 0.12, d: 0.08 }); }
   poke() { this.noise({ dur: 0.08, f: 1100 + Math.random() * 600, q: 2, gain: 0.12, a: 0.003 }); }

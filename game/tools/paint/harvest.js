@@ -54,19 +54,34 @@ async function play(browser, [from, until]) {
   }
 
   // names: a drawing keeps the name it had in an earlier harvest, so its
-  // painting still matches; new drawings get the next free number
+  // painting still matches; a new drawing takes the lowest number its card
+  // has free, in the order the drawings first appear (a card drawn afresh
+  // starts again at -1, so its states read in order)
   const prev = fs.existsSync(path.join(OUT, 'harvest.json')) ? JSON.parse(fs.readFileSync(path.join(OUT, 'harvest.json'))) : { arts: {}, grounds: {} };
-  const count = {};
-  for (const e of Object.values(prev.arts)) {
-    const m = e.name.match(/^(.*)-(\d+)$/);
-    if (m) count[m[1]] = Math.max(count[m[1]] || 0, +m[2]);
-  }
+  const used = new Set(Object.keys(arts).filter(k => prev.arts[k]).map(k => prev.arts[k].name));
   const named = Object.entries(arts).map(([key, a]) => {
     if (prev.arts[key]) return [key, a, prev.arts[key].name];
     const base = `${pad2(a.page)}-${a.id}`;
-    count[base] = (count[base] || 0) + 1;
-    return [key, a, `${base}-${count[base]}`];
+    let n = 1;
+    while (used.has(`${base}-${n}`)) n++;
+    used.add(`${base}-${n}`);
+    return [key, a, `${base}-${n}`];
   });
+  // a name that now stands for a different drawing: its old painting no
+  // longer fits, so it goes (git still has it); a name no drawing has now is
+  // only listed
+  const was = new Map(Object.entries(prev.arts).map(([k, e]) => [e.name, k]));
+  const ART = path.join(OUT, '..', '..', 'assets', 'art');
+  const stale = named.filter(([key, , name]) => was.has(name) && was.get(name) !== key).map(([, , name]) => name);
+  for (const name of stale) {
+    for (const f of [path.join(ART, name + '.webp'), path.join(OUT, 'raw', name + '.png'), path.join(OUT, 'raw', name + '.json')]) {
+      if (fs.existsSync(f)) fs.unlinkSync(f);
+    }
+  }
+  if (stale.length) console.log(`drawn afresh, old paintings removed: ${stale.join(', ')}`);
+  const now = new Set(named.map(([, , name]) => name));
+  const gone = [...was.keys()].filter(name => !now.has(name));
+  if (gone.length) console.log(`no longer drawn: ${gone.join(', ')}`);
 
   // guides: each drawing alone on a clear background, longest side LONG
   fs.mkdirSync(path.join(OUT, 'guides'), { recursive: true });

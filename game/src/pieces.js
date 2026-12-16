@@ -1,10 +1,12 @@
-// Pop-up pieces: cut-out cards that stand up on a hinge, wobble when you
-// point at them, glow (with a soft gold halo round the cut-out) while a page
-// is waiting for them, and fold flat when their moment is over.
+// Pop-up pieces: cut-out cards glued to a spread. Most stand on V-folds and
+// unfold as its pages open (and fold away as they shut); some lie flat on a
+// page (tabs, flaps, wheels). They wobble when poked and glow, with a soft gold
+// halo round the cut-out, while the page is waiting for them.
 import * as THREE from 'three';
 import { cutout } from './art/kit.js';
 import { artKey, paintedArt, HARVEST, harvestArt } from './art/painted.js';
 import { ease, clamp } from './stage.js';
+import { paperNormal, SKIN, PW, PD } from './book.js';
 
 const PX_PER_UNIT = 1100;   // texture pixels per world unit
 const MAX_PX = 1024;
@@ -216,49 +218,142 @@ const PIVOT = {
   right: (w) => [-w / 2, 0],
 };
 
+// ------------------------------------------------------------------ the V-fold
+// A card standing on a spread is glued along a line on the page that leaves the
+// spine at an angle alpha (measured from the spine's run toward the reader).
+// Folded so it stands upright when the spread lies open, it leans as the spread
+// closes: back if alpha < 90°, forward if more, and lies flat between the pages
+// when they meet. Each page is lifted delta off the table (the gutter frame is
+// the one where both are lifted alike). Writes the base line u (from the spine
+// outward along the page) and the crease direction c, which the card's height
+// runs along; the card's face is the plane they span.
+const DEG = Math.PI / 180;
+export function vfoldAxes(alpha, delta, side, u, c) {
+  const sa = Math.sin(alpha), ca = Math.cos(alpha), sd = Math.sin(delta), cd = Math.cos(delta);
+  u.set(side === 'L' ? -sa * cd : sa * cd, sa * sd, ca);
+  const k = (ca >= 0 ? 1 : -1) / (Math.hypot(ca, sa * sd) || 1);
+  c.set(0, ca * k, -sa * sd * k);
+  return cd;
+}
+// Every card that can leans forward as the spread shuts, at the backdrop's own
+// angle: then all of them stay parallel to it and to each other as they fold,
+// like the flats of a toy theatre, and none can pass through another. That
+// needs a card to lie flat inside the page in front of it, so tall things stand
+// at the back. A card that won't fit leans back instead, steeper the taller it is.
+// Clear acetate: nearly invisible, with bright edges where it catches the light.
+let _acetate = null;
+function acetate() {
+  if (_acetate) return _acetate;
+  const c = document.createElement('canvas');
+  c.width = 32; c.height = 4;
+  const g = c.getContext('2d');
+  g.fillStyle = 'rgba(255,255,255,0.10)'; g.fillRect(0, 0, 32, 4);
+  g.fillStyle = 'rgba(255,255,255,0.75)'; g.fillRect(0, 0, 2, 4); g.fillRect(30, 0, 2, 4);
+  g.fillStyle = 'rgba(255,255,255,0.22)'; g.fillRect(9, 0, 3, 4);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  _acetate = new THREE.MeshPhysicalMaterial({ map: t, transparent: true, roughness: 0.1, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.06, side: THREE.DoubleSide, depthWrite: false });
+  return _acetate;
+}
+export const LAYER_ALPHA = 100 * DEG;
+const BACK = [74, 68, 62, 56, 50, 44, 38, 32].map(a => a * DEG);
+const FORWARD = [106, 112, 118, 124, 130, 136, 142].map(a => a * DEG);
+const HIDE_BELOW = 0.05;        // a spread shut tighter than this hides its standing pieces
+const BASE = 0.0012, LAYER = 0.0008, THICK = 0.0012;
+
+const _u = new THREE.Vector3(), _c = new THREE.Vector3(), _x = new THREE.Vector3(), _z = new THREE.Vector3(), _n = new THREE.Vector3();
+const _m = new THREE.Matrix4();
+
+// A card face (or its back: the same shape, facing the other way, with the same
+// uv so that its picture reads mirrored from behind, as a real cut-out does).
+// uv1 tiles the paper's tooth at the same size on every card.
+function cardGeo(x0, x1, y0, y1, u0, u1, back = false) {
+  const g = new THREE.BufferGeometry();
+  const z = back ? -THICK : 0, nz = back ? -1 : 1, T = 2.4;
+  g.setAttribute('position', new THREE.Float32BufferAttribute([x0, y0, z, x1, y0, z, x0, y1, z, x1, y1, z], 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, nz, 0, 0, nz, 0, 0, nz, 0, 0, nz], 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute([u0, 0, u1, 0, u0, 1, u1, 1], 2));
+  g.setAttribute('uv1', new THREE.Float32BufferAttribute([x0 * T, y0 * T, x1 * T, y0 * T, x0 * T, y1 * T, x1 * T, y1 * T], 2));
+  g.setIndex(back ? [0, 2, 1, 2, 3, 1] : [0, 1, 2, 2, 1, 3]);
+  g.computeBoundingBox();
+  g.computeBoundingSphere();
+  return g;
+}
+
 export class Piece {
   // o: { id, art: state => ({ inner, box, labels }), h (world height of the art box) or scale,
-  //      x, z (on the page), yaw, parent, at: [x, y], depth, pivot, flat, layer, click, poke, cursor }
+  //      x, z (where it stands on the spread, the open book's page coordinates),
+  //      mount: 'wing' (default: stands on a V-fold), 'vfold' (a card folded down
+  //      the middle, straddling the spine), 'flat' (glued flat to a page: tabs,
+  //      flaps, wheels), or a parent piece (parent, at / atArt, depth),
+  //      alpha (degrees, the V-fold's angle; chosen to fit if left out), fall ('back'|'forward'),
+  //      crease (stands at the spine: its inner edge on the crease), yaw (flat pieces),
+  //      pivot, layer, click, poke, light, res, paint }
   constructor(book, o) {
     this.book = book;
     this.o = o;
     this.id = o.id;
     this.state = o.state || {};
     this.clickable = o.click !== false;
+    this.spread = o.spread || o.parent?.spread || book.current;
+    this.mount = o.parent ? 'child' : (o.mount || 'wing');
+    this.at = { x: o.x || 0, z: o.z || 0 };
+    this.side = o.parent ? o.parent.side : (o.side || (this.at.x < 0 ? 'L' : 'R'));
+    this.crease = !!o.crease;
     this.root = new THREE.Group();
     this.hinge = new THREE.Group();
     this.body = new THREE.Group();
     this.root.add(this.hinge);
     this.hinge.add(this.body);
     this.root.userData.piece = this;
-    this.fold = o.parent ? 0 : 1;          // 1 = lying flat on the page, 0 = standing
-    this.flatAngle = o.flatAngle ?? (o.fall === 'forward' ? -(Math.PI / 2 - 0.004) : (Math.PI / 2 - 0.004));
+    this.fold = 0;                          // laid down on its hinge as well (1 = flat); mostly the page does the folding
+    this.flatAngle = Math.PI / 2 - 0.004;
     this.wob = 0; this.wobT = 0;
     this.hover = false;
     this.visible = true;
     this.lift = 0;                          // raise the card above its base
     this.tilt = 0;                          // extra rotation on the hinge (radians)
+    this.swing = 0;                         // rotation about the card's upright (radians)
     this.spin = 0;                          // rotation in its own plane (radians)
     this.slide = [0, 0];                    // offset in its own plane (world units)
+    this.alpha = o.alpha != null ? o.alpha * DEG : null;
     this._place();
   }
 
   _place() {
     const o = this.o;
-    if (o.parent) {
+    if (this.mount === 'child') {
       const p = o.parent;
       p.body.add(this.root);
       const [ax, ay] = o.atArt ? p.localPoint(o.atArt[0], o.atArt[1]) : (o.at || [0, 0]);
       this.root.position.set(ax, ay, o.depth ?? 0.006);
+      // standing up off a flat parent (a figure on a swinging arm)
+      if (o.stand) this.root.rotation.order = 'ZXY';
+    } else if (this.mount === 'flat') {
+      this.spread.surface(this.side).add(this.root);
+      this._poseFlat();
     } else {
-      this.book.popups.add(this.root);
-      this.root.position.set(o.x || 0, this.book.YS + 0.0008 + (o.layer || 0) * 0.0009, o.z || 0);
-      this.root.rotation.y = o.yaw || 0;
+      this.spread.gutter.add(this.root);
+      this.lift0 = BASE + (o.layer || 0) * LAYER;
     }
+    this.spread.pieces?.add(this);
+  }
+  _poseFlat() {
+    // on the page's face; or, for a tab's strip, inside the leaf, under its face
+    const y = this.o.under ? -0.0007 : 0.0004 + THICK + (this.o.layer || 0) * 0.0005;
+    this.root.position.set(this.at.x, y, this.at.z);
+    this.root.rotation.set(-Math.PI / 2, 0, this.o.yaw || 0);
+  }
+  // Move it on the page (open-book coordinates).
+  place(x, z) {
+    this.at.x = x; this.at.z = z;
+    if (this.mount === 'flat') this._poseFlat();
+    else if (this.mount === 'child') this.root.position.set(x, z, this.root.position.z);
   }
 
   async build() {
     await this.draw();
+    if (this.alpha == null && (this.mount === 'wing' || this.mount === 'vfold')) this.alpha = this._fitAlpha();
     this.update(0);
     return this;
   }
@@ -303,12 +398,8 @@ export class Piece {
       finishCard(front, { edge: co.margin > 0 ? Math.max(1, Math.round(0.0024 * pxPerUnit)) : 0, light: this.o.light ?? 1, grainScale: Math.max(0.5, pxPerUnit / 1100) });
       finishCard(back, { edge: 0, light: 0.4, grainScale: Math.max(0.5, pxPerUnit / 1100) });
     }
-    // the back is the same silhouette, mirrored, in plain card
-    const bm = document.createElement('canvas');
-    bm.width = pw; bm.height = ph;
-    const bctx = bm.getContext('2d');
-    bctx.translate(pw, 0); bctx.scale(-1, 1); bctx.drawImage(back, 0, 0);
-    this.backCanvas = bm;
+    release(this.backCanvas);
+    this.backCanvas = back;
 
     // alpha mask for picking, at a quarter of the size
     const mw = Math.max(8, pw >> 2), mh = Math.max(8, ph >> 2);
@@ -329,13 +420,13 @@ export class Piece {
     this.solid = i1 < 0 ? { u0: 0, u1: 1, v0: 0, v1: 1 } : { u0: i0 / mw, u1: (i1 + 1) / mw, v0: 1 - (j1 + 1) / mh, v1: 1 - j0 / mh };
 
     const ftex = new THREE.CanvasTexture(front);
-    const btex = new THREE.CanvasTexture(bm);
+    const btex = new THREE.CanvasTexture(back);
     for (const t of [ftex, btex]) { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; }
 
-    // where the art's anchor (bottom-centre of its box by default) sits in the card
     // The hinge sits at the bottom edge of the card, under the centre of the art box,
-    // or at a named edge, or at a point given in art units.
-    const pivot = this.o.pivot || 'bottom';
+    // or at a named edge, or at a point given in art units. A card standing at the
+    // spine has it at its inner bottom corner; a V-fold, at the foot of its crease.
+    const pivot = this.crease ? (this.side === 'R' ? [vb[0], vb[1] + vb[3]] : [vb[0] + vb[2], vb[1] + vb[3]]) : (this.o.pivot || 'bottom');
     let off;
     if (Array.isArray(pivot)) {
       const cx = (pivot[0] - vb[0]) * scale, cy = (vb[1] + vb[3] - pivot[1]) * scale;
@@ -346,55 +437,154 @@ export class Piece {
     } else {
       off = (PIVOT[pivot] || PIVOT.center)(w, h);
     }
-    const geo = new THREE.PlaneGeometry(w, h);
-    geo.translate(off[0], off[1], 0);
-    const bgeo = geo.clone();
-    bgeo.rotateY(Math.PI);
-    bgeo.translate(0, 0, -0.0012);
+    const x0 = -w / 2 + off[0], x1 = w / 2 + off[0], y0 = -h / 2 + off[1], y1 = h / 2 + off[1];
+    this.ext = { x0, x1, y0, y1 };
 
-    if (!this.front) {
-      const mat = () => new THREE.MeshStandardMaterial({ alphaTest: 0.5, roughness: 0.9, metalness: 0, side: THREE.FrontSide });
-      this.front = new THREE.Mesh(geo, mat());
-      this.back = new THREE.Mesh(bgeo, mat());
-      for (const m of [this.front, this.back]) {
+    if (!this.frontMat) {
+      const nm = paperNormal();
+      const mat = () => new THREE.MeshStandardMaterial({ alphaTest: 0.5, roughness: 0.86, metalness: 0, normalMap: nm, normalScale: new THREE.Vector2(0.16, 0.16) });
+      this.frontMat = mat(); this.backMat = mat();
+    } else {
+      for (const m of [this.frontMat, this.backMat]) { const map = m.map; if (map) { map.dispose(); release(map.image); } }
+      for (const m of this.meshes) { m.geometry.dispose(); m.parent?.remove(m); }
+    }
+    this.frontMat.map = ftex; this.frontMat.needsUpdate = true;
+    this.backMat.map = btex; this.backMat.needsUpdate = true;
+    this.meshes = [];
+    const card = (parent, gx0, gx1) => {
+      const u0 = (gx0 - x0) / w, u1 = (gx1 - x0) / w;
+      const f = new THREE.Mesh(cardGeo(gx0, gx1, y0, y1, u0, u1), this.frontMat);
+      const b = new THREE.Mesh(cardGeo(gx0, gx1, y0, y1, u0, u1, true), this.backMat);
+      b.userData.isBack = true;
+      for (const m of [f, b]) {
         m.castShadow = true; m.receiveShadow = true;
         m.userData.piece = this;
-        this.body.add(m);
+        m.renderOrder = this.o.order || 0;
+        parent.add(m);
+        this.meshes.push(m);
       }
-      this.back.userData.isBack = true;
+      return f;
+    };
+    if (this.mount === 'vfold') {
+      // folded down the middle: each half its own wing
+      if (!this.halves) { this.halves = [new THREE.Group(), new THREE.Group()]; this.body.add(...this.halves); }
+      this.front = card(this.halves[0], x0, Math.min(0, x1));
+      card(this.halves[1], Math.max(0, x0), x1);
     } else {
-      this.front.geometry.dispose(); this.back.geometry.dispose();
-      for (const m of [this.front, this.back]) { const map = m.material.map; if (map) { map.dispose(); release(map.image); } }
-      this.front.geometry = geo; this.back.geometry = bgeo;
+      this.front = card(this.body, x0, x1);
     }
-    this.front.material.map = ftex; this.front.material.needsUpdate = true;
-    this.back.material.map = btex; this.back.material.needsUpdate = true;
-    this.front.renderOrder = this.back.renderOrder = this.o.order || 0;
+    this.back = this.meshes[1];
 
     // the halo: about 0.065 world units of soft gold round the cut-out
-    const pad = Math.max(2, Math.round(0.065 * mw / w));
-    const hc = haloCanvas(alpha, mw, mh, pad);
-    const hgeo = new THREE.PlaneGeometry(w * hc.width / mw, h * hc.height / mh);
-    hgeo.translate(off[0], off[1], -0.0006);
-    const htex = new THREE.CanvasTexture(hc);
-    htex.colorSpace = THREE.SRGBColorSpace;
-    if (!this.halo) {
-      this.halo = new THREE.Mesh(hgeo, new THREE.MeshBasicMaterial({ map: htex, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
-      this.halo.raycast = () => {};
-      this.halo.visible = false;
-      this.body.add(this.halo);
-    } else {
-      this.halo.geometry.dispose();
-      const old = this.halo.material.map;
-      if (old) { old.dispose(); release(old.image); }
-      this.halo.geometry = hgeo; this.halo.material.map = htex; this.halo.material.needsUpdate = true;
+    if (this.mount !== 'vfold') {
+      const pad = Math.max(2, Math.round(0.065 * mw / w));
+      const hc = haloCanvas(alpha, mw, mh, pad);
+      const hgeo = new THREE.PlaneGeometry(w * hc.width / mw, h * hc.height / mh);
+      hgeo.translate(off[0], off[1], -0.0006);
+      const htex = new THREE.CanvasTexture(hc);
+      htex.colorSpace = THREE.SRGBColorSpace;
+      if (!this.halo) {
+        this.halo = new THREE.Mesh(hgeo, new THREE.MeshBasicMaterial({ map: htex, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+        this.halo.raycast = () => {};
+        this.halo.visible = false;
+        this.body.add(this.halo);
+      } else {
+        this.halo.geometry.dispose();
+        const old = this.halo.material.map;
+        if (old) { old.dispose(); release(old.image); }
+        this.halo.geometry = hgeo; this.halo.material.map = htex; this.halo.material.needsUpdate = true;
+      }
+    }
+    // a clear acetate strip it rides on, the way a real pop-up makes a thing
+    // fly: o.strip { len (below the card's foot), w, top (how far up the card
+    // it's glued, 0..1), x }. It moves with the card.
+    if (this.o.strip && !this.stripMesh) {
+      const st = this.o.strip, len = st.len ?? 0.4, top = (st.top ?? 0.35) * h;
+      const g = new THREE.PlaneGeometry(st.w ?? 0.034, len + top);
+      g.translate(off[0] + (st.x || 0), y0 + top - (len + top) / 2, -0.0012);
+      this.stripMesh = new THREE.Mesh(g, acetate());
+      this.stripMesh.raycast = () => {};
+      this.stripMesh.renderOrder = 2;
+      this.body.add(this.stripMesh);
     }
     this.size = { w, h, off };
     this.geom = { vb, scale, w, h, off };
     this.canvas = front;
-    geo.computeBoundingBox();
   }
 
+  // ---- standing up
+  // How far the card would stick out past its page (or back through the
+  // backdrop) lying flat in the shut spread, folded at this alpha.
+  _overflow(alpha) {
+    const { x0, x1, y0, y1 } = this.ext;
+    const sa = Math.sin(alpha), ca = Math.cos(alpha), sg = ca >= 0 ? 1 : -1;
+    const atSpine = this.crease || this.mount === 'vfold';
+    const along = atSpine ? 0 : Math.abs(this.at.x) / sa;
+    const z0 = atSpine ? this.at.z : this.at.z - along * ca;
+    const sMin = atSpine ? -0.002 : 0.004;
+    const line = !this.o.scenery && this.spread.backLine;
+    let over = 0;
+    for (const cx of [x0, x1]) for (const cy of [y0, y1]) {
+      if (this.crease && (this.side === 'R' ? cx < 0 : cx > 0)) continue;
+      const a = along + (this.mount === 'vfold' ? Math.abs(cx) : this.side === 'R' ? cx : -cx);
+      const s = a * sa + cy * Math.abs(ca);
+      const z = z0 + a * ca - cy * sa * sg;
+      let back = -PD / 2 + 0.012;
+      if (line && sg > 0) {
+        // stay in front of the backdrop, if the card starts in front of it
+        const zb = line.z0 + (s / Math.sin(line.alpha)) * Math.cos(line.alpha) + 0.012;
+        if (this.at.z > zb + 0.02) back = Math.max(back, zb);
+      }
+      over = Math.max(over, sMin - s, s - (PW - 0.012), back - z, z - (PD / 2 - 0.012));
+    }
+    return over;
+  }
+  // The fold angle it stands at: 100 degrees if it fits, else the nearest that
+  // does (a card leant far back on its fold reads as a sliver).
+  _fitAlpha() {
+    const near = (a, b) => Math.abs(a - LAYER_ALPHA) - Math.abs(b - LAYER_ALPHA);
+    const all = this.o.fall === 'back' ? [...BACK, ...FORWARD] : this.o.fall === 'forward' ? [LAYER_ALPHA, ...FORWARD, ...BACK] : [LAYER_ALPHA, ...BACK, ...FORWARD].sort(near);
+    let best = all[0], least = Infinity;
+    for (const a of all) {
+      const over = this._overflow(a);
+      if (over <= 0) return a;
+      if (over < least) { least = over; best = a; }
+    }
+    // a few millimetres over the edge is better than a card bent out of true
+    return this._overflow(LAYER_ALPHA) < 0.012 && this.o.fall !== 'back' ? LAYER_ALPHA : best;
+  }
+
+  // Where the page has it: stood up on its V-fold, at the spread's angle.
+  _pose() {
+    const s = this.spread, delta = s.delta;
+    if (this.mount === 'wing') {
+      const side = this.at.x < 0 ? 'L' : 'R';
+      if (!this.crease) this.side = side;
+      const cd = vfoldAxes(this.alpha, delta, this.side, _u, _c), sd = Math.sin(delta);
+      if (this.side === 'R') _x.copy(_u); else _x.copy(_u).negate();
+      _z.crossVectors(_x, _c);
+      this.root.quaternion.setFromRotationMatrix(_m.makeBasis(_x, _c, _z));
+      const sa = Math.sin(this.alpha), ca = Math.cos(this.alpha);
+      const along = this.crease ? 0 : Math.abs(this.at.x) / sa;
+      const z0 = this.crease ? this.at.z : this.at.z - along * ca;
+      _n.set(this.side === 'R' ? -sd : sd, cd, 0);
+      this.root.position.set(0, 0, z0).addScaledVector(_u, along).addScaledVector(_n, SKIN + this.lift0);
+    } else if (this.mount === 'vfold') {
+      const cd = vfoldAxes(this.alpha, delta, 'R', _u, _c);
+      // the crease frame: x across the spine, y up the crease
+      _x.set(1, 0, 0);
+      _z.crossVectors(_x, _c);
+      this.root.quaternion.setFromRotationMatrix(_m.makeBasis(_x, _c, _z));
+      this.root.position.set(0, (SKIN + this.lift0) / Math.max(cd, 0.35), this.at.z);
+      // each half turns about the crease to lie along its own base line
+      const ux = _u.x, uz = _u.dot(_z);
+      const b = Math.atan2(-uz, ux);
+      this.halves[1].rotation.y = b;
+      this.halves[0].rotation.y = -b;
+    }
+  }
+
+  // ---- the old picture-book helpers
   // Card-local position (x, y) of a point given in art units.
   localPoint(ax, ay) {
     const g = this.geom;
@@ -407,24 +597,21 @@ export class Piece {
   }
   // World position of a point given in art units.
   artPoint(ax, ay, z = 0.004) {
-    const g = this.geom;
-    const x = (ax - g.vb[0]) * g.scale - g.w / 2 + g.off[0];
-    const y = (g.vb[1] + g.vb[3] - ay) * g.scale - g.h / 2 + g.off[1];
+    const [x, y] = this.localPoint(ax, ay);
     this.body.updateWorldMatrix(true, false);
     return this.body.localToWorld(new THREE.Vector3(x, y, z));
   }
   // World position just above the top of the card.
   topPoint() {
-    const b = this.front.geometry.boundingBox;
+    const e = this.ext;
     this.body.updateWorldMatrix(true, false);
-    return this.body.localToWorld(new THREE.Vector3((b.min.x + b.max.x) / 2, b.max.y + 0.02, 0));
+    return this.body.localToWorld(new THREE.Vector3((e.x0 + e.x1) / 2, e.y1 + 0.02, 0));
   }
 
   // Is this point (uv on the front or back) solid card?
-  solidAt(uv, isBack) {
+  solidAt(uv) {
     if (!this.mask) return true;
-    const u = isBack ? 1 - uv.x : uv.x;
-    const x = Math.floor(clamp(u, 0, 0.9999) * this.mask.w);
+    const x = Math.floor(clamp(uv.x, 0, 0.9999) * this.mask.w);
     const y = Math.floor(clamp(1 - uv.y, 0, 0.9999) * this.mask.h);
     return this.mask.alpha[y * this.mask.w + x] > 100;
   }
@@ -433,22 +620,35 @@ export class Piece {
     this.wob = 1; this.wobT = 0;
   }
 
-  setVisible(v) { this.visible = v; this.root.visible = v; }
+  setVisible(v) { this.visible = v; this._vis(); }
+  _vis() {
+    const standing = this.mount === 'wing' || this.mount === 'vfold';
+    this.root.visible = this.visible && (!standing || this.spread.theta > HIDE_BELOW);
+  }
 
   update(dt) {
+    if (!this.front) return;
     this.wobT += dt;
     this.wob = Math.max(0, this.wob - dt * 1.6);
     const hoverW = this.hover && this.clickable ? 0.35 : 0;
     const w = Math.max(this.wob, hoverW * 0.5);
     const wobble = Math.sin(this.wobT * 22) * 0.07 * w + (this.hover ? Math.sin(this.wobT * 9) * 0.02 : 0);
     const f = clamp(this.fold);
-    this.hinge.rotation.x = -f * this.flatAngle + wobble * (1 - f) + this.tilt;
+    const lean = this.alpha != null && this.alpha > Math.PI / 2 ? -1 : 1;   // lie down the way the page folds it
+    this._vis();
+    if (this.mount === 'wing' || this.mount === 'vfold') this._pose();
+    else if (this.o.stand) {
+      // it stands while the spread lies open, and lies down as the spread shuts
+      const k = clamp((this.spread.theta - 0.5) / 1.2);
+      this.root.rotation.set(Math.PI / 2 * k * k * (3 - 2 * k), 0, (this.o.yaw || 0) - (this.o.upright ? this.o.parent.spin : 0));
+    }
+    this.hinge.rotation.set(-f * this.flatAngle * lean + (this.mount === 'flat' ? 0 : wobble * (1 - f)) + this.tilt, this.swing, 0);
     this.body.position.set(this.slide[0], this.lift + this.slide[1], 0);
     this.body.rotation.z = this.spin + Math.sin(this.wobT * 17) * 0.03 * this.wob;
     const em = this.hover && this.clickable ? 0.06 : 0;
     // a warm glow: set by a page (glow), or by the director while the piece is wanted (callGlow)
     const g = (this.glow || 0) + (this.callGlow || 0);
-    if (this.front) this.front.material.emissive.setRGB(em + g, em + g * 0.8, em + g * 0.45);
+    this.frontMat.emissive.setRGB(em + g, em + g * 0.8, em + g * 0.45);
     if (this.halo) {
       const k = Math.min(1, this.haloK || 0);
       this.halo.visible = k > 0.01;
@@ -476,13 +676,17 @@ export class Piece {
 
   dispose() {
     this.root.parent?.remove(this.root);
-    for (const m of [this.front, this.back, this.halo]) {
-      if (!m) continue;
-      const map = m.material.map;
-      m.geometry.dispose(); map?.dispose(); m.material.dispose();
+    this.spread?.pieces?.delete(this);
+    for (const m of this.meshes || []) m.geometry.dispose();
+    for (const mat of [this.frontMat, this.backMat, this.halo?.material]) {
+      if (!mat) continue;
+      const map = mat.map;
+      map?.dispose(); mat.dispose();
       release(map?.image);
     }
+    this.halo?.geometry.dispose();
     release(this.backCanvas);
     this.canvas = this.backCanvas = null;
+    this.front = null;
   }
 }

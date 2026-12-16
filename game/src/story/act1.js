@@ -1,7 +1,30 @@
 // The cover and Act I — !  (Peekaboo, The Top of the World, The Fox on Page Four)
-import { K, C, figure, magnets, actCard, toss, slideTo, tiltTo, spinTo, hop, tapToShout, flyUp, ease, lerp } from './lib.js';
+//
+// Every spread is paper-engineered the way a real movable book is. Whatever
+// stands up stands up because the pages open; after that nothing moves unless
+// the reader moves it, and paper does what paper does (a flap falls back, a
+// tab on an elastic springs home). Each spread is also a different shot:
+// Peekaboo is a close-up (mum's face fills the page: lift her hands), The Top
+// of the World is the whole kitchen (a fridge door, a cuckoo clock's chain, and
+// the tab that throws you up), and The Fox on Page Four is a two-shot at
+// bedtime (a wheel that turns the little book's pages, a strip that slides the
+// fox home, a tab that sits you up in bed, the lamp's cord).
+import { K, C, figure, magnets, markArt, actTitle, flyUp, lerp, clamp } from './lib.js';
+import { tabArt } from '../movables.js';
+import { PW, PD } from '../book.js';
 
 const YOU = C.blue;
+const smooth = t => { t = clamp(t); return t * t * (3 - 2 * t); };
+
+// A line a toy says when it's played with: never over someone else, never twice at once.
+function toyVoice(d) {
+  let busy = false;
+  return async (id, piece, o = {}) => {
+    if (busy || d.narrating || d.speaking) return;
+    busy = true;
+    try { await d.bark(id, piece, Object.assign({ ambient: true }, o)); } finally { busy = false; }
+  };
+}
 
 // ------------------------------------------------------------------ the cover
 export const cover = {
@@ -15,43 +38,75 @@ export const cover = {
     await d.say('cover.2');
     await d.wait(0.7);
     await d.say('cover.3', { keep: true });
-    d.coverActive = true;
-    const book = d.book;
-    let t = 0;
-    const stop = d.stage.every(dt => {
-      t += dt;
-      // the cover lifts a little at the edge, now and then, until you open it
-      const k = Math.max(0, Math.sin(t * 1.7)) ** 6;
-      book.coverNudge = k * 1.2;
-      if (book.openAmount < 0.01) book.setOpen(0);
-    });
-    await d.coverSignal();
-    stop();
-    book.coverNudge = 0;
-    d.coverActive = false;
-    d.lines.clear();
-    d.sfx.creakSoft();
   },
 };
 
 // ------------------------------------------------------------------ Act I card
+// The mark is a V-fold glued across the gutter, so it stands up as the cover
+// opens; a tab at the foot of the page makes it jump, and you shout.
 export const act1 = {
   id: 'act1', title: 'Act I — !', kind: 'act',
   async run(d) {
-    const m = await actCard(d, { num: 'I', ch: '!', sub: ['a demand.', 'a delight.'], voice: 'act1.card', mood: 'morning', age: 0, scene: 'card-dawn' });
-    await d.click(m);
-    d.sfx.sparkle();
-    await hop(d, m, 0.1, 0.5);
+    await d.spread({ mood: 'morning', age: 0, scene: 'card-dawn', preload: ['act1.card'], onTurn: () => actTitle(d, 'I', ['a demand.', 'a delight.']) });
+    const mark = await d.add({ id: 'actmark', art: () => markArt('!'), h: 0.6, mount: 'vfold', z: -0.13, click: false });
+    const shout = toyVoice(d);
+    let ready = false;
+    const tab = await d.tab({
+      id: 'tab', edge: 'bottom', x: 0.17, icon: 'up', spring: true, travel: 0.09,
+      onMove: s => { mark.lift = smooth(s) * 0.15; },
+      on: kind => { if (kind === 'pulled' && ready) shout('act1.card', mark, { cls: 'shout' }); },
+    });
+    await d.pull(tab, { now: true });
+    await d.bark('act1.card', mark, { cls: 'shout' });
+    ready = true;
   },
 };
 
 // ------------------------------------------------------------------ Page 1 · Peekaboo
+// Mum, close up: a portrait bust, her face big as weather. Her hands (and her
+// forearms) are a flap hinged at her hairline: lift it and there she is; let
+// go and it falls back over her face.
+const MUM = { h: 0.68, box: [-108, -192, 216, 195] };
+const HANDS = { top: -177, box: [-88, -152, 176, 154] };
+function mumBustArt() {
+  const r = 48, hy = -128, hair = '#6B4A34', skin = C.skin;
+  let s = '';
+  s += K.P('M-64 -28 Q-84 -100 -62 -152 Q-40 -188 0 -188 Q40 -188 62 -152 Q84 -100 64 -28 Z', { fill: hair, sw: 1.5 });
+  s += K.P('M-104 0 L-100 -36 Q-94 -68 -54 -76 L54 -76 Q94 -68 100 -36 L104 0 Z', { fill: C.mum, sw: 1.6 });
+  s += '<path d="M30 -74 L54 -74 Q92 -66 98 -36 L102 -2 L58 -2 Z" fill="#2A1A10" opacity="0.12"/>';
+  s += K.P('M-22 -76 Q0 -44 22 -76 Z', { fill: skin, sw: 1.3 });
+  s += K.R(-13, -95, 26, 22, { fill: skin, sw: 1.3 });
+  s += K.O(0, hy, r, { fill: skin, sw: 1.6 });
+  s += K.P('M-51 -118 Q-56 -178 0 -180 Q56 -178 51 -118 Q42 -154 8 -158 Q-30 -154 -51 -118 Z', { fill: hair, sw: 1.3 });
+  s += K.face(0, hy, r, 'happy', 'grin');
+  return { inner: s, box: MUM.box };
+}
+// her two hands over her eyes, the forearms slanting out to the elbows, so her
+// chin, her neck and her collar show between them
+function handsArt() {
+  const skin = C.skin, cuff = '#F6EBDD';
+  let s = '';
+  for (const sx of [-1, 1]) {
+    s += K.P(`M${sx * 8} -66 L${sx * 46} -66 L${sx * 84} 0 L${sx * 46} 0 Z`, { fill: C.mum, sw: 1.5 });
+    s += `<path d="M${sx * 46} -66 L${sx * 84} 0 L${sx * 70} 0 L${sx * 38} -60 Z" fill="#2A1A10" opacity="0.10"/>`;
+    s += K.P(`M${sx * 9} -66 L${sx * 46} -66 L${sx * 51} -57 L${sx * 13} -57 Z`, { fill: cuff, sw: 1.3 });
+    const cx = sx * 27;
+    for (let i = 0; i < 4; i++) {
+      const fx = cx + (i - 1.5) * 10.5, len = [24, 33, 35, 28][sx < 0 ? 3 - i : i];
+      s += K.R(fx - 5.2, -110 - len, 10.4, len + 8, { fill: skin, rx: 5.2, sw: 1.4 });
+    }
+    s += K.P(`M${cx - 22} -64 Q${cx - 26} -98 ${cx - 21} -112 L${cx + 21} -112 Q${cx + 26} -98 ${cx + 22} -64 Q${cx} -58 ${cx - 22} -64 Z`, { fill: skin, sw: 1.5 });
+    s += K.P(`M${cx - sx * 16} -78 Q${cx - sx * 34} -92 ${cx - sx * 31} -106 Q${cx - sx * 25} -111 ${cx - sx * 19} -97 Z`, { fill: skin, sw: 1.4 });
+    s += `<ellipse cx="${cx}" cy="-66" rx="18" ry="4" fill="${C.cheek}" opacity="0.25"/>`;
+  }
+  return { inner: s, box: HANDS.box };
+}
 export function mumArt(s) {
+  // mum standing, for later pages (hands over her face when s.hide)
   const boo = !s.hide;
   const f = figure({ body: C.mum, hair: 'long', hairColor: '#6B4A34', arms: boo ? [150, 150] : [200, 200], armLen: boo ? 1 : 0.52, mouth: boo ? 'grin' : 'smile', eyes: boo ? 'happy' : 'open' });
   let hands = '';
   if (!boo) {
-    // two big hands over her face
     for (const sx of [-1, 1]) {
       const x = sx * 6.5, y = -107;
       hands += K.E(x, y, 9, 10.5, { fill: '#F3D9C0', sw: 1.3 });
@@ -64,93 +119,102 @@ function babyArt(s) {
   const f = figure({ kind: 'child', body: '#E8C547', hair: 'short', legs: 'sit', arms: s.laugh ? [150, 150] : [40, 40], eyes: s.laugh ? 'happy' : 'open', mouth: s.laugh ? 'grin' : 'o', h: 100 });
   return { inner: f.inner, box: f.box };
 }
-function windowArt() {
-  // a bit of wall with a night window in it
-  const inner = K.R(-58, -118, 116, 118, { fill: '#EADBC2', sw: 1.6 }) +
-    K.R(-44, -106, 88, 70, { fill: '#33406A', sw: 1.6 }) +
-    K.moonShape(12, -78, 15) + K.star(-26, -92, 4) + K.star(-12, -56, 3) + K.star(30, -48, 3) +
-    K.L(0, -106, 0, -36, { sw: 1.4 }) + K.L(-44, -71, 44, -71, { sw: 1.4 }) +
-    K.R(-50, -38, 100, 6, { fill: C.wood, sw: 1.3 });
-  return { inner, box: [-60, -120, 120, 122] };
+// The crib, side on: the cat is asleep at its foot, behind the bars, under a blanket.
+const CRIB = { h: 0.3, box: [-112, -108, 224, 110] };
+function cribArt() {
+  const wood = '#E8C193', dark = '#BE8E5F';
+  let s = K.R(-100, -70, 200, 56, { fill: '#FBF2E2', sw: 1.4 });
+  s += K.cat(66, -26, 1.15);
+  for (let x = -88; x <= 88; x += 16) s += K.R(x - 3, -70, 6, 56, { fill: wood, sw: 1.1 });
+  s += K.R(-102, -79, 204, 11, { fill: wood, rx: 4, sw: 1.5 });
+  s += K.R(-102, -18, 204, 12, { fill: wood, rx: 3, sw: 1.5 });
+  for (const x of [-110, 98]) s += K.R(x, -96, 12, 96, { fill: dark, rx: 4, sw: 1.5 }) + K.O(x + 6, -99, 7, { fill: dark, sw: 1.4 });
+  return { inner: s, box: CRIB.box };
 }
-function bedArt() {
-  const b = K.bed(0, 0, 140, { head: 'left' });
-  return { inner: b.s + K.cat(12, b.top - 6, 0.85), box: [-74, -58, 148, 60] };
+function blanketArt() {
+  let s = K.P('M-42 -62 L42 -62 L44 -8 Q33 2 22 -6 Q11 2 0 -6 Q-11 2 -22 -6 Q-33 2 -44 -8 Z', { fill: '#9FC3D6', sw: 1.5 });
+  for (const [x, y, c] of [[-30, -46, '#F2C46B'], [-2, -46, '#E8A19C'], [26, -46, '#F2C46B'], [-16, -24, '#E8A19C'], [12, -24, '#F2C46B'], [36, -24, '#E8A19C']]) s += `<rect x="${x - 7}" y="${y - 7}" width="14" height="14" rx="2" fill="${c}" opacity="0.75"/>`;
+  s += K.PL('M-44 -36 L44 -36 M-44 -14 L44 -14', { sw: 1, stroke: '#7FA9C0' });
+  s += K.P('M-44 -62 Q0 -70 44 -62 L44 -54 Q0 -61 -44 -54 Z', { fill: '#7FA9C0', sw: 1.2 });
+  return { inner: s, box: [-46, -66, 92, 68] };
 }
+// The crib's mobile: a pole with an arm, a night-sky wheel hanging from it, and
+// a cloud in front of the wheel that the moon goes behind.
+const MOBILE = { h: 0.56, box: [-26, -254, 146, 256], hub: [112, -158] };
+function mobileArt() {
+  const wood = '#DDB78C', [hx] = MOBILE.hub;
+  let s = K.R(-22, -10, 44, 10, { fill: wood, rx: 3, sw: 1.4 });
+  s += K.R(-5, -236, 10, 228, { fill: wood, rx: 3, sw: 1.4 });
+  const arm = `M0 -232 Q60 -252 ${hx} -224`;
+  s += K.PL(arm, { sw: 8.5, stroke: C.ink }) + K.PL(arm, { sw: 5.5, stroke: wood });
+  s += K.L(hx, -222, hx, MOBILE.hub[1] - 50, { sw: 1.4 });
+  s += K.O(0, -236, 7, { fill: wood, sw: 1.4 });
+  return { inner: s, box: MOBILE.box };
+}
+function nightSkyArt() {
+  let s = '<defs><radialGradient id="ns" cx="0.5" cy="0.42" r="0.62"><stop offset="0" stop-color="#53639A"/><stop offset="1" stop-color="#2A3460"/></radialGradient></defs>';
+  s += `<circle cx="0" cy="0" r="50" fill="url(#ns)" stroke="${C.ink}" stroke-width="1.6"/>`;
+  s += `<circle cx="0" cy="0" r="44" fill="none" stroke="#F6D77A" stroke-width="1" stroke-dasharray="2 5" opacity="0.7"/>`;
+  s += K.moonShape(4, -31, 13);
+  for (const [x, y, r] of [[-28, 12, 5], [24, 20, 4], [-6, 33, 3.5], [33, -4, 3], [-35, -14, 3.5], [10, 4, 2.6]]) s += K.star(x, y, r);
+  s += `<circle cx="0" cy="0" r="4" fill="#C9A35A" stroke="${C.ink}" stroke-width="1"/>`;
+  return { inner: s, box: [-52, -52, 104, 104] };
+}
+const cloudArt = () => ({ inner: K.cloud(0, 0, 1.15), box: [-44, -42, 88, 56] });
 
 export const page1 = {
   id: 'p1', title: '1 · Peekaboo', kind: 'page',
   async run(d) {
-    await d.spread({ scene: 'nursery', mood: 'morning', age: 0, cues: ['p1.intro', 'p1.find', 'p1.more', 'p1.back', 'p1.end'], preload: ['p1.boo', 'p1.boo2', 'p1.moon'] });
-    const mum = await d.add({ id: 'mum', art: mumArt, state: { hide: true }, h: 0.7, x: -0.74, z: 0.1, ax: 0, hidden: true });
-    const baby = await d.add({ id: 'baby', art: babyArt, state: {}, h: 0.3, x: -0.3, z: 0.14, hidden: true, poke: (p, d) => { d.sfx.laughTiny(); hop(d, p, 0.03, 0.3); } });
-    const win = await d.add({ id: 'window', art: windowArt, h: 0.4, x: 0.82, z: -0.1, hidden: true, poke: (p, d) => d.bark('p1.moon', p, { wait: false, ambient: true }) });
-    const cloud = await d.add({ id: 'cloud', parent: win, atArt: [12, -62], art: () => ({ inner: K.cloud(0, 0, 0.9), box: [-34, -24, 66, 34] }), h: 0.1, depth: 0.01 });
-    const bed = await d.add({ id: 'bed', art: bedArt, h: 0.3, x: 0.46, z: 0.12, hidden: true });
-    const blanket = await d.add({ id: 'blanket', parent: bed, atArt: [12, -17], art: () => ({ inner: K.blanketOver(-46, 50, -6, { bump: 16 }), box: [-58, -26, 112, 34] }), h: 0.14, depth: 0.012 });
+    await d.spread({ scene: 'nursery', shot: 'close', mood: 'morning', age: 0, cues: ['p1.intro', 'p1.find', 'p1.more', 'p1.back', 'p1.end'], preload: ['p1.boo', 'p1.boo2', 'p1.moon'] });
+    // left: the mobile at the back, the crib in front, the baby in it
+    const mobile = await d.add({ id: 'mobile', art: mobileArt, h: MOBILE.h, x: -1.02, z: -0.25, ax: 0, click: false });
+    const sky = await d.wheel({ id: 'nightsky', parent: mobile, atArt: MOBILE.hub, art: nightSkyArt, h: 0.23, depth: 0.003, stops: [0, -1.2] });
+    await d.add({ id: 'cloud', parent: mobile, atArt: [MOBILE.hub[0], MOBILE.hub[1] - 30], art: cloudArt, h: 0.12, depth: 0.009, pivot: 'center', click: false });
+    const crib = await d.add({ id: 'crib', art: cribArt, h: CRIB.h, x: -0.47, z: 0.05, click: false });
+    const baby = await d.add({ id: 'baby', parent: crib, atArt: [-36, -20], art: babyArt, state: { laugh: true }, h: 0.25, depth: -0.008, poke: (p, d) => d.sfx.laughTiny() });
+    const blanket = await d.flap({ id: 'blanket', parent: crib, atArt: [64, -81], art: blanketArt, h: CRIB.h * 68 / CRIB.box[3], hinge: 'top', depth: 0.004, tapTo: 1.75, hold: 1.4, max: 2.4 });
+    // right: mum, close up, behind her hands. As they go up, you go over laughing.
+    const mum = await d.add({ id: 'mum', art: mumBustArt, h: MUM.h, x: 0.43, z: -0.26, click: false });
+    const hands = await d.flap({
+      id: 'hands', parent: mum, atArt: [0, HANDS.top], art: handsArt, h: MUM.h * HANDS.box[3] / MUM.box[3], hinge: 'top', depth: 0.006,
+      tapTo: 1.85, hold: 1.2, max: 2.7, onMove: a => { baby.spin = -0.32 * smooth(a / 1.5); },
+    });
 
-    await d.rise([mum, baby, win, bed]);
-    await d.say('p1.intro');
-
-    // 1. Find Mum: tap her, and there she is
-    let busy = false;
-    const peek = async (line = 'p1.boo', ambient = false) => {
-      busy = true;
-      mum.state.hide = false;
-      await mum.draw();
-      d.sfx.pop();
-      hop(d, mum, 0.03, 0.35);
-      baby.draw({ laugh: true });
-      const b = d.bark(line, mum, { cls: 'shout', ambient });
-      d.sfx.laughTiny();
-      await spinTo(d, baby, 0.5, 0.35, ease.out);
-      await spinTo(d, baby, 0, 0.6, ease.back);
-      await b;
-      await d.wait(0.5);
-      mum.state.hide = true;
-      await mum.draw();
-      baby.draw({ laugh: false });
-      d.sfx.fold();
-      busy = false;
+    // once she's been found twice it's a game: she's always found
+    const toy = toyVoice(d);
+    let free = false, moonOut = false;
+    hands.movable.o.on = kind => {
+      if (kind === 'opened') d.sfx.laughTiny();
+      if (free && kind === 'opened') toy(Math.random() < 0.5 ? 'p1.boo' : 'p1.boo2', mum, { cls: 'shout' });
     };
-    await d.click(mum);
-    await peek();
+    sky.movable.o.on = (kind, e) => { if (moonOut && kind === 'stop' && e.stop === 1) toy('p1.moon', sky); };
+
+    await d.say('p1.intro');
+    // 1. Lift the flap: BOO
+    await d.lift(hands, { now: true });
+    await d.bark('p1.boo', mum, { cls: 'shout' });
     await d.say('p1.find');
-
-    // 2. More: the only word you've got. Ask for her again (and again, and again)
-    await d.click([mum, baby]);
-    await peek('p1.boo2');
+    // 2. More: lift it again
+    await d.lift(hands);
+    await d.bark('p1.boo2', mum, { cls: 'shout' });
     await d.say('p1.more');
-    mum.o.poke = baby.o.poke = () => { if (!busy) peek('p1.boo2', true); };
-
-    // 3. Bring it all back, either one first: the moon from behind its cloud,
-    // the cat from under the blanket. The window and the bed are the things to tap.
-    let cloudAway = false;
+    free = true;
+    // 3. What goes away comes back: the moon from behind its cloud, the cat from under the blanket
     await d.each([
-      [win, async () => {
-        cloudAway = true;
-        d.sfx.whoosh();
-        await slideTo(d, cloud, 0.16, 0.02, 0.7, ease.out);
-        d.bark('p1.moon', win, { wait: false, ambient: true });
-        cloud.o.poke = async () => { cloudAway = !cloudAway; await slideTo(d, cloud, cloudAway ? 0.16 : 0, cloudAway ? 0.02 : 0, 0.6, ease.back); };
-      }],
-      [bed, async () => {
-        d.sfx.fold();
-        await tiltTo(d, blanket, 1.45, 0.6, ease.out);
-        d.sfx.laughTiny();
-        d.sfx.sparkle();
-        hop(d, bed, 0.02, 0.3);
-        bed.o.poke = blanket.o.poke = async () => { await tiltTo(d, blanket, blanket.tilt > 0.5 ? 0 : 1.45, 0.5); };
-      }],
+      [d.turnWheel(sky, 1, { now: true }), async () => { d.sfx.sparkle(); await d.bark('p1.moon', sky); moonOut = true; }],
+      [d.lift(blanket, { now: true }), async () => { d.sfx.sparkle(); d.sfx.laughTiny(); }],
     ]);
     await d.say('p1.back');
     await d.say('p1.end');
-    hop(d, baby, 0.05, 0.4);
     await d.pageEnd();
   },
 };
 
 // ------------------------------------------------------------------ Page 2 · The Top of the World
+// The whole kitchen, wide. ONE is in the fridge, behind its door; TIME comes
+// out of the cuckoo clock when you pull its chain; and dad stands on a V-fold
+// across the gutter with you in his hands, and a tab at the foot of the page
+// throws you up.
 export function dadArt(s) {
   const f = figure({ body: C.dad, hair: 'short', arms: [168, 168], mouth: s.groan ? 'groan' : 'smile', eyes: s.groan ? 'closed' : 'open' });
   return { inner: f.inner, box: [-44, -160, 88, 163] };
@@ -159,60 +223,109 @@ export function kidArt(s) {
   const f = figure({ kind: 'child', body: YOU, hair: 'short', arms: [165, 165], legs: s.up ? 'tuck' : 'stand', mouth: 'grin', eyes: s.up ? 'happy' : 'open', h: 100 });
   return { inner: f.inner, box: f.box };
 }
+const FRIDGE = { h: 0.5, box: [-62, -198, 124, 200] };
 function fridgeArt() {
-  return { inner: K.fridge(-30, -110, 60, 110), box: [-32, -112, 64, 114] };
+  const body = '#E9EEF0';
+  let s = K.R(-60, -196, 120, 192, { fill: body, rx: 9, sw: 1.7 });
+  s += K.R(-54, -190, 108, 52, { fill: '#F3F6F7', rx: 4, sw: 1.3 }) + K.R(38, -180, 6, 30, { fill: '#B7C2C8', rx: 3, sw: 1 });
+  s += '<defs><radialGradient id="fl" cx="0.5" cy="0.15" r="0.9"><stop offset="0" stop-color="#FFFDF0"/><stop offset="1" stop-color="#E9EFE6"/></radialGradient></defs>';
+  s += `<rect x="-54" y="-132" width="108" height="122" fill="url(#fl)" stroke="${C.ink}" stroke-width="1.3"/>`;
+  for (const y of [-98, -62, -34]) s += K.R(-52, y, 104, 3.5, { fill: '#D5E0E5', sw: 0.8 });
+  // milk and a cheese on the top shelf
+  s += K.R(-40, -128, 16, 30, { fill: '#FFFFFF', rx: 3, sw: 1.2 }) + K.R(-40, -128, 16, 7, { fill: C.blue, rx: 2, sw: 1 });
+  s += K.P('M10 -98 L34 -98 L34 -110 L10 -104 Z', { fill: C.yellow, sw: 1.2 });
+  // eggs and a jelly below
+  for (const x of [-38, -28, -18]) s += K.E(x, -42, 5, 7, { fill: '#F7EBD6', sw: 1 });
+  s += K.P('M12 -34 L14 -52 Q24 -58 34 -52 L36 -34 Z', { fill: '#E1706A', sw: 1.2 });
+  s += K.R(-50, -30, 100, 18, { fill: '#DDEBE4', rx: 3, sw: 1.1 });
+  s += K.R(-50, -6, 12, 4, { fill: '#8E9AA0', sw: 0.8 }) + K.R(38, -6, 12, 4, { fill: '#8E9AA0', sw: 0.8 });
+  return { inner: s, box: FRIDGE.box };
 }
-function clockArt(s) {
-  return { inner: K.L(0, -40, 0, 0, { sw: 2.2 }) + K.cuckoo(0, -88, {}), box: [-18, -96, 36, 98] };
+function fridgeDoorArt() {
+  let s = K.R(-56, -126, 112, 126, { fill: '#E9EEF0', rx: 5, sw: 1.6 });
+  s += K.R(40, -102, 7, 50, { fill: '#B7C2C8', rx: 3, sw: 1.1 });
+  s += K.R(-42, -108, 46, 38, { fill: '#FFFDF6', sw: 1.1 }) + K.O(-30, -97, 6, { fill: C.yellow, sw: 0.8 });
+  s += K.PL('M-40 -76 Q-28 -90 -16 -80 T 2 -80', { sw: 1.8, stroke: '#7FA06A' });
+  s += K.O(-18, -108, 4, { fill: C.red, sw: 1 }) + K.O(-30, -40, 5, { fill: C.blue, sw: 1 }) + K.O(14, -30, 5, { fill: '#6FA36B', sw: 1 });
+  return { inner: s, box: [-58, -128, 116, 130] };
 }
-function birdArt() {
+const CLOCK = { h: 0.25, box: [-56, -150, 112, 152] };
+function clockArt() {
+  const wood = '#A8734A', dark = '#7A4E30';
+  let s = K.R(-40, -96, 80, 92, { fill: wood, rx: 3, sw: 1.6 });
+  s += K.P('M-56 -90 L0 -148 L56 -90 L47 -86 L0 -134 L-47 -86 Z', { fill: dark, sw: 1.6 });
+  s += K.P('M-40 -92 L0 -134 L40 -92 Z', { fill: wood, sw: 1.2 });
+  s += K.R(-8, -118, 16, 16, { fill: '#3B2C24', rx: 2, sw: 1.2 });
+  s += K.O(0, -52, 23, { fill: C.paper, sw: 1.5 });
+  for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; s += K.L(Math.sin(a) * 18, -52 - Math.cos(a) * 18, Math.sin(a) * 21, -52 - Math.cos(a) * 21, { sw: 1.2 }); }
+  s += K.L(0, -52, 0, -66, { sw: 2 }) + K.L(0, -52, 9, -48, { sw: 2 }) + K.O(0, -52, 2.2, { fill: C.ink, sw: 0 });
+  s += K.P('M-40 -8 Q-30 -20 -20 -8 Q-10 -20 0 -8 Q10 -20 20 -8 Q30 -20 40 -8 L40 -4 L-40 -4 Z', { fill: dark, sw: 1.1 });
+  return { inner: s, box: CLOCK.box };
+}
+function chainArt() {
+  let s = '';
+  for (let y = -62; y < -20; y += 7) s += K.E(0, y, 2.4, 3.8, { fill: 'none', stroke: '#8E6A3A', sw: 1.4 });
+  s += K.P('M0 -22 Q-8 -14 -7 -6 Q-5 0 0 2 Q5 0 7 -6 Q8 -14 0 -22 Z', { fill: '#8A5A34', sw: 1.3 });
+  for (const y of [-14, -8, -2]) s += K.PL(`M-5 ${y} Q0 ${y + 3} 5 ${y}`, { sw: 1, stroke: '#5E3B20' });
+  return { inner: s, box: [-9, -66, 18, 69] };
+}
+function birdArt(s) {
   const inner = K.L(-20, 0, -4, 0, { sw: 1.6 }) + K.E(4, -2, 9, 6.5, { fill: C.yellow, sw: 1.3 }) + `<polygon points="12,-4 19,-1 12,1" fill="${C.red}"/>` + `<circle cx="6" cy="-4" r="1.2" fill="${C.ink}"/>` +
     K.R(-6, 6, 44, 20, { fill: C.paper, rx: 3, sw: 1.2 });
-  return { inner, box: [-22, -12, 62, 40], labels: [{ t: 'TIME', x: 16, y: 16.5, size: 13, weight: 800 }] };
+  return { inner, box: [-22, -12, 62, 40], labels: s.word === false ? [] : [{ t: 'TIME', x: 16, y: 16.5, size: 13, weight: 800 }] };
 }
 function lampArt() {
   return { inner: K.L(0, -120, 0, 0, { sw: 2.4 }) + K.R(-14, 0, 28, 4, { fill: C.ink, sw: 1 }) + K.P('M-9 -120 L9 -120 L18 -100 L-18 -100 Z', { fill: C.yellow, sw: 1.4 }), box: [-20, -122, 40, 128] };
 }
-function skyArt() {
-  return { inner: K.L(0, -36, 0, 80, { sw: 2.2 }) + K.R(-70, -80, 140, 46, { fill: C.sky, rx: 10 }) + K.cloud(14, -52, 0.75), box: [-72, -82, 144, 162] };
-}
-function doorArt(s) { return { inner: K.door(-26, -96, 52, 96, { open: false }), box: [-28, -98, 56, 100] }; }
+function doorArt() { return { inner: K.door(-26, -96, 52, 96, { open: false }), box: [-28, -98, 56, 100] }; }
 
 export const page2 = {
   id: 'p2', title: '2 · The Top of the World', kind: 'page',
   async run(d) {
-    await d.spread({ scene: 'kitchen', mood: 'morning', age: 0.03, cues: ['p2.words', 'p2.up', 'p2.lying1', 'p2.lying2', 'p2.capital', 'p2.end'], preload: ['p2.kid', 'p2.kid.small', 'p2.dad.last1', 'p2.dad.last2', 'p2.dad.really', 'p2.dad.groan'] });
-    const fridge = await d.add({ id: 'fridge', art: fridgeArt, h: 0.46, x: -0.98, z: -0.02, hidden: true });
-    const mag = await d.add({ id: 'magnets', parent: fridge, atArt: [0, -64], art: () => magnets('ONE'), h: 0.095, depth: 0.008 });
-    const clock = await d.add({ id: 'clock', art: clockArt, h: 0.36, x: -0.52, z: -0.16, hidden: true });
-    const bird = await d.add({ id: 'bird', parent: clock, atArt: [0, -86], art: birdArt, h: 0.12, depth: -0.004, hidden: true });
-    const door = await d.add({ id: 'door', art: doorArt, h: 0.3, x: -0.2, z: -0.22, hidden: true, poke: (p, d) => d.sfx.creak(0.9, 1.1) });
-    const sky = await d.add({ id: 'sky', art: skyArt, h: 0.5, x: 0.52, z: -0.46, fall: 'forward', hidden: true });
-    const lamp = await d.add({ id: 'lamp', art: lampArt, h: 0.5, x: 0.98, z: -0.02, hidden: true });
-    const dad = await d.add({ id: 'dad', art: dadArt, state: {}, h: 0.7, x: 0.48, z: 0.12, ax: 0, hidden: true });
-    const kid = await d.add({ id: 'kid', parent: dad, atArt: [0, -112], art: kidArt, state: {}, h: 0.3, ax: 0, depth: 0.012, poke: (p, d) => d.sfx.laughTiny() });
-    await d.rise([fridge, clock, door, sky, lamp, dad]);
+    await d.spread({ scene: 'kitchen', shot: 'wide', mood: 'morning', age: 0.03, cues: ['p2.words', 'p2.up', 'p2.lying1', 'p2.lying2', 'p2.capital', 'p2.end'], preload: ['p2.kid', 'p2.kid.small', 'p2.dad.last1', 'p2.dad.last2', 'p2.dad.really', 'p2.dad.groan'] });
+    const wall = d.pieces.find(p => p.id === 'scenery-back-L' && p.spread === d.made);
+    // the fridge, with ONE in it behind the door
+    const fridge = await d.add({ id: 'fridge', art: fridgeArt, h: FRIDGE.h, x: -0.97, z: -0.12, click: false });
+    const one = await d.add({ id: 'magnets', parent: fridge, atArt: [0, -64], art: () => magnets('ONE'), h: 0.06, depth: 0.003, click: false });
+    const door = await d.flap({ id: 'fridgedoor', parent: fridge, atArt: [-58, -71], art: fridgeDoorArt, h: FRIDGE.h * 130 / FRIDGE.box[3], hinge: 'left', depth: 0.007, tapTo: 1.95, max: 2.5 });
+    // the cuckoo clock on the wall: pull its chain and the bird comes up with TIME
+    const clock = await d.add({ id: 'clock', parent: wall, atArt: [40, -112], art: clockArt, h: CLOCK.h, depth: 0.006, click: false });
+    const bird = await d.add({ id: 'bird', parent: clock, atArt: [0, -40], art: birdArt, state: { word: true }, h: 0.075, depth: -0.003, click: false });
+    const chain = await d.tab({ id: 'chain', parent: clock, atArt: [14, -3], art: chainArt, h: 0.1, travel: 0.05, onMove: s => { bird.slide = [0, smooth(s) * 0.17]; } });
+    await d.add({ id: 'door', art: doorArt, h: 0.3, x: -0.25, z: -0.26 });
+    await d.add({ id: 'lamp', art: lampArt, h: 0.5, x: 1.0, z: -0.08 });
+    // dad, on a V-fold across the gutter, and you in his hands
+    const dad = await d.add({ id: 'dad', art: dadArt, state: {}, h: 0.64, mount: 'vfold', z: -0.17 });
+    // (behind his hands, on a clear strip that runs down behind him)
+    const kid = await d.add({ id: 'kid', parent: dad, atArt: [0, -112], art: kidArt, state: {}, h: 0.3, ax: 0, depth: -0.006, strip: { len: 0.42, top: 0.4 }, poke: (p, d) => d.sfx.laughTiny() });
+    // the tab that throws you: pull it and up you go; let go and there are his hands
+    let H = 0.26;
+    const up = await d.tab({
+      id: 'uptab', edge: 'bottom', x: 0.17, icon: 'up', spring: true, travel: 0.1,
+      onMove: s => { kid.lift = smooth(s) * H; },
+      on: kind => {
+        if (kind === 'pulled') { d.sfx.whoosh(true); if (H > 0.2) kid.draw({ up: true }); }
+        if (kind === 'back') { d.sfx.thump(); kid.poke(); if (kid.state.up) kid.draw({ up: false }); }
+      },
+    });
 
-    // 1. Two more words, either one first: ONE off the fridge, TIME out of the
-    // clock. They fly up and stand either side of MORE.
+    // 1. Two more words, either first: ONE from the fridge, TIME from the clock.
+    // They float up and stand either side of MORE.
+    await d.reveal();
     const words = d.lines.words(['MORE']);
     await d.each([
-      [fridge, async () => {
+      [d.lift(door, { now: true }), async () => {
         d.sfx.pop();
-        await hop(d, mag, 0.04, 0.3);
-        const fly = flyUp(d, mag, words, 'ONE', { at: 'start' });
-        mag.setVisible(false);
+        const fly = flyUp(d, one, words, 'ONE', { at: 'start' });
+        one.setVisible(false);
         await fly;
         d.sfx.tick();
       }],
-      [clock, async () => {
+      [d.pull(chain, { now: true }), async () => {
         d.sfx.cuckoo();
-        bird.setVisible(true);
-        await slideTo(d, bird, 0.08, 0, 0.35, ease.back);
-        await d.wait(0.35);
-        d.sfx.pop();
+        await d.wait(0.2);
         const fly = flyUp(d, bird, words, 'TIME', { at: 'end' });
-        bird.setVisible(false);
+        bird.draw({ word: false });
         await fly;
         d.sfx.tick();
       }],
@@ -221,35 +334,41 @@ export const page2 = {
     await d.wait(0.6);
     await d.say('p2.words');
 
-    // 2. Up: tap him (or you), and up you go. When he says it's the last one, ask for another
-    const both = [dad, kid];
-    const throwUp = async (o) => { kid.draw({ up: true }); await toss(d, kid, o); kid.draw({ up: false }); };
-    await d.click(both);
-    const up = d.say('p2.up');
-    await d.wait(1.2);
-    await throwUp({ height: 0.5, up: 1.1, hang: 0.5, down: 0.8 });
-    await up;
+    // 2. UP. When he says it's the last one, ask for another.
+    const said = d.say('p2.up');
+    await d.pull(up, { now: true });
+    await said;
     await d.bark('p2.dad.last1', dad);
     await d.say('p2.lying1');
-    await d.click(both);
+    await d.pull(up);
     await d.bark('p2.kid', kid, { cls: 'shout' });
-    await throwUp({ height: 0.56, up: 1.0, hang: 0.4, down: 0.8 });
     await d.bark('p2.dad.last2', dad);
     await d.say('p2.lying2');
 
-    // 3. Mean it: one tap for each word, and every letter a capital
+    // 3. Mean it: a tug for each word, and each word goes up in capitals
+    H = 0.08;
     const ch = d.lines.charge(['one', 'more', 'time'], { speaker: 'kid' });
     d.lines.pin(ch.row);
-    await tapToShout(d, kid, ch, both);
+    for (let i = 1; i <= 3; i++) {
+      await d.pull(up);
+      ch.set(i);
+      d.sfx.tick();
+      kid.poke();
+    }
+    await d.wait(0.3);
     d.lines.clear();
     await d.bark('p2.kid', kid, { cls: 'shout' });
     dad.draw({ groan: true });
     d.sfx.creak(1.0, 0.9);
     await d.bark('p2.dad.groan', dad);
     dad.draw({ groan: false });
+    // the big one: the camera looks up after you
+    H = 0.44;
+    d.stage.moveCamera({ pos: [0, 1.4, 3.05], look: [0, 0.74, -0.12] }, 1.6);
     const cap = d.say('p2.capital');
-    await throwUp({ height: 0.72, up: 1.3, hang: 0.9, down: 0.9 });
+    await d.pull(up);
     await cap;
+    d.stage.moveCamera(d.POSE.wide, 1.8);
     await d.say('p2.end');
     await d.pageEnd();
   },
@@ -266,7 +385,6 @@ export function foxSays(x, y, kind) {
       K.L(x, y - 9, x, y + 2, { sw: 4, stroke: C.red }) + `<circle cx="${x}" cy="${y + 7}" r="2.3" fill="${C.red}"/>`;
   }
   if (kind === 'there') return K.E(x, y, 15, 10, { fill: '#F2EEE6', stroke: '#8E877C', sw: 1.2 }) + [-6, 0, 6].map(dx => `<circle cx="${x + dx}" cy="${y}" r="1.6" fill="#8E877C"/>`).join('');
-  // nobody there
   return K.E(x, y, 14, 10, { fill: '#F2EEE6', stroke: '#8E877C', sw: 1.2 }) + `<path d="M${x - 4} ${y - 3} Q${x - 4} ${y - 7} ${x} ${y - 7} Q${x + 4} ${y - 7} ${x + 4} ${y - 3} Q${x + 4} ${y - 1} ${x} ${y} L${x} ${y + 2}" fill="none" stroke="#8E877C" stroke-width="1.8" stroke-linecap="round"/><circle cx="${x}" cy="${y + 5.5}" r="1.2" fill="#8E877C"/>`;
 }
 // Page numbers as dots, so the little book has no words in it.
@@ -291,7 +409,7 @@ function storyBookArt(s) {
     ];
     inner += pics[pageNo - 1]() + K.scribble(-62, -68, 40, 1) + K.scribble(18, -68, 40, 1);
   } else {
-    inner += K.E(-40, -26, 22, 10, { fill: '#5C5048', sw: 1.2 });   // the den
+    inner += K.E(-40, -26, 22, 10, { fill: '#5C5048', sw: 1.2 });
     if (s.fox) {
       inner += s.animal === 'cat' ? K.cat(-38, -36, 0.7) : K.fox(-40, -34, 1.1, {});
       inner += foxSays(36, -42, s.word === 'THERE' ? 'there' : 'again');
@@ -302,97 +420,148 @@ function storyBookArt(s) {
   }
   return { inner, box: [-w / 2 - 4, -h - 16, w + 8, h + 18] };
 }
-function slippersArt(s) {
-  return { inner: K.slipper(-14, 0, { tail: !!s.tail }) + K.slipper(22, 2, {}), box: [-30, -34, 78, 38] };
-}
-function kidInBedArt(s) {
-  const b = K.bed(0, 0, 150, { head: 'left' });
-  const lyingKid = K.lying(-70, b.top + 2, 132, YOU, { eyes: s.eyes || 'open', mouth: s.eyes === 'closed' ? 'smile' : 'smile', sit: 12, blanket: '#D7C9E8' });
-  return { inner: b.s + lyingKid, box: [-79, -62, 158, 64] };
-}
 function mumSitArt(s) {
   const f = figure({ body: C.mum, hair: 'long', hairColor: '#6B4A34', legs: 'sit', arms: [55, 55], eyes: s.tired ? 'closed' : 'open', mouth: 'smile' });
   const chair = K.L(-20, -50, -20, 0, { sw: 2.4 }) + K.L(20, -26, 20, 0, { sw: 2.4 }) + K.R(-24, -30, 48, 5, { fill: C.wood, sw: 1.2 }) + K.L(-20, -50, -20, -90, { sw: 3, stroke: C.wood });
   return { inner: chair + f.inner, box: [-48, -128, 96, 131] };
 }
+const toyboxArt = () => ({ inner: K.toybox(-22, -34, 44, 34), box: [-24, -36, 48, 38] });
+const foxArt = () => ({ inner: K.fox(0, -7, 1.6), box: [-28, -44, 78, 46] });
+// The wheel that turns the little book's pages: a card disc inside the page,
+// its rim sticking out of the foot of the page for a thumb to turn.
+const PAGE_STOPS = [0, -0.62, -1.24, -1.86];
+function pageWheelArt() {
+  let s = `<circle cx="0" cy="0" r="50" fill="#E9D7B4" stroke="${C.ink}" stroke-width="1.6"/>`;
+  for (let i = 0; i < 48; i++) { const a = i * Math.PI / 24; s += K.L(Math.cos(a) * 46, Math.sin(a) * 46, Math.cos(a) * 50, Math.sin(a) * 50, { sw: 1.1, stroke: '#9C8668' }); }
+  s += `<circle cx="0" cy="0" r="40" fill="#F6EBD3" stroke="#9C8668" stroke-width="1"/>`;
+  for (let k = 0; k < 4; k++) {
+    const a0 = k * Math.PI / 2 + 0.25, a1 = a0 + 1.05, r = 32;
+    s += K.PL(`M${(Math.cos(a0) * r).toFixed(1)} ${(Math.sin(a0) * r).toFixed(1)} A${r} ${r} 0 0 1 ${(Math.cos(a1) * r).toFixed(1)} ${(Math.sin(a1) * r).toFixed(1)}`, { sw: 4, stroke: C.red });
+    const hx = Math.cos(a1) * r, hy = Math.sin(a1) * r, tx = -Math.sin(a1), ty = Math.cos(a1);
+    s += `<path d="M${(hx + tx * 7).toFixed(1)} ${(hy + ty * 7).toFixed(1)} L${(hx - ty * 6).toFixed(1)} ${(hy + tx * 6).toFixed(1)} L${(hx + ty * 6).toFixed(1)} ${(hy - tx * 6).toFixed(1)} Z" fill="${C.red}"/>`;
+  }
+  s += `<circle cx="0" cy="0" r="5" fill="#C9A35A" stroke="${C.ink}" stroke-width="1"/>`;
+  return { inner: s, box: [-52, -52, 104, 104] };
+}
+// You in bed: the bed with the covers over your legs, and you from the waist
+// up, on a pivot at your hips. A tab at the edge of the page sits you up.
+function bedArt() {
+  const b = K.bed(0, 0, 150, { head: 'left' });
+  let s = b.s;
+  s += K.P(`M-34 ${b.top + 6} Q-32 ${b.top - 14} -16 ${b.top - 14} L64 ${b.top - 12} Q74 ${b.top - 10} 74 ${b.top + 6} Z`, { fill: '#D7C9E8', sw: 1.4 });
+  for (const x of [0, 24, 48]) s += K.PL(`M${x} ${b.top - 12} Q${x + 2} ${b.top - 2} ${x} ${b.top + 5}`, { stroke: '#A897C2', sw: 2 });
+  return { inner: s, box: [-79, -62, 158, 64] };
+}
+const pillowArt = () => ({ inner: K.E(0, -8, 18, 8, { fill: C.paper, sw: 1.3 }), box: [-20, -17, 40, 18] });
+function kidUpArt(s) {
+  const r = 14, hy = -64, eyes = s.eyes || 'open';
+  let inner = K.P('M-17 0 L-17 -36 Q-16 -48 -6 -50 L6 -50 Q16 -48 17 -36 L17 0 Z', { fill: YOU, sw: 1.5 });
+  inner += K.L(-14, -44, -20, -14, { sw: 8.5, stroke: C.ink }) + K.L(-14, -44, -20, -14, { sw: 6, stroke: YOU });
+  inner += K.L(14, -44, 20, -14, { sw: 8.5, stroke: C.ink }) + K.L(14, -44, 20, -14, { sw: 6, stroke: YOU });
+  inner += K.O(-20, -13, 4, { fill: C.skin, sw: 1.1 }) + K.O(20, -13, 4, { fill: C.skin, sw: 1.1 });
+  inner += K.O(0, hy, r, { fill: C.skin, sw: 1.4 });
+  inner += K.hairShape(0, hy, r, 'short', C.hair);
+  inner += K.face(0, hy, r, eyes, eyes === 'closed' ? 'smile' : 'grin');
+  return { inner, box: [-26, -82, 52, 84] };
+}
+function lamp3Art() {
+  return { inner: K.L(0, -70, 0, 0, { sw: 2.4 }) + K.R(-12, -2, 24, 4, { fill: C.ink, sw: 1 }) + K.P('M-8 -70 L8 -70 L16 -54 L-16 -54 Z', { fill: C.yellow, sw: 1.4 }), box: [-18, -72, 36, 76] };
+}
+function cordArt() {
+  return { inner: K.L(0, -48, 0, -9, { sw: 1.2, stroke: '#7E6A52' }) + K.O(0, -5, 4.5, { fill: '#C98F5A', sw: 1.1 }), box: [-6, -50, 12, 51] };
+}
+// the slot the fox's strip runs in, printed on the left page
+function foxSlot(ctx, { xy }) {
+  const [x0, y] = xy(-0.76, 0.245), [x1] = xy(-0.16, 0.245);
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(60,40,28,0.55)'; ctx.lineWidth = 7;
+  ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,248,232,0.5)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(x0, y + 5); ctx.lineTo(x1, y + 5); ctx.stroke();
+  ctx.restore();
+}
 
 export const page3 = {
   id: 'p3', title: '3 · The Fox on Page Four', kind: 'page',
   async run(d) {
-    await d.spread({ scene: 'bedroom', mood: 'lamp', age: 0.06, cues: ['p3.intro', 'p3.fox', 'p3.again', 'p3.words', 'p3.sleep', 'p3.end'], preload: ['p3.mum.read', 'p3.mum.empty', 'p3.mum.there', 'p3.mum.cat', 'p3.mum.sleepy', 'p3.mum.end', 'p3.kid', 'p3.kid.again', 'p3.kid.fox', 'p3.kid.sleepy'] });
-    const mum = await d.add({ id: 'mum', art: mumSitArt, state: {}, h: 0.56, x: -0.8, z: 0.04, ax: 0, hidden: true });
-    const slippers = await d.add({ id: 'slippers', art: slippersArt, state: { tail: true }, h: 0.22, x: -1.0, z: 0.24, hidden: true });
-    const toys = await d.add({ id: 'toybox', art: () => ({ inner: K.toybox(-22, -34, 44, 34), box: [-24, -36, 48, 38] }), h: 0.15, x: -0.42, z: -0.24, hidden: true, poke: (p, d) => { d.sfx.poke(); hop(d, p, 0.03, 0.3); } });
-    const bed = await d.add({ id: 'kidbed', art: kidInBedArt, state: { eyes: 'open' }, h: 0.34, x: 0.7, z: 0.06, hidden: true });
-    const book = await d.add({ id: 'storybook', art: storyBookArt, state: { page: 1, fox: false, word: 'AGAIN', animal: 'fox' }, h: 0.32, x: -0.3, z: 0.13, hidden: true });
-    const lamp = await d.add({ id: 'lamp', art: () => ({ inner: K.L(0, -70, 0, 0, { sw: 2.4 }) + K.R(-12, -2, 24, 4, { fill: C.ink, sw: 1 }) + K.P('M-8 -70 L8 -70 L16 -54 L-16 -54 Z', { fill: C.yellow, sw: 1.4 }), box: [-18, -72, 36, 76] }), h: 0.3, x: 0.2, z: -0.18, hidden: true });
-    // the fox, hiding in a slipper
-    const fox = await d.add({ id: 'fox', art: () => ({ inner: K.fox(0, -7, 1.6), box: [-28, -44, 78, 46] }), h: 0.13, x: -0.88, z: 0.28, hidden: true, click: false });
-    await d.rise([mum, slippers, toys, bed, book, lamp]);
-    await d.say('p3.intro');
+    await d.spread({ scene: 'bedroom', shot: 'two', mood: 'lamp', age: 0.06, left: { draw: foxSlot }, cues: ['p3.intro', 'p3.fox', 'p3.again', 'p3.words', 'p3.sleep', 'p3.end'], preload: ['p3.mum.read', 'p3.mum.empty', 'p3.mum.there', 'p3.mum.cat', 'p3.mum.sleepy', 'p3.mum.end', 'p3.kid', 'p3.kid.again', 'p3.kid.fox', 'p3.kid.sleepy'] });
+    // left: mum in her chair, the little book in front of her, its page wheel, and the toy box
+    const mum = await d.add({ id: 'mum', art: mumSitArt, state: {}, h: 0.56, x: -0.46, z: -0.2, ax: 0 });
+    const book = await d.add({ id: 'storybook', art: storyBookArt, state: { page: 1, fox: false, word: 'AGAIN', animal: 'fox' }, h: 0.32, x: -0.86, z: 0.06 });
+    const pages = await d.wheel({
+      id: 'pagewheel', art: pageWheelArt, h: 0.21, x: -0.86, z: PD / 2 - 0.035, under: true, stops: PAGE_STOPS,
+      on: (kind, e) => { if (kind === 'stop') { d.sfx.flip(); book.draw({ page: e.stop + 1 }); } },
+    });
+    await d.add({ id: 'toybox', art: toyboxArt, h: 0.15, x: -0.3, z: 0.3, poke: (p, d) => d.sfx.poke() });
+    // the fox, hiding behind the toy box (his tail gives him away), stands on a
+    // strip in a slot; its tab sticks out of the left edge of the page
+    const LEN = 680, out = 0.09;
+    const strip = await d.tab({ id: 'foxtab', edge: 'left', z: 0.245, out, head: 0.075, art: () => tabArt({ icon: 'arrow', len: LEN }), travel: 0.44, spring: false });
+    const fox = await d.add({ id: 'fox', parent: strip, atArt: [0, -(PW + out - 0.235) / (0.075 / 46)], art: foxArt, h: 0.11, stand: true, yaw: Math.PI / 2, depth: 0, click: false });
+    // right: you in bed, the tab that sits you up, the lamp and its cord
+    const bed = await d.add({ id: 'bed', art: bedArt, h: 0.3, x: 0.6, z: 0.04, click: false });
+    await d.add({ id: 'pillow', parent: bed, atArt: [-50, -27], art: pillowArt, h: 0.05, depth: -0.009, click: false });
+    const kid = await d.add({ id: 'kid', parent: bed, atArt: [-14, -30], art: kidUpArt, state: { eyes: 'open' }, h: 0.21, depth: -0.005 });
+    kid.spin = Math.PI / 2;
+    const sit = await d.tab({ id: 'sittab', edge: 'right', z: 0.12, icon: 'arrow', spring: true, travel: 0.09, onMove: s => { kid.spin = Math.PI / 2 * (1 - smooth(s)); } });
+    const lamp = await d.add({ id: 'lamp', art: lamp3Art, h: 0.3, x: 0.16, z: -0.22 });
+    const cord = await d.tab({ id: 'cord', parent: lamp, atArt: [12, -55], art: cordArt, h: 0.085, travel: 0.035 });
 
-    // 1. Find the fox: open the book at page four (he's not there), look in the
-    // slipper, and he hops home by himself
-    await d.click(book);
-    for (let pg = 2; pg <= 4; pg++) { d.sfx.flip(); await book.draw({ page: pg }); await d.wait(0.3); }
+    await d.say('p3.intro');
+    // 1. Find the fox: turn the little book to page four. The den is empty.
+    await d.turnWheel(pages, 3, { now: true });
     await d.bark('p3.mum.empty', mum);
-    await d.click(slippers);
-    d.sfx.pop();
-    await slippers.draw({ tail: false });
-    fox.setVisible(true);
-    await fox.rise(0.45);
-    await hop(d, fox, 0.05, 0.4);
+    // the tail behind the toy box: slide him home, and in he hops
+    await d.pull(strip, { now: true });
     d.sfx.whoosh(true);
-    const fx = fox.root.position.x, fz = fox.root.position.z;
-    await d.stage.animate(0.9, t => { fox.root.position.x = lerp(fx, -0.36, t); fox.root.position.z = lerp(fz, 0.17, t); fox.lift = Math.sin(Math.PI * t) * 0.16; }, ease.linear);
     fox.setVisible(false);
-    await book.draw({ fox: true });
+    await book.draw({ page: 4, fox: true });
     d.sfx.pop();
-    hop(d, book, 0.03, 0.3);
+    d.sfx.sparkle();
     await d.bark('p3.mum.read', mum);
     await d.say('p3.fox');
 
-    // 2. Keep her honest: ask again, and when she reads it wrong, tap the book
-    const ask = async () => { await d.click(bed); await d.bark('p3.kid', bed, { cls: 'shout' }); };
+    // 2. One more time: sit up and ask. And when she reads it wrong, point at the book.
+    const ask = async (cls = 'shout') => { await d.pull(sit); await d.bark('p3.kid', kid, { cls }); };
+    const toPageFour = () => { if (pages.movable.at !== 3) return d.turnWheel(pages, 3); };
     await ask();
-    await book.draw({ word: 'THERE' });
+    await toPageFour();
     await d.bark('p3.mum.there', mum);
     await d.click(book);
     d.sfx.tick();
-    await book.draw({ word: 'AGAIN' });
-    await d.bark('p3.kid.again', bed, { cls: 'shout' });
+    await d.bark('p3.kid.again', kid, { cls: 'shout' });
     await d.say('p3.again');
     await ask();
-    await book.draw({ animal: 'cat' });
+    await toPageFour();
     await d.bark('p3.mum.cat', mum);
     await d.click(book);
     d.sfx.tick();
-    await book.draw({ animal: 'fox' });
-    await d.bark('p3.kid.fox', bed, { cls: 'shout' });
+    await d.bark('p3.kid.fox', kid, { cls: 'shout' });
     await d.say('p3.words');
 
-    // 3. Sleep: one more, and the room gets darker and the eyes get heavier
-    const dim = (k) => {
-      const m = d.stage.mood;
-      const from = { lamp: m.lamp, hemiI: m.hemiI, exposure: m.exposure };
-      return d.stage.animate(1.5, t => {
-        m.lamp = lerp(from.lamp, from.lamp * k, t); m.hemiI = lerp(from.hemiI, from.hemiI * k, t); m.exposure = lerp(from.exposure, from.exposure * (0.5 + k / 2), t);
-        d.stage._applyMood();
-      });
-    };
-    await d.click(bed);
-    await d.bark('p3.kid', bed);
+    // 3. Sleep: one more, and the lamp
+    await ask('');
     mum.draw({ tired: true });
-    dim(0.8);
     await d.bark('p3.mum.sleepy', mum, { cls: 'soft' });
-    await bed.draw({ eyes: 'happy' });
-    await d.wait(0.4);
-    await d.bark('p3.kid.sleepy', bed, { cls: 'soft' });
-    dim(0.75);
-    await bed.draw({ eyes: 'closed' });
+    await d.bark('p3.kid.sleepy', kid, { cls: 'soft' });
+    await d.pull(cord);
+    d.sfx.tick();
+    dim(d, 0.62);
+    kid.draw({ eyes: 'closed' });
     await d.say('p3.sleep');
     await d.bark('p3.mum.end', mum, { cls: 'soft' });
     await d.say('p3.end');
     await d.pageEnd();
   },
 };
+
+// The lamp goes down: the room gets darker.
+function dim(d, k) {
+  const m = d.stage.mood;
+  const from = { lamp: m.lamp, hemiI: m.hemiI, exposure: m.exposure };
+  return d.stage.animate(1.5, t => {
+    m.lamp = lerp(from.lamp, from.lamp * k, t); m.hemiI = lerp(from.hemiI, from.hemiI * k, t); m.exposure = lerp(from.exposure, from.exposure * (0.5 + k / 2), t);
+    d.stage._applyMood();
+  });
+}

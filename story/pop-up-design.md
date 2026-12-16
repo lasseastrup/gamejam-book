@@ -1,0 +1,173 @@
+# How the book works: pop-up design
+
+This is the paper engineering behind *One More Time*: what real movable books do,
+how the game copies them, and how each spread is built. It replaces the
+"pop-ups appear when you tap" rules in `puzzles.md` wherever they disagree.
+
+## The rule
+
+**Things stand up because the page opens.** A real pop-up is driven by the
+page: the reader opens the spread and the paper inside it rises with the
+page. After the page has landed, nothing appears, pops or slides by itself.
+
+**After that, only the reader moves things.** Every change on an open page is a
+mechanism the reader works by hand: a tab to pull, a flap to lift, a wheel to
+turn, or an arm to swing. Each one is big enough for a fingertip.
+
+**Paper does what paper does.** A flap falls back when you let go. A tab with
+an elastic springs home, and one without stays where you leave it. A wheel
+clicks into its notch. Everything folds flat when the book closes, inside the
+page edges.
+
+**The reader turns the pages.** You drag the cover open and drag each page
+over by its edge, and the page has weight and swing. A tap only lifts the
+page's edge a little, to show that it wants dragging; after a few seconds a
+hand shows how. Space, Enter or → turns it for you.
+
+## What real paper engineering does
+
+Research notes. The sources are listed at the end.
+
+| Mechanism | How it works in a real book | In the game |
+|---|---|---|
+| **V-fold** | A card glued across the gutter at an angle. Opening the spread pushes it up and out; the angle of the glue lines sets how far it leans. | `mount: 'vfold'`: a card folded down the middle, straddling the gutter (dad, the act marks). The default, `mount: 'wing'`, is a card on its own small V-fold on one page. Each one stands at 100° if it can still fold flat inside the page edges, or else at the nearest angle that can. |
+| **Parallel fold (layer)** | A box scored parallel to the spine lifts a flat plane off the page. Several of them make layered scenery at different depths. | The backdrops: the sky or wall stands on the crease (`crease: true`), and the hills are a second layer just in front (`layer: 1`). Both rise with the page. |
+| **Pull-tab** | A paper strip in a slot. Pulling it slides, turns or changes something. Some have an elastic and spring back; some stay. | `d.tab({ edge, travel, spring, onMove })`: a strip out of the page's edge. `d.tab({ parent })`: a cord or chain hanging off a card. |
+| **Lift-the-flap** | A hinged paper door over a hidden picture. It falls back when let go unless it is folded past upright. | `d.flap({ hinge, tapTo, hold, max })`. Gravity, a little stiffness, and a fall back to shut. |
+| **Volvelle** | A paper wheel on a rivet. Turning it shows a new picture through a window, with notches to stop at. | `d.wheel({ stops })`: drag it round; it settles into the nearest notch. |
+| **Swinging arm / pivot** | A linkage on a pivot, often driven by the spine, swings a figure across the spread. | `d.wheel({ range })` used as an arm; `d.swing(arm, end)`. |
+| **Clear acetate** | Clear plastic strips hold up things that should look like they float: a thrown child, a bird, a cloud. | `strip: { len }` on a card: a clear strip under it, catching the light. |
+
+## The engine
+
+- `book.js`: the cover and pages are hinged frames. The reader drags them
+  (`armTurn`), with inertia, a little overshoot and a landing. `newSpread()`
+  makes the spread under the page being turned, and its angle drives every
+  pop-up in it.
+- `pieces.js`: cards on mounts (`wing`, `vfold`, `flat`, or a `parent` card).
+  `stand: true` makes a child card stand up with the page. `strip` adds clear
+  acetate. `_fitAlpha` picks each V-fold's angle so it folds flat.
+- `movables.js`: `PullTab`, `Flap` and `Wheel`. Each takes a drag, or a tap
+  that does the whole move, and reports `pulled`, `back`, `opened`, `closed`,
+  `stop` or `swung`. A flap lies pressed flat while its page is still turning.
+- `director.js`: `d.tab`, `d.flap` and `d.wheel` make them. `d.pull`,
+  `d.lift`, `d.turnWheel` and `d.swing` wait for the reader to do it, with the
+  hint glow after 30 seconds. `spread({ shot })` picks the camera for the
+  spread, and `spread({ onTurn })` runs as the page starts over.
+- `stage.js` and `post.js`: the room and the lens (see "The room and the
+  light" below).
+
+Page scripts build everything in a spread *before* the reader turns to it, so
+it rises with the page. `d.rise()` on an open page is the old way: Acts II to V
+still use it in places, and the rebuild below takes it out.
+
+## Shots
+
+Each spread is framed like a panel in a picture book: a close-up, a wide shot,
+a two-shot. The camera moves as the page goes over.
+
+| Shot | Used for |
+|---|---|
+| `close` | Faces and hands: Peekaboo, where mum's face fills the page. |
+| `wide` | The whole room or the whole pier: The Top of the World. |
+| `two` | Two people and what is between them: bedtime in The Fox on Page Four. |
+| `open` | The whole spread from the reader's seat: act cards and most of Acts II to V. |
+| a pose of its own | A moment, such as the camera tilting up for the big throw on page 2. |
+
+## The room and the light
+
+The book lies on a wooden table by a window at golden hour.
+
+- The sun comes through a four-by-four paned window, so the light on the table
+  and the pages has bars and a soft edge (`windowCookie`).
+- Through the window you can see a sky and a treeline, with linen curtains.
+  Behind the book are shelves of books, a plant and fairy lights, all softly out
+  of focus.
+- The room's reflections come from a warm-graded HDRI ("Kiara Interior" from Poly
+  Haven, CC0). That is what makes the gold foil and the paper sheen look real.
+- Dust drifts in the air. It glints only inside the sunbeam and blurs when it is
+  off the focus plane.
+- The lens focuses on the book. Depth of field comes from the depth buffer, and
+  near and far things blur the way a real lens blurs them. A little colour
+  fringing shows only in the deep blur.
+- Each mood (morning, noon, golden, lamp, dark) sets the sun, the sky, the room,
+  the fairy lights and the dust together.
+
+## The cover and Act I
+
+**The cover.** Drag the red cloth cover open by its edge.
+
+**Act I card: !** The exclamation mark is a V-fold across the gutter, so it
+stands up as the cover opens. A pull-tab at the foot of the page (with an
+elastic) makes it jump, and you shout it.
+
+**1 · Peekaboo** (close-up, morning)
+- Right: mum as a big portrait bust, her face behind her hands. Her hands and
+  forearms are a **flap** hinged at her hairline. Lift them and there she is
+  (BOO). Let go and they fall back over her face. Lifting them tips the baby
+  over laughing.
+- Left: the crib, with the baby in it. The blanket is a **flap**: lift it for
+  the cat. Behind the crib is a mobile, with a night-sky **volvelle** on its
+  hub: turn it to bring the moon out from behind the cloud.
+
+**2 · The Top of the World** (wide, morning)
+- The fridge door is a **flap**: open it for ONE. The cuckoo clock's chain is a
+  **pull cord**: pull it and the bird comes out with TIME.
+- Dad is a V-fold across the gutter. You stand on his hands, on a clear
+  **acetate strip**. The **pull-tab** at the foot of the page (with an elastic)
+  throws you up. Let go and you land back in his hands.
+- For the last throw the camera tilts up to follow you.
+
+**3 · The Fox on Page Four** (two-shot, lamp light)
+- Left: mum reads the little book. Its pages are a **volvelle** under the page
+  edge: turn it to page four, and the fox's den is empty.
+- The fox hides behind the toy box, standing on a long **sliding strip**. Its
+  tab sticks out of the left edge of the page and does not spring back. Slide
+  him home into the book.
+- Right: you in bed. A **pull-tab** on the right edge sits you up, and springs
+  back to lie you down. The lamp's **cord** turns the lamp down for sleep.
+
+## Acts II to V: the rebuild
+
+They play on the new book now: you drag their pages, they rise with the page,
+and they are lit and framed the new way. They still have the old tap puzzles,
+and some pieces still pop up on an open page. Each act will be rebuilt like
+Act I. This is the plan.
+
+| Spread | Shot | Mechanisms |
+|---|---|---|
+| Act II card: ? | open | The question mark on a V-fold. A tab uncurls it. |
+| 4 · The Pier | wide (the reference's pier panel) | A month **volvelle** on the lamp post (APRIL to JUNE, and the ice melts). Your walk to the end of the pier is a **sliding strip** along the boards. The jump is a **pull-tab** on acetate, and your friends are a layer behind. A wave tab makes the splash. |
+| 5 · The Bike Shed | close two-shot | The kiss is a **pull-tab** (noses, then not). The bike bell is a **lever**. The shed door is a **flap**. Your hand turns palm up on a **pivot**. |
+| 6 · All of Them | wide | The dancers are a V-fold. A **volvelle** in the phone plays the song again. The chairs go up on a **parallel fold** when the page is turned back to. The vow's three words are under **flaps**: the menu card, the speech bubble and the rota. |
+| Act III card: . | open | The full stop on a V-fold. |
+| 7 · One More Push | close | The hand is a **flap** to hold. The city in the window lights up on a **volvelle**, a window at a time. |
+| 8 · The Bottom of the Sky | wide, low | It mirrors page 2: you are the dad now. The **pull-tab** throws, on acetate. A season **volvelle** turns spring to winter. The laptop is a **flap**. The groan is a fold-out bubble. |
+| 9 · Nobody Rings a Bell | wide, tracking | A long **pull-tab** runs the road under a window, and each stop is a picture on the strip. The glovebox and the drawer are **flaps**. The swing is a **swinging arm**. |
+| 10 · Full Stop | close | The lift is a stiff **pull-tab** that you hold. The fold in the gutter opens a tiny **V-fold** scene. |
+| Act IV card: , | open | The full stop and a small hand on a **pull-tab** that tugs out a comma. |
+| 11 · Read It Again | two-shot | The fox book's pages are a **volvelle**. A loose page is a **flap** to tape. The roll of tape is handed over on a **sliding strip**. |
+| 12 · The Best Lie There Is | wide | The throw on acetate again. The glasses are a **flap**. The speech bubble folds away. |
+| Act V card: … | open | Three dots on three V-folds of rising height. |
+| 13 · The Last One | close | The window, the lamp, the raincoat and the hand: each one a **flap** with its echo under it. The little box from page 6 is a **flap**, and the kiss is a **pull-tab**. |
+| 14 · One More Breath | very close | One **pull-tab** for breathing. Pull it to breathe in, and a memory rises on a **layer**; let go to breathe out. |
+| The back cover | open | The fox on a V-fold, and the book closes. |
+
+## Painting new pieces
+
+New drawings are painted with the same pipeline as before:
+`node tools/paint/harvest.js`, then `paint.py`, then `fit.py` (see
+`game/README.md`). A card that was redrawn gets fresh numbers
+(`p01-mum-1`, …). Its old painting is removed, because it no longer fits the
+new drawing.
+
+## Sources
+
+- Pop-Up Geometry (Cambridge), V-folds and rotary motion: https://www.cambridge.org/core/books/popup-geometry/vfolds-and-rotary-motion/925307C697415D8F13F12C36906EC4F7
+- Pop-Up Geometry, excerpt: https://assets.cambridge.org/97810090/98403/excerpt/9781009098403_excerpt.pdf
+- Pop-Up Geometry, parallel folds: https://www.cambridge.org/core/books/abs/popup-geometry/parallel-folds/47EC149622BF66F3A762B62FF53066A4
+- Georgia Tech Paper Museum, the physics of paper engineering: https://paper.gatech.edu/index.php/kinetic-joy/physics-paper-engineering
+- Georgia Tech Paper Museum, movable mechanisms: https://paper.gatech.edu/index.php/kinetic-joy/movable-mechanisms
+- Smithsonian Libraries, Fold, Pop, Pull, Turn (brochure): https://library.si.edu/sites/default/files/pdf/general_pages/FPPT_brochure.pdf
+- Books for Keeps, movables and their use in children's books: https://booksforkeeps.co.uk/article/movables-paper-engineering-techniques-and-their-use-and-development-in-childrens-books/
+- Tao Ju's group (Washington University), a geometric study of V-style pop-ups: https://www.cs.wustl.edu/~taoju/research/vpopup_small.pdf

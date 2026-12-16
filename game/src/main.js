@@ -15,6 +15,10 @@ import { loadPainted } from './art/painted.js';
 export const POSE = {
   closed: { pos: [0.64, 1.75, 2.2], look: [0.64, 0.16, -0.08] },
   open: { pos: [0, 1.7, 2.95], look: [0, 0.3, -0.1] },
+  // the shots a spread can ask for, as the page turns to it
+  close: { pos: [0.08, 1.28, 2.2], look: [0.04, 0.34, -0.12] },
+  wide: { pos: [0, 1.45, 2.95], look: [0, 0.52, -0.12] },
+  two: { pos: [-0.04, 1.55, 2.95], look: [-0.02, 0.3, -0.08] },
 };
 
 const frame = document.getElementById('frame');

@@ -104,8 +104,8 @@ export function slideTo(d, p, dx, dy = 0, dur = 0.6, e = ease.inOut) {
 }
 // Move a whole piece across the page.
 export function moveTo(d, p, x, z, dur = 0.8, e = ease.inOut) {
-  const x0 = p.root.position.x, z0 = p.root.position.z;
-  return d.stage.animate(dur, t => { p.root.position.x = lerp(x0, x, t); p.root.position.z = lerp(z0, z, t); }, e);
+  const x0 = p.at.x, z0 = p.at.z;
+  return d.stage.animate(dur, t => p.place(lerp(x0, x, t), lerp(z0, z, t)), e);
 }
 export function tiltTo(d, p, a, dur = 0.5, e = ease.back) {
   const a0 = p.tilt;
@@ -118,11 +118,11 @@ export function spinTo(d, p, a, dur = 0.5, e = ease.inOut) {
 // Flip a card round on its post (like a sign turning) and redraw it at the halfway point.
 export async function flipCard(d, p, state, dur = 0.5) {
   d.sfx.tick();
-  const r = p.root.rotation, y0 = r.y;
-  await d.stage.animate(dur / 2, t => { r.y = y0 + Math.PI / 2 * t; }, ease.in);
+  const y0 = p.swing;
+  await d.stage.animate(dur / 2, t => { p.swing = y0 + Math.PI / 2 * t; }, ease.in);
   await p.draw(state);
-  await d.stage.animate(dur / 2, t => { r.y = y0 + Math.PI / 2 * (1 - t); }, ease.out);
-  r.y = y0;
+  await d.stage.animate(dur / 2, t => { p.swing = y0 + Math.PI / 2 * (1 - t); }, ease.out);
+  p.swing = y0;
 }
 // Run things one after another, even when they are started at the same time.
 export function queue() { let p = Promise.resolve(); return fn => (p = p.then(fn, fn)); }

@@ -102,7 +102,7 @@ export const page4 = {
     await d.say('p4.intro');
 
     const splashAt = async (x, z) => {
-      splash.root.position.x = x; splash.root.position.z = z;
+      splash.place(x, z);
       splash.fold = 1; splash.setVisible(true);
       d.sfx.splash();
       await splash.rise(0.3);
@@ -178,10 +178,10 @@ export const page4 = {
     // the question floats over to you, and becomes what you say
     d.sfx.sparkle();
     const to = you.artPoint(0, -120);
-    d.book.popups.worldToLocal(to);
-    const x0 = ask.root.position.x, z0 = ask.root.position.z;
+    d.book.current.group.worldToLocal(to);
+    const x0 = ask.at.x, z0 = ask.at.z;
     await d.stage.animate(0.8, t => {
-      ask.root.position.x = lerp(x0, to.x, t); ask.root.position.z = lerp(z0, to.z + 0.02, t);
+      ask.place(lerp(x0, to.x, t), lerp(z0, to.z + 0.02, t));
       ask.lift = Math.sin(Math.PI * t) * 0.12 + t * 0.1;
       ask.body.scale.setScalar(1 - 0.75 * t);
     }, ease.inOut);
@@ -200,7 +200,7 @@ export const page4 = {
     await jump();
     await them;
     await swim.draw({ all: true });
-    swim.root.position.x = 0.0;
+    swim.place(0.0, swim.at.z);
     swim.fold = 1; swim.setVisible(true);
     await swim.rise(0.4);
     await d.say('p4.yes');

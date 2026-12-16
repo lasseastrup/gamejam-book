@@ -1,12 +1,16 @@
-// The director runs the pages: it builds spreads, listens to the player, and
-// gives the scripts small async verbs: say, bark, click, turn.
-// Everything the player does is a tap. Whatever the page is waiting for glows;
-// a tap on it, or near it, or on something standing in front of it, counts.
-// Nothing needs holding or dragging, and when several things glow, any order
-// will do. A tap anywhere opens the cover, and turns a page once it is done.
+// The director runs the pages: it builds spreads, listens to the reader, and
+// gives the scripts small async verbs: say, bark, click, pull, lift, turn.
+// The book is worked by hand, like a real one. The reader takes hold of the
+// cover or a page and drags it over, and the next spread's pop-ups stand up as
+// its pages open. After that nothing on the page moves by itself: the reader
+// pulls the tabs, lifts the flaps and turns the wheels. A tap still does
+// something: it pulls a tab or lifts a flap all the way, pokes a character,
+// or answers whatever the page is waiting for. The keyboard turns pages.
+// Whatever the page wants glows once the reader has been stuck a while.
 import * as THREE from 'three';
-import { Piece, rasterize } from './pieces.js';
-import { PW, PD, TEX, makeCanvas, pageXY } from './book.js';
+import { Piece, rasterize, LAYER_ALPHA } from './pieces.js';
+import { PW, PD, TEX, YS, makeCanvas, pageXY } from './book.js';
+import { PullTab, Flap, Wheel, tabArt } from './movables.js';
 import { paintPaper, finishPaper } from './paper.js';
 import { SCENES, sceneryPieces, paintGround } from './art/scenery.js';
 import { groundKey, paintedGround, HARVEST, harvestGround } from './art/painted.js';
@@ -14,15 +18,22 @@ import { clamp } from './stage.js';
 
 // The hint: after this long stuck (nothing done that the page wanted, not
 // counting time while someone speaks), what the page wants glows and wiggles,
-// and wiggles again every HINT_EVERY seconds. A finished page's corner nudges.
+// and wiggles again every HINT_EVERY seconds.
 const HINT_AFTER = 30, HINT_EVERY = 6;
+const TURN_HINT_AFTER = 8;              // a page that could be turned shows a hand turning it after this long
 const NEAR_PX = 44;                     // a tap this close to a wanted thing (CSS px) counts as on it,
 const NEAR_FRAC = 0.04;                 // or this much of the frame's height, if that's more
+const DRAG_PX = 7;                      // a press that moves further than this is a drag, not a tap
+const DEG = Math.PI / 180;
+// Backdrops stand at the back of the spread on a shallow V-fold: the crease at
+// the spine, each half leaning back toward its far corner.
+const BACKDROP = { alpha: LAYER_ALPHA, z: -0.272, k: 0.93 };
 
 function visibleChain(o) {
   for (let x = o; x; x = x.parent) if (!x.visible) return false;
   return true;
 }
+function release(c) { if (c) { c.width = 0; c.height = 0; } }
 
 // A promise you can call off. Cancelling removes its waiter.
 function waitable(director, w) {
@@ -41,12 +52,14 @@ export class Director {
   constructor({ stage, book, hud, voice, sfx, lines }) {
     Object.assign(this, { stage, book, hud, voice, sfx, lines });
     this.pieces = [];
+    this.movables = new Set();
     this.waiters = new Set();
     this.readers = new Set();
     this.ray = new THREE.Raycaster();
     this.ndc = new THREE.Vector2();
     this.hovered = null;
     this.mouse = null;        // where a mouse is pointing (touch has no hover)
+    this.press = null;        // the pointer that is down, and what it has hold of
     this.stuck = 0;           // seconds waiting without progress (see HINT_AFTER)
     this.hintT = 0;
     this.auto = false;
@@ -55,15 +68,25 @@ export class Director {
     this.age = 0;
     this.mood = 'morning';
     this.narrating = 0;
+    this.building = null;     // the spread being made, not yet turned to
+    this.turnIdle = 0;
 
     const frame = stage.frame;
-    frame.addEventListener('pointermove', e => { this.mouse = e.pointerType === 'touch' ? null : { x: e.clientX, y: e.clientY }; });
-    frame.addEventListener('pointerleave', () => { this.mouse = null; this._setHover(null); });
     frame.addEventListener('pointerdown', e => this._down(e));
+    frame.addEventListener('pointermove', e => this._move(e));
+    frame.addEventListener('pointerup', e => this._up(e));
+    frame.addEventListener('pointercancel', e => this._up(e, true));
+    frame.addEventListener('pointerleave', () => { if (!this.press) { this.mouse = null; this._setHover(null); } });
     frame.addEventListener('contextmenu', e => e.preventDefault());
     window.addEventListener('keydown', e => this._key(e));
     window.addEventListener('resize', () => lines.refit());
+    this.book.onTurnStart = t => this._turnStarted(t);
     stage.every(dt => this._update(dt));
+
+    // a hand that shows how to turn a page, if nobody has
+    this.handEl = document.createElement('div');
+    this.handEl.className = 'turnhand';
+    frame.appendChild(this.handEl);
   }
 
   // ---------------------------------------------------------------- what's wanted
@@ -73,7 +96,7 @@ export class Director {
   wanted() {
     const m = new Map();
     for (const w of this.waiters) {
-      if (w.kind !== 'click') continue;
+      if (w.kind !== 'click' && w.kind !== 'move') continue;
       for (const p of w.targets) if (p.visible && visibleChain(p.root)) m.set(p, p);
     }
     if (!m.size) return m;
@@ -84,8 +107,7 @@ export class Director {
     return m;
   }
   _has(kind) {
-    const now = this.stage.time;
-    for (const w of this.waiters) if (w.kind === kind && (kind !== 'turn' || now - w.t0 > 0.3)) return true;
+    for (const w of this.waiters) if (w.kind === kind) return true;
     return false;
   }
   touchable(p) { return p.visible && p.clickable && !p.ghost && (p.fold < 0.55 || p.o.flatClick); }
@@ -115,60 +137,156 @@ export class Director {
     return r;
   }
 
-  // What a tap at this point (client pixels) means. A wanted thing wins: a tap
-  // on it, even through something in front of it, or near enough to it. Failing
-  // that, the first thing the tap lands on, to poke.
-  pickAt(cx, cy) {
-    const rect = this.stage.canvas.getBoundingClientRect();
-    this.ndc.set(((cx - rect.left) / rect.width) * 2 - 1, -((cy - rect.top) / rect.height) * 2 + 1);
+  // Frame pixels of a pointer event.
+  _px(e) {
+    const rect = this.stage.frame.getBoundingClientRect();
+    return [(e.clientX - rect.left) * this.stage.width / rect.width, (e.clientY - rect.top) * this.stage.height / rect.height];
+  }
+  _cast(fx, fy) {
+    this.ndc.set(fx / this.stage.width * 2 - 1, -(fy / this.stage.height) * 2 + 1);
     this.ray.setFromCamera(this.ndc, this.stage.camera);
+    return this.ray.intersectObjects([this.book.group], true).filter(h => visibleChain(h.object) && !h.object.userData.noPick);
+  }
+  // Everything under the pointer: the first solid piece, a movable, a wanted
+  // thing, and the page or cover the reader could turn, if it's there.
+  _probe(fx, fy) {
+    const hits = this._cast(fx, fy);
     const want = this.wanted();
-    let first = null;
-    for (const h of this.ray.intersectObjects([this.book.popups], true)) {
-      const o = h.object;
-      if (!visibleChain(o)) continue;
-      const p = o.userData.piece;
-      if (!p || !p.solidAt(h.uv, o.userData.isBack)) continue;
-      if (want.has(p)) return { piece: want.get(p), wanted: true };
-      if (!first && this.touchable(p)) first = p;
+    const out = { piece: null, wanted: null, movable: null, turn: null };
+    for (const h of hits) {
+      const o = h.object, p = o.userData.piece;
+      if (p) {
+        if (!p.solidAt(h.uv)) continue;
+        let m = null;
+        for (let a = p; a && !m; a = a.o.parent) m = a.movable && this.movables.has(a.movable) ? a.movable : null;
+        if (m && !out.movable && !out.wanted) out.movable = { m, hit: h };
+        if (want.has(p) && !out.wanted) out.wanted = want.get(p);
+        if (!out.piece && this.touchable(p)) out.piece = p;
+        continue;
+      }
+      if (!out.turn && this.book.turn && this.book.turnable(o)) out.turn = h;
+      // a page or the cover in the way: nothing behind it counts
+      if (o.userData.page || this.book.coverMeshes.includes(o) || o === this.book.spine) break;
     }
-    // a near miss on a wanted thing is a hit
-    if (want.size) {
-      const x = (cx - rect.left) * this.stage.width / rect.width, y = (cy - rect.top) * this.stage.height / rect.height;
+    // a near miss on a wanted thing counts as a hit on it
+    if (!out.wanted && !out.movable && want.size) {
+      const rect = this.stage.frame.getBoundingClientRect();
       const reach = Math.max(NEAR_PX * this.stage.width / rect.width, NEAR_FRAC * this.stage.height);
       let best = null, bestD = reach;
       for (const [p, t] of want) {
         if (p !== t) continue;
         const r = this._targetRect(t, want);
         if (!r) continue;
-        const dx = Math.max(r.l - x, 0, x - r.r), dy = Math.max(r.t - y, 0, y - r.b);
+        const dx = Math.max(r.l - fx, 0, fx - r.r), dy = Math.max(r.t - fy, 0, fy - r.b);
         const dist = Math.hypot(dx, dy);
         if (dist <= bestD) { best = t; bestD = dist; }
       }
-      if (best) return { piece: best, wanted: true };
+      if (best) {
+        out.wanted = best;
+        // and a press near a wanted tab, flap or wheel takes hold of it
+        let m = null;
+        for (let a = best; a && !m; a = a.o.parent) m = a.movable && this.movables.has(a.movable) ? a.movable : null;
+        if (m) {
+          const e = m.p.ext || { x0: 0, x1: 0, y0: 0, y1: 0 };
+          m.p.root.updateWorldMatrix(true, true);
+          out.movable = { m, hit: { point: m.p.body.localToWorld(new THREE.Vector3((e.x0 + e.x1) / 2, (e.y0 + e.y1) / 2, 0)), near: true } };
+        }
+      }
     }
-    return first ? { piece: first, wanted: false } : null;
+    return out;
+  }
+  // (for the tests) what a tap at this point, in client pixels, would mean
+  pickAt(cx, cy) {
+    const rect = this.stage.frame.getBoundingClientRect();
+    const pr = this._probe((cx - rect.left) * this.stage.width / rect.width, (cy - rect.top) * this.stage.height / rect.height);
+    if (pr.wanted) return { piece: pr.wanted, wanted: true };
+    return pr.piece ? { piece: pr.piece, wanted: false } : null;
   }
 
   // ---------------------------------------------------------------- input
   _down(e) {
-    if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
-    const rect = this.stage.frame.getBoundingClientRect();
-    if (this.coverActive && this._has('cover')) { this._ripple(e, rect, true); this._emit({ type: 'cover' }); return; }
-    if (this._has('turn')) { this._ripple(e, rect, true); this._emit({ type: 'turn' }); return; }
-    const hit = this.pickAt(e.clientX, e.clientY);
-    this._ripple(e, rect, !!hit?.wanted);
-    if (hit?.wanted) { this._progress(); this._emit({ type: 'click', piece: hit.piece }); return; }
+    if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0) || this.press) return;
+    // a press on a button over the book (start, menu) is the button's, not the book's
+    if (e.target !== this.stage.canvas && e.target.closest?.('button, a, input, label, .start, .menu-panel')) return;
+    const [fx, fy] = this._px(e);
+    const pr = this._probe(fx, fy);
+    const press = this.press = { id: e.pointerId, x: fx, y: fy, t: performance.now(), pr, mode: null, moved: false };
+    try { this.stage.frame.setPointerCapture(e.pointerId); } catch {}
+    if (pr.movable) {
+      // a tab, a flap or a wheel: take hold of it straight away
+      press.mode = 'move';
+      press.m = pr.movable.m;
+      press.m.grab(pr.movable.hit, fx, fy);
+    } else if (!pr.wanted && this.book.turn) {
+      // the page (or the cover): take hold of it where the finger is
+      const pt = pr.turn?.point || this._turnPoint(fx, fy);
+      if (pt && this.book.grab(pt)) { press.mode = 'turn'; this.turnIdle = 0; this.hand(false); }
+    }
+    this.stage.frame.classList.toggle('grabbing', !!press.mode);
+  }
+  _move(e) {
+    const [fx, fy] = this._px(e);
+    if (e.pointerType !== 'touch') this.mouse = { fx, fy };
+    const press = this.press;
+    if (!press || e.pointerId !== press.id) return;
+    if (!press.moved && Math.hypot(fx - press.x, fy - press.y) > DRAG_PX) press.moved = true;
+    if (press.mode === 'move') press.m.drag(fx, fy);
+    else if (press.mode === 'turn') this.book.drag(fx, fy);
+  }
+  _up(e, cancelled = false) {
+    const press = this.press;
+    if (!press || e.pointerId !== press.id) return;
+    this.press = null;
+    try { this.stage.frame.releasePointerCapture(e.pointerId); } catch {}
+    this.stage.frame.classList.remove('grabbing');
+    const [fx, fy] = this._px(e);
+    const quick = !press.moved && performance.now() - press.t < 450 && !cancelled;
+    if (press.mode === 'move') {
+      press.m.release();
+      if (quick) { this._ripple(fx, fy, true); press.m.tap(); }
+      return;
+    }
+    if (press.mode === 'turn') {
+      this.book.release();
+      // a tap on a page that can be turned lifts its edge a little: it wants dragging
+      if (quick) { this._ripple(fx, fy, false); this.book.nudge(1.3); }
+      return;
+    }
+    if (cancelled || press.moved) return;
+    const pr = press.pr;
+    this._ripple(fx, fy, !!pr.wanted);
+    if (pr.wanted) {
+      this._progress();
+      const m = pr.wanted.movable;
+      if (m && this.movables.has(m)) m.tap();
+      else this._emit({ type: 'click', piece: pr.wanted });
+      return;
+    }
     // anything else just wobbles: a miss doesn't bring the hint any sooner
-    if (hit) this.defaultPoke(hit.piece);
+    if (pr.piece) this.defaultPoke(pr.piece);
+  }
+  // Where a pointer meets the page (or the cover) that can be turned, if it does.
+  _turnPoint(fx, fy) {
+    const t = this.book.turn;
+    if (!t) return null;
+    this.ndc.set(fx / this.stage.width * 2 - 1, -(fy / this.stage.height) * 2 + 1);
+    this.ray.setFromCamera(this.ndc, this.stage.camera);
+    const phi = t.phi, n = new THREE.Vector3(-Math.sin(phi), Math.cos(phi), 0);
+    const at = new THREE.Vector3(0, YS, 0).addScaledVector(n, t.kind === 'cover' ? 0.072 : 0.002);
+    const p = this.ray.ray.intersectPlane(new THREE.Plane().setFromNormalAndCoplanarPoint(n, at), new THREE.Vector3());
+    if (!p) return null;
+    const r = p.x * Math.cos(phi) + (p.y - YS) * Math.sin(phi);
+    if (r > PW + 0.07 || r < 0.1 || Math.abs(p.z) > PD / 2 + 0.07) return null;
+    return p;
   }
   _progress() { this.stuck = 0; this.hintT = 0; }
   // A little ring where the finger came down, so every tap is answered.
-  _ripple(e, rect, warm) {
+  _ripple(fx, fy, warm) {
     const r = document.createElement('div');
     r.className = 'tap' + (warm ? ' warm' : '');
-    r.style.left = (e.clientX - rect.left) + 'px';
-    r.style.top = (e.clientY - rect.top) + 'px';
+    const rect = this.stage.frame.getBoundingClientRect();
+    r.style.left = (fx * rect.width / this.stage.width) + 'px';
+    r.style.top = (fy * rect.height / this.stage.height) + 'px';
     this.stage.frame.appendChild(r);
     setTimeout(() => r.remove(), 700);
   }
@@ -176,10 +294,11 @@ export class Director {
     if (e.target?.closest?.('button, input')) return;
     if (e.key !== ' ' && e.key !== 'Enter' && e.key !== 'ArrowRight') return;
     e.preventDefault();
-    if (this.coverActive && this._has('cover')) { this._emit({ type: 'cover' }); return; }
-    if (this._has('turn')) { this._emit({ type: 'turn' }); return; }
-    // the keyboard taps the first thing that's glowing
+    // turn the page, if it can be turned
+    if (this.book.turn && !this.book.turn.dragging) { this.book.autoTurn(); return; }
+    // or work the first thing that's wanted
     for (const w of this.waiters) {
+      if (w.kind === 'move') { const m = w.ms.find(m => m.p.visible); if (m) { this._progress(); m.tap(); return; } }
       const p = w.kind === 'click' && w.targets.find(t => t.visible);
       if (p) { this._progress(); this._emit({ type: 'click', piece: p }); return; }
     }
@@ -189,6 +308,7 @@ export class Director {
     for (const w of [...this.waiters]) {
       if (w.match(ev)) { used = true; w.resolve(w.value ? w.value(ev) : ev); }
     }
+    if (used) this._progress();
     return used;
   }
   defaultPoke(p) {
@@ -197,15 +317,15 @@ export class Director {
     else this.sfx.poke();
   }
 
-  _setHover(hit) {
-    const p = hit?.piece || null;
+  _setHover(pr) {
+    const p = pr?.wanted || pr?.piece || null;
     if (this.hovered && this.hovered !== p) this.hovered.hover = false;
     this.hovered = p;
     if (p) p.hover = true;
-    const anywhere = (this.coverActive && this._has('cover')) || this._has('turn');
-    this.book.cornerHover = this._has('turn') && !!this.mouse;
-    this.book.coverHover = this.coverActive && this.mouse ? 1 : 0;
-    this.stage.frame.classList.toggle('pointing', !!hit || (anywhere && !!this.mouse));
+    const f = this.stage.frame.classList;
+    const grab = !!pr && (!!pr.movable || (!pr.wanted && !!this.book.turn && (!!pr.turn || (!!this.mouse && !!this._turnPoint(this.mouse.fx, this.mouse.fy)))));
+    f.toggle('grab', grab);
+    f.toggle('pointing', !grab && !!p);
   }
 
   // ---------------------------------------------------------------- waits
@@ -214,6 +334,7 @@ export class Director {
   // Wait for a tap on one of these pieces (or anything standing on them).
   // Resolves to the piece. They glow while they're wanted, unless glow is false.
   click(targets, { hint = true, glow = true } = {}) {
+    if (this.building) this.reveal();
     const ts = this._targets(targets);
     return waitable(this, { kind: 'click', targets: ts, hint, glow, match: ev => ev.type === 'click' && ts.includes(ev.piece), value: ev => ev.piece });
   }
@@ -221,8 +342,30 @@ export class Director {
   async taps(targets, n, fn) {
     for (let i = 0; i < n; i++) { const p = await this.click(targets); await fn?.(i, p); }
   }
-  turnSignal() { return waitable(this, { kind: 'turn', hint: false, match: ev => ev.type === 'turn' }); }
-  coverSignal() { return waitable(this, { kind: 'cover', hint: false, match: ev => ev.type === 'cover' }); }
+  // Wait for one of these movables (or their pieces) to do something: kind is
+  // 'pulled', 'back', 'opened', 'closed', 'stop', 'swung', or null for anything.
+  // Resolves to the event.
+  // now: it counts if it's that way already (pulled out, open, at that stop).
+  move(ms, kind = null, { hint = true, glow = true, test, now = false } = {}) {
+    if (this.building) this.reveal();
+    const list = this._targets(ms).map(m => m.movable || m);
+    const p = waitable(this, {
+      kind: 'move', ms: list, targets: list.map(m => m.p), hint, glow,
+      match: ev => ev.type === 'move' && list.includes(ev.m) && (!kind || ev.kind === kind) && (!test || test(ev)),
+    });
+    if (now && kind) {
+      for (const m of list) {
+        const e = m.state(kind);
+        const ev = e && Object.assign({ type: 'move', m, kind }, e);
+        if (ev && (!test || test(ev))) { queueMicrotask(() => p.waiter.resolve(ev)); break; }
+      }
+    }
+    return p;
+  }
+  pull(tab, o) { return this.move(tab, 'pulled', o); }
+  lift(flap, o) { return this.move(flap, 'opened', o); }
+  turnWheel(wheel, stop, o = {}) { return this.move(wheel, 'stop', Object.assign({ test: ev => stop == null || ev.stop === stop }, o)); }
+  swing(arm, end = 1, o = {}) { return this.move(arm, 'swung', Object.assign({ test: ev => ev.end === end }, o)); }
 
   // The first of several waits; the rest are called off. Resolves to { i, v }.
   async race(waits) {
@@ -230,9 +373,13 @@ export class Director {
     waits.forEach((w, j) => { if (j !== r.i) w.cancel?.(); });
     return r;
   }
-  // Wait for all of these taps, in any order, running each reaction as it happens.
+  // Wait for all of these (pieces to tap, or waits already made), in any
+  // order, running each reaction as it happens.
   async each(pairs) {
-    await Promise.all(pairs.map(async ([target, fn]) => { const v = await this.click(target); await fn?.(v); }));
+    await Promise.all(pairs.map(async ([target, fn]) => {
+      const v = await (target && typeof target.then === 'function' ? target : this.click(target));
+      await fn?.(v);
+    }));
   }
   wait(s) { return this.stage.wait(s); }
 
@@ -241,6 +388,7 @@ export class Director {
   // they are said. opts: keep (don't fade), trimEnd (leave off the last mark),
   // morph ({ line: [words] } shown first, flipping as each is said), pinLast.
   async say(id, { volume = 1, keep = false, trimEnd = false, morph = null, pinLast = false } = {}) {
+    if (this.building) await this.reveal();
     const cue = this.voice.cue(id);
     if (!cue) { console.warn('missing cue', id); return; }
     this.lines.begin(id, cue, { kind: 'narr', speaker: 'narrator', keep, trimEnd, morph, pinLast });
@@ -274,6 +422,7 @@ export class Director {
   // A character's line: it floats up with the rest, in their colour, and the
   // one saying it wobbles as they talk. ambient: skipped if the narrator is talking.
   async bark(id, piece, { wait = true, cls = '', volume = 1, hold = 0.4, ambient = false } = {}) {
+    if (this.building) await this.reveal();
     const cue = this.voice.cue(id);
     if (!cue) { console.warn('missing cue', id); return; }
     if (ambient && this.narrating) return;
@@ -305,8 +454,10 @@ export class Director {
   }
 
   // ---------------------------------------------------------------- pieces
+  // A piece glued into the spread being made (or the one lying open).
   async add(o) {
-    const p = new Piece(this.book, o);
+    const spread = o.parent?.spread || this.building?.spread || this.book.current;
+    const p = new Piece(this.book, Object.assign({ spread }, o));
     p.ghost = !!o.ghost;
     await p.build();
     if (o.hidden) p.setVisible(false);
@@ -314,21 +465,69 @@ export class Director {
     return p;
   }
   async addAll(list) { return Promise.all(list.map(o => this.add(o))); }
-  sideOf(p) {
-    let r = p;
-    while (r.o.parent) r = r.o.parent;
-    return (r.o.x || 0) < 0 ? 'L' : 'R';
-  }
+  sideOf(p) { return p.side; }
   remove(p) {
     const i = this.pieces.indexOf(p);
     if (i >= 0) this.pieces.splice(i, 1);
     if (this.hovered === p) this.hovered = null;
+    p.movable?.dispose();
     p.dispose();
   }
-  // Pieces pop up from the page, one after another.
+
+  // ---- the parts the reader works
+  // A pull-tab: a strip in a page that slides out of its edge when pulled.
+  // o: { edge: 'bottom' | 'right' | 'left' | 'top', x (along a bottom or top
+  //      edge) or z (along a side), icon, color, travel, spring, onMove, out
+  //      (how far its head sticks out past the edge), side, id, art }
+  async tab(o) {
+    if (o.parent) {
+      // a cord or a chain hanging off a standing card: pull it down
+      const p = await this.add(Object.assign({ id: 'pull', pivot: 'top', depth: 0.004 }, o));
+      new PullTab(this, p, { dir: [0, -1], travel: o.travel ?? 0.06, spring: o.spring ?? true, onMove: o.onMove, on: o.on });
+      return p;
+    }
+    const edge = o.edge || 'bottom';
+    const yaw = { bottom: 0, right: Math.PI / 2, left: -Math.PI / 2, top: Math.PI }[edge];
+    // about as big as a real one: a finger's width, sticking well out of the page
+    const head = o.head ?? 0.095, out = o.out ?? 0.09;
+    const art = o.art || (() => tabArt({ icon: o.icon, color: o.color }));
+    const a = art({});
+    const h = o.h ?? head * a.box[3] / 46;
+    let x = o.x ?? 0, z = o.z ?? 0;
+    if (edge === 'bottom') z = PD / 2 + out;
+    else if (edge === 'top') z = -PD / 2 - out;
+    else if (edge === 'right') x = PW + out;
+    else x = -PW - out;
+    const side = o.side || (x < 0 ? 'L' : 'R');
+    const p = await this.add({ id: o.id || 'tab', art, h, mount: 'flat', side, x, z, yaw, under: true, hidden: o.hidden, poke: o.poke });
+    new PullTab(this, p, { dir: [0, -1], travel: o.travel ?? 0.1, spring: o.spring ?? false, onMove: o.onMove, on: o.on });
+    return p;
+  }
+  // A flap on a paper hinge (see movables.js). o: piece options, and hinge,
+  // max, openAt, weight, stiff, tapTo, onMove.
+  async flap(o) {
+    const p = await this.add(Object.assign({ mount: o.parent ? undefined : 'flat', pivot: o.hinge || 'top' }, o));
+    new Flap(this, p, o);
+    return p;
+  }
+  // A wheel or an arm on a pivot. o: piece options, and stops, range, start, onMove.
+  async wheel(o) {
+    const p = await this.add(Object.assign({ mount: o.parent ? undefined : 'flat', pivot: 'center' }, o));
+    new Wheel(this, p, o);
+    return p;
+  }
+
+  // Before the page is turned to, pieces just become part of it. Once it's
+  // open, a piece brought up mid-page unfolds out of it.
   async rise(list, { gap = 0.12, dur = 0.7 } = {}) {
     const ps = this._targets(list);
+    if (this.building) {
+      for (const p of ps) p.setVisible(true);
+      await this.reveal();
+      return;
+    }
     await Promise.all(ps.map((p, i) => this.wait(i * gap).then(() => {
+      if (!p.visible) p.fold = 1;
       p.setVisible(true);
       this.sfx.pop();
       return p.rise(dur);
@@ -373,123 +572,122 @@ export class Director {
     return c;
   }
 
-  // The scenery of a spread (see art/scenery.js): backdrops, hills and tufts,
-  // built while the page turns and standing up once it has landed.
-  async _buildScenery(scene) {
+  // The scenery of a spread (see art/scenery.js): a backdrop on a V-fold across
+  // the back, hills in front of it, tufts at the front corners.
+  async _buildScenery(scene, spread) {
     if (!scene) return [];
+    spread.backLine = { alpha: BACKDROP.alpha, z0: BACKDROP.z };
     return Promise.all(sceneryPieces(scene).map(async o => {
-      const p = new Piece(this.book, Object.assign({ click: false, fall: 'forward' }, o));
+      const opt = { click: false, scenery: true, spread };
+      const back = o.id.startsWith('scenery-back'), mid = o.id.startsWith('scenery-mid');
+      if (back || mid) Object.assign(opt, { crease: true, alpha: BACKDROP.alpha / DEG, h: o.h * BACKDROP.k, z: BACKDROP.z + (mid ? 0.045 : 0), layer: mid ? 1 : 0 });
+      const p = new Piece(this.book, Object.assign({}, o, opt));
       p.scenery = true;
       await p.build();
-      p.setVisible(false);
       return p;
     }));
   }
-  _raiseScenery(ps) {
-    this.pieces.unshift(...ps);
-    ps.forEach((p, i) => this.wait(0.05 + i * 0.07).then(() => { if (!p.front) return; p.setVisible(true); p.rise(0.9); }));
-  }
 
-  // Everything on one side of the open book as a flat picture: the page and
-  // its pop-ups folded flat.
-  composite(side) {
-    const c = makeCanvas(TEX.w, TEX.h);
-    const ctx = c.getContext('2d');
-    ctx.drawImage(this.book.pageCanvas(side), 0, 0);
-    const list = this.pieces.filter(p => p.visible && p.front && this.sideOf(p) === side);
-    this.book.group.updateMatrixWorld(true);
-    const v = new THREE.Vector3();
-    const items = list.map(p => { p.front.getWorldPosition(v); return { p, y: v.y - (p.scenery ? 10 : 0) }; }).sort((a, b) => a.y - b.y);
-    for (const { p } of items) {
-      const mesh = p.o.fall === 'forward' ? p.back : p.front;
-      const pos = mesh.geometry.getAttribute('position');
-      const pts = [0, 1, 2].map(i => {
-        v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
-        return pageXY(side, v.x, v.z);
-      });
-      const img = mesh === p.back ? p.backCanvas : p.canvas, W = img.width, H = img.height;
-      ctx.save();
-      ctx.setTransform((pts[1][0] - pts[0][0]) / W, (pts[1][1] - pts[0][1]) / W, (pts[2][0] - pts[0][0]) / H, (pts[2][1] - pts[0][1]) / H, pts[0][0], pts[0][1]);
-      ctx.shadowColor = 'rgba(50,38,25,0.28)';
-      ctx.shadowBlur = 10; ctx.shadowOffsetX = 3; ctx.shadowOffsetY = 5;
-      ctx.drawImage(img, 0, 0);
-      ctx.restore();
-    }
-    return c;
-  }
-
-  // Show a new spread. If the book is open, the page turns to it.
-  // spec: { left, right (page specs), cues (to preload), mood, age, keepText }
+  // Make a new spread, under the page about to be turned (or under the cover).
+  // The script glues its pieces in (add), and then the reader turns to it:
+  // rise, say, bark, click and the rest wait for that (reveal).
+  // spec: { left, right (page specs), scene, cues (to preload), mood, age,
+  //         shot (a POSE name or { pos, look }), keepText }
   async spread(spec = {}) {
-    if (!spec.keepText) this.lines.clear({ keepPinned: !!spec.keepPinned });
+    if (this.building) await this.reveal();
     if (spec.age != null) this.age = spec.age;
     const scene = spec.scene ? SCENES[spec.scene] : null;
     if (spec.scene && !scene) console.warn('no such scene:', spec.scene);
     const ground = side => scene ? { ground: (side === 'L' ? scene.groundL : scene.groundR) || scene.ground } : {};
-    let [L, R, scenery] = await Promise.all([
+    const book = this.book, shut = book.cover < Math.PI - 0.01;
+    // a spread shut inside the cover makes way for the new one
+    if (shut && book.current) {
+      for (const p of this.pieces.filter(p => p.spread === book.current)) this.remove(p);
+      book.dropSpread(book.current);
+      book.current = null;
+    }
+    const s = book.newSpread();
+    if (shut) s.setAngles(Math.PI - book.cover, 0);
+    else if (book.current) { s.setAngles(Math.PI, 0); s.group.visible = false; }
+    const [L, R, scenery] = await Promise.all([
       this.makePage('L', Object.assign(ground('L'), spec.left || {})),
       this.makePage('R', Object.assign(ground('R'), spec.right || {})),
-      this._buildScenery(scene),
+      this._buildScenery(scene, s),
     ]);
-    if (spec.mood && spec.mood !== this.mood) { this.mood = spec.mood; this.stage.setMood(spec.mood, spec.moodTime ?? 2.5); }
-    const old = this.pieces.slice();
-    if (this.book.openAmount > 0.5) {
-      await this.flatten(old.filter(p => p.visible && !p.o.parent && p.fold < 0.99));
-      for (const p of old) { if (!p.o.parent) p.fold = 1; p.hover = false; p.call = 0; p.callGlow = 0; p.halo0 = 0; p.haloK = 0; p.update(0); }
-      const front = this.composite('R');
-      const back = makeCanvas(TEX.w, TEX.h);
-      back.getContext('2d').drawImage(L, 0, 0);
-      await this.book.turn({
-        front, back, dur: spec.turnTime ?? 1.5,
-        onCover: () => {
-          for (const p of old) if (this.sideOf(p) === 'R') p.setVisible(false);
-          this.book.setPage('R', R);
-        },
-        onLand: () => {
-          this.book.setPage('L', L);
-          for (const p of old) this.remove(p);
-        },
-      });
-    } else {
-      for (const p of old) this.remove(p);
-      this.book.setPage('L', L);
-      this.book.setPage('R', R);
-      if (spec.open !== false) {
-        const opening = Promise.all([this.book.open(2.4), this.stage.moveCamera(this.POSE.open, 2.6)]);
-        const sc = scenery;
-        this.wait(1.7).then(() => this._raiseScenery(sc));
-        await opening;
-        scenery = null;
-      }
-    }
-    if (scenery) this._raiseScenery(scenery);
+    s.setPage('L', L); s.setPage('R', R);
+    release(L); release(R);
+    this.pieces.unshift(...scenery);
+    for (const p of scenery) p.update(0);
+    const b = this.building = { spread: s, spec, revealing: null, started: false };
+    this.made = s;            // the spread the page script is filling (still there after a jump-in)
     if (spec.cues) this.voice.preload(spec.cues);
     if (spec.preload) this.voice.preload(spec.preload);
+    // nothing to turn from (opened part-way through the story): it's just there
+    if (!shut && !book.current) {
+      book.current = s;
+      s.setAngles(0, 0);
+      this._turnStarted({ kind: 'jump' }, b);
+      this.building = null;
+    }
   }
 
-  // Close the book: everything folds flat into the pages, and the cover comes down.
+  // The reader turns to the spread being made: the page (or the cover) can be
+  // taken hold of now, and this waits until it has gone over and landed.
+  reveal() {
+    const b = this.building;
+    if (!b) return Promise.resolve();
+    if (b.revealing) return b.revealing;
+    b.revealing = (async () => {
+      this.turnIdle = 0;
+      await this.book.armTurn(b.spread);
+      this._landed(b);
+    })();
+    return b.revealing;
+  }
+  // The page has started over: the next spread's light, words and camera.
+  _turnStarted(t, b = this.building) {
+    if (!b || b.started) return;
+    b.started = true;
+    const spec = b.spec;
+    if (!spec.keepText) this.lines.clear({ keepPinned: !!spec.keepPinned });
+    if (spec.mood && spec.mood !== this.mood) { this.mood = spec.mood; this.stage.setMood(spec.mood, spec.moodTime ?? 2.2); }
+    spec.onTurn?.();
+    const shot = typeof spec.shot === 'object' ? spec.shot : this.POSE?.[spec.shot || 'open'];
+    if (!shot) return;
+    if (t.kind === 'jump') { this.stage.camPose.pos.set(...shot.pos); this.stage.camPose.look.set(...shot.look); }
+    else this.stage.moveCamera(shot, t.kind === 'cover' ? 2.8 : 2.0);
+  }
+  _landed(b) {
+    for (const p of this.pieces.filter(p => p.spread !== b.spread)) this.remove(p);
+    for (const s of this.book.spreads.slice()) if (s !== b.spread) this.book.dropSpread(s);
+    if (this.building === b) this.building = null;
+    this.hand(false);
+  }
+
+  // Close the book: the cover comes down, and everything folds into it.
   async closeBook(dur = 2.8) {
-    await this.flatten(this.pieces.filter(p => p.visible && !p.o.parent && p.fold < 0.99), { dur: 0.8 });
-    for (const p of this.pieces) { if (!p.o.parent) p.fold = 1; p.hover = false; p.call = 0; p.callGlow = 0; p.halo0 = 0; p.haloK = 0; p.update(0); }
-    const L = this.composite('L'), R = this.composite('R');
-    this.book.setPage('L', L); this.book.setPage('R', R);
-    for (const p of this.pieces.slice()) this.remove(p);
+    if (this.building) await this.reveal();
+    for (const p of this.pieces) { p.hover = false; p.call = 0; p.callGlow = 0; p.halo0 = 0; p.haloK = 0; }
     await Promise.all([this.book.close(dur), this.stage.moveCamera(this.POSE.closed, dur + 0.4)]);
   }
 
-  // The page is done: its corner lifts, and a tap anywhere turns it.
+  // The page is done. The reader turns it once the next one is ready.
   async pageEnd() {
-    await this.wait(0.6);
-    await this.book.showCorner();
-    const sig = this.turnSignal();
-    let t = 0;
-    const stop = this.stage.every(dt => {
-      t += dt;
-      if (this.stuck > HINT_AFTER && t > HINT_EVERY) { t = 0; this.book.nudgeCorner(); this.sfx.fold(); }
-    });
-    await sig;
-    stop();
-    this.book.hideCorner();
+    await this.wait(0.5);
+  }
+
+  // A hand on the corner of a page waiting to be turned, showing how.
+  hand(on) {
+    const el = this.handEl;
+    if (!on) { el.classList.remove('on'); return; }
+    const t = this.book.turn;
+    if (!t) return;
+    const corner = new THREE.Vector3(PW * 0.9, YS + (t.kind === 'cover' ? 0.075 : 0.003), PD * 0.32);
+    const s = this.stage.toScreen(corner);
+    const rect = this.stage.frame.getBoundingClientRect();
+    el.style.left = (s.x * rect.width / this.stage.width) + 'px';
+    el.style.top = (s.y * rect.height / this.stage.height) + 'px';
+    el.classList.add('on');
   }
 
   // ---------------------------------------------------------------- the loop
@@ -499,10 +697,17 @@ export class Director {
     this.lines.update(dt);
     this._glow(dt);
     // hover follows the mouse as the camera breathes
-    if (this.mouse) this._setHover(this.pickAt(this.mouse.x, this.mouse.y));
+    if (this.mouse && !this.press) this._setHover(this._probe(this.mouse.fx, this.mouse.fy));
+    for (const m of this.movables) m.update(dt);
     for (const p of this.pieces) p.update(dt);
+    // a page waiting to be turned: after a while a hand shows how
+    const t = this.book.turn;
+    if (t && !t.dragging && !t.auto && t.phi < 0.03) {
+      if (!this.readers.size) this.turnIdle += dt;
+      if (this.turnIdle > TURN_HINT_AFTER) this.hand(true);
+    } else if (this.handEl.classList.contains('on')) this.hand(false);
     // hints: wiggle what the page is waiting for
-    if (this._has('click') && this.stuck > HINT_AFTER && !this.readers.size) {
+    if ((this._has('click') || this._has('move')) && this.stuck > HINT_AFTER && !this.readers.size) {
       this.hintT -= dt;
       if (this.hintT <= 0) { this.hintT = HINT_EVERY; this.hint(); }
     }
@@ -514,7 +719,7 @@ export class Director {
     const now = this.stage.time;
     const want = new Map(), own = new Set();
     for (const w of this.waiters) {
-      if (w.kind !== 'click' || w.glow === false) continue;
+      if ((w.kind !== 'click' && w.kind !== 'move') || w.glow === false) continue;
       const k = clamp((this.stuck - HINT_AFTER) / 0.8);
       for (const p of w.targets) { want.set(p, Math.max(want.get(p) || 0, k)); own.add(p); }
     }
@@ -537,13 +742,20 @@ export class Director {
   hint() {
     const want = this.wanted();
     for (const w of this.waiters) {
-      if (w.kind !== 'click' || !w.hint) continue;
-      for (const p of w.targets) if (p.visible) p.poke();
+      if (!w.hint) continue;
+      if (w.kind === 'click') for (const p of w.targets) if (p.visible) p.poke();
+      if (w.kind === 'move') for (const m of w.ms) if (m.p.visible) m.hint();
     }
     for (const q of want.keys()) q.flash = 1;
   }
-  // For tests: answer whatever the page is waiting for.
+  // For tests: turn the pages, and answer whatever the page is waiting for.
   _autoplay(dt) {
+    const t = this.book.turn;
+    if (t && this.building && !t.dragging && !t.auto && !this.readers.size) {
+      this.autoT += dt;
+      if (this.autoT > 0.6) { this.autoT = 0; this.book.autoTurn(); }
+      return;
+    }
     if (!this.waiters.size || this.readers.size) { this.autoT = 0; return; }
     this.autoT += dt;
     if (this.autoT < 0.8) return;
@@ -554,6 +766,9 @@ export class Director {
     if (w.kind === 'click') {
       const ts = w.targets.filter(p => p.visible);
       if (ts.length) this._emit({ type: 'click', piece: ts[Math.floor(Math.random() * ts.length)] });
-    } else if (w.kind === 'turn' || w.kind === 'cover') this._emit({ type: w.kind });
+    } else if (w.kind === 'move') {
+      const ms = w.ms.filter(m => m.p.visible);
+      if (ms.length) ms[Math.floor(Math.random() * ms.length)].auto();
+    }
   }
 }

@@ -21,20 +21,8 @@
   "5c062a80": {
    "file": "act1-scenery-tuft-1-1.webp"
   },
-  "f362a396": {
-   "file": "p01-baby-1.webp"
-  },
   "481dedfa": {
    "file": "p01-baby-2.webp"
-  },
-  "2a18afd0": {
-   "file": "p01-bed-1.webp"
-  },
-  "49ee4046": {
-   "file": "p01-blanket-1.webp"
-  },
-  "441c5ce8": {
-   "file": "p01-cloud-1.webp"
   },
   "4173a218": {
    "file": "p01-mum-1.webp"
@@ -48,14 +36,8 @@
   "3e8a48c6": {
    "file": "p01-scenery-back-R-1.webp"
   },
-  "ef4c0776": {
-   "file": "p01-window-1.webp"
-  },
   "a5aa2861": {
    "file": "p02-bird-1.webp"
-  },
-  "820f85c6": {
-   "file": "p02-clock-1.webp"
   },
   "d6740ccf": {
    "file": "p02-dad-1.webp"
@@ -93,15 +75,6 @@
   "a9b19ed9": {
    "file": "p03-fox-1.webp"
   },
-  "4b4da438": {
-   "file": "p03-kidbed-1.webp"
-  },
-  "970f6699": {
-   "file": "p03-kidbed-2.webp"
-  },
-  "bbd45e39": {
-   "file": "p03-kidbed-3.webp"
-  },
   "fd378b22": {
    "file": "p03-lamp-1.webp"
   },
@@ -117,12 +90,6 @@
   "98a78e8e": {
    "file": "p03-scenery-back-R-1.webp"
   },
-  "203f26ca": {
-   "file": "p03-slippers-1.webp"
-  },
-  "4684044e": {
-   "file": "p03-slippers-2.webp"
-  },
   "90ec3c54": {
    "file": "p03-storybook-1.webp"
   },
@@ -137,12 +104,6 @@
   },
   "6d5a084c": {
    "file": "p03-storybook-5.webp"
-  },
-  "9c0eae2d": {
-   "file": "p03-storybook-6.webp"
-  },
-  "50f2b11f": {
-   "file": "p03-storybook-7.webp"
   },
   "a4da6fd4": {
    "file": "p03-toybox-1.webp"

@@ -10,6 +10,7 @@ on a canvas of a size image models paint (square, 3:2 or 2:3), and where each
 guide sits on it. fit.py uses the same numbers to cut the painting back out.
 """
 import json
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from PIL import Image
@@ -23,8 +24,10 @@ SIZES = [(1024, 1024), (1536, 1024), (1024, 1536)]
 
 # reuse another state's painting: the rain on the window only flickers
 ALIAS = {'p13-window-3': 'p13-window-2', 'p13-window-4': 'p13-window-2'}
-# left drawn: a soft strip of light, nothing to paint
+# left drawn: a soft strip of light, nothing to paint; and the pull-tabs, which
+# are printed card in a real book too (a crisp arrow reads best)
 SKIP = {'p10-fold-1'}
+PRINTED = re.compile(r'(^|-)[a-z]*tab-\d+$')
 # many near-identical steps (the old fox book, 18; the city lighting up, 10):
 # optional, and, like every card, used only once all its steps are painted
 OPTIONAL = {'p11-book', 'p07-city'}
@@ -91,7 +94,7 @@ def load_jobs(include_optional=True):
     entries = load_harvest()
     jobs = {}
     for name, e in entries.items():
-        if name in SKIP or name in ALIAS:
+        if name in SKIP or name in ALIAS or PRINTED.search(name):
             continue
         if e['table'] == 'grounds':
             spread = f"{page_of(name)}-ground"
