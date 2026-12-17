@@ -170,10 +170,13 @@ SCENES = {
             "the middle throwing the toddler up towards the ceiling with a pull-tab, again and again, one more time, "
             "until his arms give out.",
             "bouncy, sunny, a little exhausted"),
-    'p03': ("a child's bedroom in the evening, by lamplight, seen as a two-shot; the main character is 4",
-            "Mum reads the fox book in her chair on the left, turning its pages with a card wheel; the fox hides behind "
-            "the toy box and slides home on a paper strip. On the right the child sits up in bed on a pull-tab, "
-            "asking for one more time, until a pull on the lamp's cord and sleep.",
+    'p03': ("a child's bedroom in the evening, by lamplight, seen close on the left page, then as a two-shot; the main "
+            "character is 4",
+            "Mum reads the fox book in her chair on the left. It is a little board book on a stand, and its three "
+            "leaves really turn over, one for each notch of a card wheel under the page, to page four and the fox's "
+            "empty den. The fox hides behind the toy box and slides out on a paper strip to stand beside the book. On "
+            "the right the child sits up in bed on a pull-tab, asking for one more time, until a pull on the lamp's "
+            "cord and sleep.",
             "cosy, sleepy, warm"),
     'act2': ("a summer meadow at noon",
              "The card for Act II, growing up: a big red question mark. A question. A dare. A held breath.",

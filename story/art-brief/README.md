@@ -1,6 +1,6 @@
 # Art brief: painting requests
 
-The art brief for painting *One More Time* in ChatGPT or another image tool: 286 pictures, plus 28 optional
+The art brief for painting *One More Time* in ChatGPT or another image tool: 288 pictures, plus 28 optional
 ones, each with the game's drawing to paint over and a full brief. Everything here is built by
 `game/tools/paint/sheets.py`: to change it, edit `game/tools/paint/brief.py` (style, cast, scenes, how a brief
 reads) or `game/tools/paint/prompts.py` (what each picture shows) and run `python3 game/tools/paint/sheets.py`.

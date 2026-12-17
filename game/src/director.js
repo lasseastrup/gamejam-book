@@ -117,9 +117,13 @@ export class Director {
   touchable(p) { return p.visible && p.clickable && !p.ghost && (p.fold < 0.55 || p.o.flatClick); }
 
   // Where a piece is on screen: the box around its solid card (frame pixels).
+  // A pull-tab's strip lies inside the page: only its head, out past the
+  // edge, is there to take hold of.
   rectOf(p) {
-    const g = p.geom, s = p.solid || { u0: 0, u1: 1, v0: 0, v1: 1 };
+    const g = p.geom;
+    let s = p.solid || { u0: 0, u1: 1, v0: 0, v1: 1 };
     if (!g) return null;
+    if (p.o.outside && p.mount === 'flat') s = { ...s, v1: Math.min(s.v1, s.v0 + p.o.outside / g.h) };
     const x0 = -g.w / 2 + g.off[0], y0 = -g.h / 2 + g.off[1];
     p.body.updateWorldMatrix(true, false);
     const r = { l: Infinity, t: Infinity, r: -Infinity, b: -Infinity };
@@ -133,7 +137,7 @@ export class Director {
   _targetRect(target, want) {
     let r = null;
     for (const [q, t] of want) {
-      if (t !== target) continue;
+      if (t !== target || q.o.handle === false) continue;
       const b = this.rectOf(q);
       if (!b) continue;
       r = r ? { l: Math.min(r.l, b.l), t: Math.min(r.t, b.t), r: Math.max(r.r, b.r), b: Math.max(r.b, b.b) } : b;
@@ -161,8 +165,9 @@ export class Director {
       const o = h.object, p = o.userData.piece;
       if (p) {
         if (!p.solidAt(h.uv)) continue;
+        // (a figure riding on a strip is not a handle for it: o.handle false)
         let m = null;
-        for (let a = p; a && !m; a = a.o.parent) m = a.movable && this.movables.has(a.movable) ? a.movable : null;
+        for (let a = p; a && !m && a.o.handle !== false; a = a.o.parent) m = a.movable && this.movables.has(a.movable) ? a.movable : null;
         if (m && !out.movable && !out.wanted) out.movable = { m, hit: h };
         if (want.has(p) && !out.wanted) out.wanted = want.get(p);
         if (!out.piece && this.touchable(p)) out.piece = p;
@@ -260,8 +265,9 @@ export class Director {
     const pr = press.pr;
     this._ripple(fx, fy, !!pr.wanted);
     if (pr.wanted) {
-      this._progress();
       const m = pr.wanted.movable;
+      // (a tap on a strip only a drag moves just tugs it: no nearer the answer)
+      if (!m || m.tapMoves !== false) this._progress();
       if (m && this.movables.has(m)) m.tap();
       else this._emit({ type: 'click', piece: pr.wanted });
       return;
@@ -302,7 +308,7 @@ export class Director {
     if (this.book.turn && !this.book.turn.dragging) { this.book.autoTurn(); return; }
     // or work the first thing that's wanted
     for (const w of this.waiters) {
-      if (w.kind === 'move') { const m = w.ms.find(m => m.p.visible); if (m) { this._progress(); m.tap(); return; } }
+      if (w.kind === 'move') { const m = w.ms.find(m => m.p.visible); if (m) { this._progress(); m.auto(); return; } }
       const p = w.kind === 'click' && w.targets.find(t => t.visible);
       if (p) { this._progress(); this._emit({ type: 'click', piece: p }); return; }
     }
@@ -486,7 +492,9 @@ export class Director {
   // A pull-tab: a strip in a page that slides out of its edge when pulled.
   // o: { edge: 'bottom' | 'right' | 'left' | 'top', x (along a bottom or top
   //      edge) or z (along a side), icon, color, travel, spring, onMove, out
-  //      (how far its head sticks out past the edge), side, id, art }
+  //      (how far its head sticks out past the edge), side, id, art, tap
+  //      (false: it moves only when dragged), detent (it settles into a notch
+  //      at either end of its slot) }
   async tab(o) {
     if (o.parent) {
       // a cord or a chain hanging off a standing card: pull it down
@@ -507,8 +515,8 @@ export class Director {
     else if (edge === 'right') x = PW + out;
     else x = -PW - out;
     const side = o.side || (x < 0 ? 'L' : 'R');
-    const p = await this.add({ id: o.id || 'tab', art, h, mount: 'flat', side, x, z, yaw, under: true, hidden: o.hidden, poke: o.poke });
-    new PullTab(this, p, { dir: [0, -1], travel: o.travel ?? 0.1, spring: o.spring ?? false, onMove: o.onMove, on: o.on });
+    const p = await this.add({ id: o.id || 'tab', art, h, mount: 'flat', side, x, z, yaw, under: true, hidden: o.hidden, poke: o.poke, outside: out + head * 0.1 });
+    new PullTab(this, p, { dir: [0, -1], travel: o.travel ?? 0.1, spring: o.spring ?? false, tap: o.tap, detent: o.detent, onMove: o.onMove, on: o.on });
     return p;
   }
   // A flap on a paper hinge (see movables.js). o: piece options, and hinge,

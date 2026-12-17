@@ -86,8 +86,15 @@ DESC = {
     'p03-slippers': "a pair of pink slippers",
     'p03-toybox': "a red-orange wooden toy box with a yellow circle and a blue square on the front",
     'p03-kidbed': "a small child tucked up in bed under a lilac blanket",
-    'p03-storybook': "an open children's picture book standing on a little stand, with one simple picture on each page, "
-                     "a wavy line at the top of each page and little dots for page numbers",
+    'p03-storybook': "a little children's board book standing open on a small wooden stand, cream pages with a wavy line "
+                     "at the top of the left page and little dots for page numbers: on the left page a little white cloud "
+                     "(page one), on the right page a dark round hole, the fox's empty den (page four)",
+    'p03-leaf1': "one leaf of a little children's board book: a single cream page, the right-hand page of the open book, "
+                 "with a wavy line at the top and little dots for the page number",
+    'p03-leaf2': "one leaf of a little children's board book: a single cream page, the right-hand page of the open book, "
+                 "with a wavy line at the top and little dots for the page number",
+    'p03-leaf3': "one leaf of a little children's board book: a single cream page, the right-hand page of the open book, "
+                 "with a wavy line at the top and little dots for the page number",
     'p03-lamp': "a floor lamp with a yellow shade",
     'p03-fox': "a small, cute orange fox's head and tail",
     'p03-kid': "a small child in blue pyjamas sitting up in bed, seen from the waist up, hands resting at the sides",
@@ -220,16 +227,12 @@ STATES = {
     'p03-kid': ["eyes open and a big grin", "fast asleep, eyes closed, smiling"],
     'p03-mum': ["arms open, reading aloud", "tired, eyes closed"],
     'p03-slippers': ["a fox's orange tail sticking up out of one slipper", "just the slippers, no tail"],
-    'p03-storybook': [
-        "the left page showing a little white cloud and the right page a little yellow sun",
-        "each page showing a small green hill",
-        "the left page showing a dark round hole and the right page a green pointed hill",
-        "the left page showing a dark round hole and the right page a little bubble with a question mark symbol",
-        "the left page showing a little orange fox popping out of the hole and the right page a red burst with an "
-        "exclamation mark symbol",
-        "the left page showing the fox in the hole and the right page a little speech bubble with three dots",
-        "the left page showing a grey cat sitting on the hole and the right page a red burst with an exclamation mark symbol",
-    ],
+    'p03-leaf1': ["the front: a little yellow sun, and one dot",
+                  "the back of the same card, printed mirror-wise so it reads right once the leaf has turned over to the left: a small green hill, and two dots"],
+    'p03-leaf2': ["the front: a small green hill, and two dots",
+                  "the back of the same card, printed mirror-wise so it reads right once the leaf has turned over to the left: a dark round hole, and three dots"],
+    'p03-leaf3': ["the front: a green pointed hill like a tree, and three dots",
+                  "the back of the same card, printed mirror-wise so it reads right once the leaf has turned over to the left: a red burst with an exclamation mark symbol (HELLO AGAIN), and four dots"],
     'p04-friends': [
         "in summer clothes (cream, white and pink), all three cheering with arms up, big grins, eyes shut",
         "in warm autumn clothes (rust, blue and green), arms down, smiling",
@@ -296,6 +299,9 @@ LIKE = {
     'p02-fridgebody': ('p02-fridge-1', "this fridge's colours and style"),
     'p02-fridgedoor': ('p02-fridge-1', "this fridge's door, colours and style"),
     'p03-kid': ('p02-kid-1', "this child's face, hair and blue clothes"),
+    'p03-leaf1': ('p03-storybook-1', "the little book's cream pages, lines and dots"),
+    'p03-leaf2': ('p03-storybook-1', "the little book's cream pages, lines and dots"),
+    'p03-leaf3': ('p03-storybook-1', "the little book's cream pages, lines and dots"),
 }
 LIKE_REF = ("The second picture shows how {what} were already painted elsewhere in the book: match them exactly, "
             "in the same painting style, but follow the drawing for the pose and everything else.")

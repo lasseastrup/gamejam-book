@@ -36,7 +36,9 @@ class Movable {
 // ------------------------------------------------------------------ pull-tab
 // A paper strip that slides in its own plane: out of the page's edge, or down
 // a standing card. o: { dir: [x, y] (the way it pulls, in the card's plane),
-// travel (world units), spring (an elastic pulls it home), onMove(s, tab) }.
+// travel (world units), spring (an elastic pulls it home), tap (false: only a
+// drag moves it, and a tap just tugs it a little, to show which way it goes),
+// detent (a notch at each end of its slot that it settles into), onMove(s, tab) }.
 export class PullTab extends Movable {
   constructor(d, piece, o = {}) {
     super(d, piece, o);
@@ -44,6 +46,7 @@ export class PullTab extends Movable {
     this.dir = [x / n, y / n];
     this.travel = o.travel ?? 0.11;
     this.spring = o.spring ?? false;
+    this.tapMoves = o.tap !== false;
     this.s = 0; this.v = 0; this.target = 0;
     this.armed = true;
     this.kind = 'tab';
@@ -71,8 +74,11 @@ export class PullTab extends Movable {
   }
   drag(fx, fy) { if (this.held) this.target = clamp(this._sAt(fx, fy) + this.off, 0, 1); }
   release() { this.held = false; }
-  // A tap pulls it all the way, holds a moment, and lets go.
-  async tap() {
+  // A tap pulls it all the way, holds a moment, and lets go (or, on a strip
+  // that only a drag moves, tugs it).
+  tap() { return this.tapMoves ? this.auto() : this.nudge(); }
+  // the whole pull, as a tap does it (and the keyboard, and the autoplay)
+  async auto() {
     if (this.autoing) return;
     this.autoing = true;
     this.d.sfx.slide?.(0.8);
@@ -81,7 +87,15 @@ export class PullTab extends Movable {
     await this.stage.wait(this.spring ? 0.35 : 0.1);
     this.autoing = false;
   }
-  auto() { return this.tap(); }
+  // a short tug the way it would go, and back: it moves, but by hand
+  async nudge() {
+    if (this.autoing || this.held) return;
+    this.autoing = true;
+    this.d.sfx.slide?.(0.35);
+    const s0 = this.s, k = s0 > 0.5 ? -0.16 : 0.16;
+    await this.stage.animate(0.36, t => { this.target = clamp(s0 + k * Math.sin(Math.PI * t), 0, 1); }, ease.linear);
+    this.autoing = false;
+  }
   // a little tug, to show it moves
   async hint() {
     if (this.held || this.autoing || this.s > 0.05) return;
@@ -95,6 +109,7 @@ export class PullTab extends Movable {
     for (let i = 0; i < n; i++) {
       if (this.held || this.autoing) this.v += (420 * (this.target - this.s) - 40 * this.v) * h;
       else if (this.spring) this.v += (-70 * this.s - 7 * this.v) * h;
+      else if (this.o.detent && (this.s > 0.8 || this.s < 0.2)) this.v += (60 * (Math.round(this.s) - this.s) - 9 * this.v) * h;
       else this.v *= Math.exp(-14 * h);             // paper rubs: it stays where it's left
       this.s += this.v * h;
       if (this.s < 0) { if (this.v < -0.8) this.d.sfx.tick(); this.s = 0; this.v = Math.max(0, -this.v * 0.18); }

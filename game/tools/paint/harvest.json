@@ -104,6 +104,26 @@
    "w": 1024,
    "h": 481
   },
+  "57083603": {
+   "name": "p03-leaf2-1",
+   "page": "p3",
+   "pages": [
+    "p3"
+   ],
+   "id": "leaf2",
+   "state": {},
+   "box": [
+    0,
+    -90,
+    79,
+    92
+   ],
+   "scenery": false,
+   "worldH": 0.32,
+   "labels": [],
+   "w": 879,
+   "h": 1024
+  },
   "68995128": {
    "name": "p09-runner-1",
    "page": "p9",
@@ -913,19 +933,14 @@
    "w": 750,
    "h": 1024
   },
-  "90ec3c54": {
+  "32a721c6": {
    "name": "p03-storybook-1",
    "page": "p3",
    "pages": [
     "p3"
    ],
    "id": "storybook",
-   "state": {
-    "page": 1,
-    "fox": false,
-    "word": "AGAIN",
-    "animal": "fox"
-   },
+   "state": {},
    "box": [
     -79,
     -90,
@@ -937,6 +952,112 @@
    "labels": [],
    "w": 1024,
    "h": 596
+  },
+  "f5601e49": {
+   "name": "p03-leaf1-1",
+   "page": "p3",
+   "pages": [
+    "p3"
+   ],
+   "id": "leaf1",
+   "state": {},
+   "box": [
+    0,
+    -90,
+    79,
+    92
+   ],
+   "scenery": false,
+   "worldH": 0.32,
+   "labels": [],
+   "w": 879,
+   "h": 1024
+  },
+  "6ddff223": {
+   "name": "p03-leaf1-2",
+   "page": "p3",
+   "pages": [
+    "p3"
+   ],
+   "id": "leaf1",
+   "state": {
+    "side": "back"
+   },
+   "box": [
+    0,
+    -90,
+    79,
+    92
+   ],
+   "scenery": false,
+   "worldH": 0.32,
+   "labels": [],
+   "w": 879,
+   "h": 1024
+  },
+  "044887bc": {
+   "name": "p03-leaf2-2",
+   "page": "p3",
+   "pages": [
+    "p3"
+   ],
+   "id": "leaf2",
+   "state": {
+    "side": "back"
+   },
+   "box": [
+    0,
+    -90,
+    79,
+    92
+   ],
+   "scenery": false,
+   "worldH": 0.32,
+   "labels": [],
+   "w": 879,
+   "h": 1024
+  },
+  "d1d06c08": {
+   "name": "p03-leaf3-1",
+   "page": "p3",
+   "pages": [
+    "p3"
+   ],
+   "id": "leaf3",
+   "state": {},
+   "box": [
+    0,
+    -90,
+    79,
+    92
+   ],
+   "scenery": false,
+   "worldH": 0.32,
+   "labels": [],
+   "w": 879,
+   "h": 1024
+  },
+  "c6b46bf0": {
+   "name": "p03-leaf3-2",
+   "page": "p3",
+   "pages": [
+    "p3"
+   ],
+   "id": "leaf3",
+   "state": {
+    "side": "back"
+   },
+   "box": [
+    0,
+    -90,
+    79,
+    92
+   ],
+   "scenery": false,
+   "worldH": 0.32,
+   "labels": [],
+   "w": 879,
+   "h": 1024
   },
   "3d557cd9": {
    "name": "p03-pagewheel-1",
@@ -978,7 +1099,7 @@
    "w": 1024,
    "h": 811
   },
-  "c07704d7": {
+  "76a582b3": {
    "name": "p03-foxtab-1",
    "page": "p3",
    "pages": [
@@ -988,14 +1109,14 @@
    "state": {},
    "box": [
     -25,
-    -682,
+    -762,
     50,
-    684
+    764
    ],
    "scenery": false,
-   "worldH": 1.1152,
+   "worldH": 1.2457,
    "labels": [],
-   "w": 75,
+   "w": 67,
    "h": 1024
   },
   "a9b19ed9": {
@@ -1119,106 +1240,6 @@
    "labels": [],
    "w": 241,
    "h": 1024
-  },
-  "634307c2": {
-   "name": "p03-storybook-2",
-   "page": "p3",
-   "pages": [
-    "p3"
-   ],
-   "id": "storybook",
-   "state": {
-    "page": 2,
-    "fox": false,
-    "word": "AGAIN",
-    "animal": "fox"
-   },
-   "box": [
-    -79,
-    -90,
-    158,
-    92
-   ],
-   "scenery": false,
-   "worldH": 0.32,
-   "labels": [],
-   "w": 1024,
-   "h": 596
-  },
-  "310d7f0c": {
-   "name": "p03-storybook-3",
-   "page": "p3",
-   "pages": [
-    "p3"
-   ],
-   "id": "storybook",
-   "state": {
-    "page": 3,
-    "fox": false,
-    "word": "AGAIN",
-    "animal": "fox"
-   },
-   "box": [
-    -79,
-    -90,
-    158,
-    92
-   ],
-   "scenery": false,
-   "worldH": 0.32,
-   "labels": [],
-   "w": 1024,
-   "h": 596
-  },
-  "7de90997": {
-   "name": "p03-storybook-4",
-   "page": "p3",
-   "pages": [
-    "p3"
-   ],
-   "id": "storybook",
-   "state": {
-    "page": 4,
-    "fox": false,
-    "word": "AGAIN",
-    "animal": "fox"
-   },
-   "box": [
-    -79,
-    -90,
-    158,
-    92
-   ],
-   "scenery": false,
-   "worldH": 0.32,
-   "labels": [],
-   "w": 1024,
-   "h": 596
-  },
-  "6d5a084c": {
-   "name": "p03-storybook-5",
-   "page": "p3",
-   "pages": [
-    "p3"
-   ],
-   "id": "storybook",
-   "state": {
-    "page": 4,
-    "fox": true,
-    "word": "AGAIN",
-    "animal": "fox"
-   },
-   "box": [
-    -79,
-    -90,
-    158,
-    92
-   ],
-   "scenery": false,
-   "worldH": 0.32,
-   "labels": [],
-   "w": 1024,
-   "h": 596
   },
   "0634469a": {
    "name": "p03-mum-2",
@@ -6067,73 +6088,6 @@
    "w": 873,
    "h": 1024
   },
-  "28debaf7": {
-   "name": "p13-coat-2",
-   "page": "p13",
-   "pages": [
-    "p13"
-   ],
-   "id": "coat",
-   "state": {
-    "drip": true
-   },
-   "box": [
-    -38,
-    -120,
-    104,
-    122
-   ],
-   "scenery": false,
-   "worldH": 0.36,
-   "labels": [],
-   "w": 873,
-   "h": 1024
-  },
-  "866e6743": {
-   "name": "p13-hands-2",
-   "page": "p13",
-   "pages": [
-    "p13"
-   ],
-   "id": "hands",
-   "state": {
-    "squeeze": true
-   },
-   "box": [
-    -22,
-    -36,
-    44,
-    38
-   ],
-   "scenery": false,
-   "worldH": 0.13,
-   "labels": [],
-   "w": 1024,
-   "h": 884
-  },
-  "a6fe15d4": {
-   "name": "p13-lamp-2",
-   "page": "p13",
-   "pages": [
-    "p13",
-    "p14"
-   ],
-   "id": "lamp",
-   "state": {
-    "dim": true
-   },
-   "box": [
-    -36,
-    -158,
-    72,
-    160
-   ],
-   "scenery": false,
-   "worldH": 0.36,
-   "labels": [],
-   "w": 461,
-   "h": 1024
-  },
   "9c86abb2": {
    "name": "p13-window-2",
    "page": "p13",
@@ -6182,6 +6136,28 @@
    "w": 1024,
    "h": 690
   },
+  "28debaf7": {
+   "name": "p13-coat-2",
+   "page": "p13",
+   "pages": [
+    "p13"
+   ],
+   "id": "coat",
+   "state": {
+    "drip": true
+   },
+   "box": [
+    -38,
+    -120,
+    104,
+    122
+   ],
+   "scenery": false,
+   "worldH": 0.36,
+   "labels": [],
+   "w": 873,
+   "h": 1024
+  },
   "02b30401": {
    "name": "p13-window-4",
    "page": "p13",
@@ -6205,6 +6181,51 @@
    "labels": [],
    "w": 1024,
    "h": 690
+  },
+  "866e6743": {
+   "name": "p13-hands-2",
+   "page": "p13",
+   "pages": [
+    "p13"
+   ],
+   "id": "hands",
+   "state": {
+    "squeeze": true
+   },
+   "box": [
+    -22,
+    -36,
+    44,
+    38
+   ],
+   "scenery": false,
+   "worldH": 0.13,
+   "labels": [],
+   "w": 1024,
+   "h": 884
+  },
+  "a6fe15d4": {
+   "name": "p13-lamp-2",
+   "page": "p13",
+   "pages": [
+    "p13",
+    "p14"
+   ],
+   "id": "lamp",
+   "state": {
+    "dim": true
+   },
+   "box": [
+    -36,
+    -158,
+    72,
+    160
+   ],
+   "scenery": false,
+   "worldH": 0.36,
+   "labels": [],
+   "w": 461,
+   "h": 1024
   },
   "7bf4ae09": {
    "name": "p13-bed-2",

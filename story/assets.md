@@ -205,11 +205,10 @@ One big red paper punctuation mark per act, standing up from a plain spread: red
 | Thing | States | Size |
 |---|---|---|
 | Mum on a chair, reading | awake; tired | 11 cm |
-| ★ Slippers, a pair | with a fox tail sticking out; without | 4.5 cm high, 9 cm wide |
-| ★ The fox, separate | one (he hops from the slipper into the book) | 2.5 cm |
+| ★ The fox, separate | one (he hides behind the toy box, his tail peeking out, and slides out on a paper strip to stand by the book) | 2.5 cm |
 | Toy box | one | 3 cm |
 | ★ You in bed | eyes open; sleepy; asleep | 7 cm high, 15 cm long |
-| ★ The picture book, open on a little stand | Page numbers are dots, not digits. Page 1: cloud and sun. Page 2: hills. Page 3: a den and a tree. Page 4 versions: an empty den with a grey "?" bubble; the fox jumping up with a red "!" burst; the fox with a grey "…" bubble; a cat instead of the fox. | 6.5 cm high, 14 cm wide |
+| ★ The picture book, open on a little stand | A board book whose three leaves really turn (the page wheel turns them), so nothing in it is ever redrawn. Page numbers are dots, not digits. The book under the leaves: page 1's left side (a cloud) and page 4's right side (the fox's den, empty). Each leaf is printed on both sides, the back mirror-wise: leaf 1, a sun and a hill; leaf 2, a hill and a dark hole; leaf 3, a tree and a red "!" burst (HELLO AGAIN). | 6.5 cm high, 14 cm wide |
 | Bedside lamp | one | 6 cm |
 
 ### Page 4 · The Pier

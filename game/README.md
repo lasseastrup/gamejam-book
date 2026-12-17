@@ -38,7 +38,7 @@ The tools are in `tools/paint`:
 It plays the same with a mouse or on a phone held sideways.
 
 - **Open the book and turn the pages by dragging them.** Take the cover or the page by its edge and pull it over; it has weight and swings. A tap only lifts the edge, to show that it wants dragging, and after a few seconds a hand shows how. Space, Enter or the right arrow turns it for you.
-- **Work the paper.** The floating words say what the page wants. Pull a tab out of the page's edge, lift a flap, turn a paper wheel, pull a cord. Drag them as you would in a real book, or tap one and it does the whole move. If the page wants several things, do them in any order.
+- **Work the paper.** The floating words say what the page wants. Pull a tab out of the page's edge, lift a flap, turn a paper wheel, pull a cord. Drag them as you would in a real book, or tap one and it does the whole move. A few want dragging, like the fox's strip on page 3: a tap only tugs at them. If the page wants several things, do them in any order.
 - **Paper does what paper does.** A flap falls back when you let go, a tab on an elastic springs home, a wheel clicks into its notch.
 - **Stuck?** After 30 seconds without doing what the page wants (not counting time while someone speaks), it glows gold and wiggles.
 - **Near is close enough.** A tap or a grab just beside the thing the page wants counts, glowing or not, and so does one on it through something in front of it.
@@ -93,7 +93,7 @@ Opening the file directly (`file://`) won't work, because the browser blocks the
 | `src/book.js` | The book: the cover and pages as hinged frames that the reader drags over, with weight and inertia; opening and closing |
 | `src/paper.js` | Paper, book cloth, the page edges and the cover title |
 | `src/pieces.js` | Pop-up pieces: SVG art cut out as paper cards on V-folds, folded across the gutter, glued flat or standing on another card, all driven by the page's angle; each V-fold stands at an angle that still folds flat; clear acetate strips; a picture printed on a card's back |
-| `src/movables.js` | The parts the reader works by hand: pull-tabs, cords and chains, flaps (on an elastic if need be), and paper wheels (volvelles) and arms on a pivot, each with a drag and a tap |
+| `src/movables.js` | The parts the reader works by hand: pull-tabs, cords and chains, flaps (on an elastic if need be), and paper wheels (volvelles) and arms on a pivot, each with a drag and a tap (a tab can be drag-only, and click into place at its ends) |
 | `src/director.js` | What the chapters script with: spreads and their shots, tabs, flaps and wheels and waiting for them, say and bark (voice and floating text), taps and what glows, forgiving hit tests, hints, page ends |
 | `src/text.js` | The floating lines: pencil to ink in time with the voice, act titles, found words flying up out of the book, the phrase that grows tap by tap |
 | `src/hud.js` | The layer over the 3D view: the veil behind the floating lines, the start screen and the menu |

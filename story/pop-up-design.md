@@ -131,12 +131,20 @@ elastic) makes it jump, and you shout it.
   throws you up. Let go and you land back in his hands.
 - For the last throw the camera tilts up to follow you.
 
-**3 · The Fox on Page Four** (two-shot, lamp light)
-- Left: mum reads the little book. Its pages are a **volvelle** under the page
-  edge: turn it to page four, and the fox's den is empty.
-- The fox hides behind the toy box, standing on a long **sliding strip**. Its
-  tab sticks out of the left edge of the page and does not spring back. Slide
-  him home into the book.
+**3 · The Fox on Page Four** (close on the left page, then a two-shot; lamp light)
+- Left: mum reads the little book, a board book open on a stand. Its three
+  leaves are cards of their own, hinged at its spine, and a **volvelle** under
+  the page edge turns them: each notch carries one leaf over, the way a cam
+  inside the page would, with a swish and a soft slap as it lands. Four
+  spreads: cloud and sun, two hills, a hole and a tree, then page four: HELLO
+  AGAIN, and the fox's den, empty. Nothing is redrawn. Every picture is printed
+  on a leaf (front and back) or on the book under the leaves, and when the
+  spread shuts the leaves fold flat with it.
+- The fox hides behind the toy box, standing on a long **sliding strip** in a
+  slot. Only its tab moves him: drag the tab out of the left edge of the page
+  (a tap just tugs it, and he is not a handle himself). The strip does not
+  spring back, and it clicks into place at each end. He slides out to stand
+  beside the book, by his den.
 - Right: you in bed. A **pull-tab** on the right edge sits you up, and springs
   back to lie you down. The lamp's **cord** turns the lamp down for sleep.
 
@@ -159,7 +167,7 @@ Act I. This is the plan.
 | 9 · Nobody Rings a Bell | wide, tracking | A long **pull-tab** runs the road under a window, and each stop is a picture on the strip. The glovebox and the drawer are **flaps**. The swing is a **swinging arm**. |
 | 10 · Full Stop | close | The lift is a stiff **pull-tab** that you hold. The fold in the gutter opens a tiny **V-fold** scene. |
 | Act IV card: , | open | The full stop and a small hand on a **pull-tab** that tugs out a comma. |
-| 11 · Read It Again | two-shot | The fox book's pages are a **volvelle**. A loose page is a **flap** to tape. The roll of tape is handed over on a **sliding strip**. |
+| 11 · Read It Again | two-shot | The fox book's leaves turn on a **volvelle**, as on page 3. A loose page is a **flap** to tape. The roll of tape is handed over on a **sliding strip**. |
 | 12 · The Best Lie There Is | wide | The throw on acetate again. The glasses are a **flap**. The speech bubble folds away. |
 | Act V card: … | open | Three dots on three V-folds of rising height. |
 | 13 · The Last One | close | The window, the lamp, the raincoat and the hand: each one a **flap** with its echo under it. The little box from page 6 is a **flap**, and the kiss is a **pull-tab**. |

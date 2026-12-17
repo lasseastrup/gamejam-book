@@ -332,6 +332,7 @@ export class Piece {
     this.swing = 0;                         // rotation about the card's upright (radians)
     this.spin = 0;                          // rotation in its own plane (radians)
     this.slide = [0, 0];                    // offset in its own plane (world units)
+    this.standoff = 0;                      // how far it sits off its hinge, out of its face (a leaf of a little book)
     this.alpha = o.alpha != null ? o.alpha * DEG : null;
     this._place();
   }
@@ -668,7 +669,7 @@ export class Piece {
       this.root.rotation.set(Math.PI / 2 * k * k * (3 - 2 * k), 0, (this.o.yaw || 0) - (this.o.upright ? this.o.parent.spin : 0));
     }
     this.hinge.rotation.set(-f * this.flatAngle * lean + (this.mount === 'flat' ? 0 : wobble * (1 - f)) + this.tilt, this.swing, 0);
-    this.body.position.set(this.slide[0], this.lift + this.slide[1], 0);
+    this.body.position.set(this.slide[0], this.lift + this.slide[1], this.standoff);
     this.body.rotation.z = this.spin + Math.sin(this.wobT * 17) * 0.03 * this.wob;
     const em = this.hover && this.clickable ? 0.06 : 0;
     // a warm glow: set by a page (glow), or by the director while the piece is wanted (callGlow)

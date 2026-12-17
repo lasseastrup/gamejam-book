@@ -92,6 +92,12 @@ export class Sfx {
     if (cover) this.tone({ f: 92, f2: 52, gain: 0.24 * v, d: 0.24 });
     else this.noise({ dur: 0.07, f: 2800, q: 0.7, gain: 0.045 * v, a: 0.002 });
   }
+  // a little board-book leaf: the swish as it goes over, and the light slap
+  // when it lands on the leaves already turned
+  leaf(land = false, v = 0.6) {
+    if (land) { this.noise({ dur: 0.06, type: 'lowpass', f: 2100, gain: 0.05 + 0.08 * v, a: 0.002 }); return; }
+    this.noise({ dur: 0.24, f: 900, f2: 3000, q: 0.8, gain: 0.035 + 0.06 * v, a: 0.05, d: 0.17 });
+  }
   // paper sliding over paper: a tab in its slot
   slide(v = 0.5) { this.noise({ dur: 0.08 + 0.08 * v, f: 1700 + 1400 * v, q: 0.9, gain: 0.04 + 0.06 * v, a: 0.012 }); }
   // a flap falling shut (or open) against the page

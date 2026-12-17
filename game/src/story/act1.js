@@ -414,32 +414,44 @@ export function pagePips(x, y, n) {
   for (let i = 0; i < n; i++) s += `<circle cx="${(x + (i - (n - 1) / 2) * 5).toFixed(1)}" cy="${y}" r="1.5" fill="#8E877C"/>`;
   return s;
 }
-function storyBookArt(s) {
-  // an open picture book on a little stand; s: { page, fox, word, animal }
-  const w = 150, h = 74;
-  let inner = K.L(-30, 0, 0, -12, { sw: 3, stroke: C.wood }) + K.L(30, 0, 0, -12, { sw: 3, stroke: C.wood });
-  inner += K.P(`M0 -${h + 6} L${-w / 2} -${h + 12} L${-w / 2} -6 L0 0 Z`, { fill: C.paper, sw: 1.5 });
-  inner += K.P(`M0 -${h + 6} L${w / 2} -${h + 12} L${w / 2} -6 L0 0 Z`, { fill: C.paper, sw: 1.5 });
-  const pageNo = s.page || 1;
-  inner += pagePips(-38, -13, pageNo) + pagePips(38, -13, pageNo);
-  if (pageNo < 4) {
-    const pics = [
-      () => K.cloud(-38, -44, 0.5) + K.O(38, -46, 10, { fill: C.yellow, sw: 1.2 }),
-      () => K.P('M-60 -20 Q-40 -50 -20 -20 Z', { fill: '#7FA06A', sw: 1.2 }) + K.P('M20 -20 Q40 -56 60 -20 Z', { fill: '#6E9460', sw: 1.2 }),
-      () => K.E(-38, -34, 18, 10, { fill: '#5C5048', sw: 1.2 }) + K.P('M20 -24 L40 -56 L60 -24 Z', { fill: '#7FA06A', sw: 1.2 }),
-    ];
-    inner += pics[pageNo - 1]() + K.scribble(-62, -68, 40, 1) + K.scribble(18, -68, 40, 1);
-  } else {
-    inner += K.E(-40, -26, 22, 10, { fill: '#5C5048', sw: 1.2 });
-    if (s.fox) {
-      inner += s.animal === 'cat' ? K.cat(-38, -36, 0.7) : K.fox(-40, -34, 1.1, {});
-      inner += foxSays(36, -42, s.word === 'THERE' ? 'there' : 'again');
-    } else {
-      inner += foxSays(36, -42, 'nobody');
-    }
-    inner += K.scribble(18, -68, 40, 1);
+// The little book mum reads from: a board book standing open on a stand. Its
+// three leaves are cards of their own, hinged at the spine, and the page wheel
+// turns them over one at a time, the way a cam inside the page would. It has
+// four spreads (pages, to a small child; dots count them): page one's left
+// side and page four's right side are printed on the stand's book, under the
+// leaves, and the rest on both sides of the leaves. On page four: HELLO AGAIN,
+// and the fox's den, which he jumps up out of (it's empty: he's run off).
+const SB = { h: 0.32, box: [-79, -90, 158, 92], hinge: [0, -43], gap: 0.0025 };
+const PAGE_L = 'M0 -80 L-75 -86 L-75 -6 L0 0 Z', PAGE_R = 'M0 -80 L75 -86 L75 -6 L0 0 Z';
+const flipX = s => `<g transform="scale(-1 1)">${s}</g>`;
+// what's printed on page n (0..3), on its left or right side, in the open book's coordinates
+function printed(n, side) {
+  const words = x => K.scribble(x, -68, 40, 1);
+  if (n === 3) {
+    // page four: his HELLO AGAIN on the left, and on the right his den
+    return side === 'L' ? flipX(foxSays(36, -42, 'again') + words(18) + pagePips(38, -13, 4))
+      : flipX(K.E(-40, -26, 22, 10, { fill: '#5C5048', sw: 1.2 }) + pagePips(-38, -13, 4));
   }
-  return { inner, box: [-w / 2 - 4, -h - 16, w + 8, h + 18] };
+  const pics = [
+    [() => K.cloud(-38, -44, 0.5), () => K.O(38, -46, 10, { fill: C.yellow, sw: 1.2 })],
+    [() => K.P('M-60 -20 Q-40 -50 -20 -20 Z', { fill: '#7FA06A', sw: 1.2 }), () => K.P('M20 -20 Q40 -56 60 -20 Z', { fill: '#6E9460', sw: 1.2 })],
+    [() => K.E(-38, -34, 18, 10, { fill: '#5C5048', sw: 1.2 }), () => K.P('M20 -24 L40 -56 L60 -24 Z', { fill: '#7FA06A', sw: 1.2 })],
+  ][n];
+  return side === 'L' ? pics[0]() + words(-62) + pagePips(-38, -13, n + 1) : pics[1]() + words(18) + pagePips(38, -13, n + 1);
+}
+function storyBookArt() {
+  let inner = K.L(-30, 0, 0, -12, { sw: 3, stroke: C.wood }) + K.L(30, 0, 0, -12, { sw: 3, stroke: C.wood });
+  inner += K.P(PAGE_L, { fill: C.paper, sw: 1.5 }) + K.P(PAGE_R, { fill: C.paper, sw: 1.5 });
+  return { inner: inner + printed(0, 'L') + printed(3, 'R'), box: SB.box };
+}
+// Leaf i (1..3): the right side of page i, and on its back the left side of
+// page i + 1, printed mirrored, so it reads true once the leaf has gone over.
+function leafArt(i) {
+  return () => ({
+    inner: K.P(PAGE_R, { fill: C.paper, sw: 1.5 }) + printed(i - 1, 'R'),
+    back: flipX(K.P(PAGE_L, { fill: C.paper, sw: 1.5 }) + printed(i, 'L')),
+    box: [0, SB.box[1], SB.box[0] + SB.box[2], SB.box[3]],
+  });
 }
 function mumSitArt(s) {
   const f = figure({ body: C.mum, hair: 'long', hairColor: '#6B4A34', legs: 'sit', arms: [55, 55], eyes: s.tired ? 'closed' : 'open', mouth: 'smile' });
@@ -449,8 +461,16 @@ function mumSitArt(s) {
 const toyboxArt = () => ({ inner: K.toybox(-22, -34, 44, 34), box: [-24, -36, 48, 38] });
 const foxArt = () => ({ inner: K.fox(0, -7, 1.6), box: [-28, -44, 78, 46] });
 // The wheel that turns the little book's pages: a card disc inside the page,
-// its rim sticking out of the foot of the page for a thumb to turn.
+// its rim sticking out of the foot of the page for a thumb to turn. Each notch
+// turns one leaf over.
 const PAGE_STOPS = [0, -0.62, -1.24, -1.86];
+// Where the little book stands, and the fox's slot: he runs on a strip from
+// behind the toy box (hide) to just beside the book (home), clear of its
+// leaves as they swing over.
+const BOOK = { x: -0.9, z: 0.02 };
+const FOX = { z: 0.13, home: -0.49, hide: -0.13 };
+// close on the left page while the reader works the little book and the fox
+const P3_LEFT = { pos: [-0.62, 1.4, 2.55], look: [-0.68, 0.2, 0] };
 function pageWheelArt() {
   let s = `<circle cx="0" cy="0" r="50" fill="#E9D7B4" stroke="${C.ink}" stroke-width="1.6"/>`;
   for (let i = 0; i < 48; i++) { const a = i * Math.PI / 24; s += K.L(Math.cos(a) * 46, Math.sin(a) * 46, Math.cos(a) * 50, Math.sin(a) * 50, { sw: 1.1, stroke: '#9C8668' }); }
@@ -493,7 +513,7 @@ function cordArt() {
 }
 // the slot the fox's strip runs in, printed on the left page
 function foxSlot(ctx, { xy }) {
-  const [x0, y] = xy(-0.76, 0.245), [x1] = xy(-0.16, 0.245);
+  const [x0, y] = xy(FOX.home - 0.07, FOX.z), [x1] = xy(FOX.hide + 0.05, FOX.z);
   ctx.save();
   ctx.lineCap = 'round';
   ctx.strokeStyle = 'rgba(60,40,28,0.55)'; ctx.lineWidth = 7;
@@ -506,20 +526,46 @@ function foxSlot(ctx, { xy }) {
 export const page3 = {
   id: 'p3', title: '3 · The Fox on Page Four', kind: 'page',
   async run(d) {
-    await d.spread({ scene: 'bedroom', shot: 'two', mood: 'lamp', age: 0.06, left: { draw: foxSlot }, cues: ['p3.intro', 'p3.fox', 'p3.again', 'p3.words', 'p3.sleep', 'p3.end'], preload: ['p3.mum.read', 'p3.mum.empty', 'p3.mum.there', 'p3.mum.cat', 'p3.mum.sleepy', 'p3.mum.end', 'p3.kid', 'p3.kid.again', 'p3.kid.fox', 'p3.kid.sleepy'] });
-    // left: mum in her chair, the little book in front of her, its page wheel, and the toy box
+    await d.spread({ scene: 'bedroom', shot: P3_LEFT, mood: 'lamp', age: 0.06, left: { draw: foxSlot }, cues: ['p3.intro', 'p3.fox', 'p3.again', 'p3.words', 'p3.sleep', 'p3.end'], preload: ['p3.mum.read', 'p3.mum.empty', 'p3.mum.there', 'p3.mum.cat', 'p3.mum.sleepy', 'p3.mum.end', 'p3.kid', 'p3.kid.again', 'p3.kid.fox', 'p3.kid.sleepy'] });
+    // left: mum in her chair, the little book on its stand beside her, the
+    // wheel that turns its pages, and the toy box
     const mum = await d.add({ id: 'mum', art: mumSitArt, state: {}, h: 0.56, x: -0.46, z: -0.2, ax: 0 });
-    const book = await d.add({ id: 'storybook', art: storyBookArt, state: { page: 1, fox: false, word: 'AGAIN', animal: 'fox' }, h: 0.32, x: -0.86, z: 0.06 });
-    const pages = await d.wheel({
-      id: 'pagewheel', art: pageWheelArt, h: 0.21, x: -0.86, z: PD / 2 - 0.035, under: true, stops: PAGE_STOPS,
-      on: (kind, e) => { if (kind === 'stop') { d.sfx.flip(); book.draw({ page: e.stop + 1 }); } },
-    });
-    await d.add({ id: 'toybox', art: toyboxArt, h: 0.15, x: -0.3, z: 0.3, poke: (p, d) => d.sfx.poke() });
+    const book = await d.add({ id: 'storybook', art: storyBookArt, h: SB.h, x: BOOK.x, z: BOOK.z });
+    // its leaves turn on one line, the spine: the first lies on top on the
+    // right, the last on top once they're all over on the left
+    const leaves = [];
+    for (let i = 1; i <= 3; i++) {
+      const leaf = await d.add({ id: 'leaf' + i, parent: book, atArt: SB.hinge, pivot: SB.hinge, art: leafArt(i), h: SB.h, depth: 2 * SB.gap, click: false, cut: { margin: 0 } });
+      for (const m of leaf.meshes) m.userData.noPick = true;     // a tap on a leaf is a tap on the book
+      leaves.push(leaf);
+    }
+    const over = leaves.map(() => null);
+    const turnLeaves = a => {
+      // as the spread shuts, the leaves close up flat on the book with it, and
+      // once it lies flat (face down) they're out of sight under it
+      const f = a / PAGE_STOPS[1], k = clamp((book.spread.theta - 0.5) / 1.2);
+      leaves.forEach((leaf, i) => {
+        const t = clamp(f - i), th = Math.PI * smooth(t);
+        leaf.swing = -th;
+        leaf.root.position.z = 2 * SB.gap * k;
+        leaf.standoff = (1 - i) * SB.gap * k;
+        if ((k > 0.04) !== leaf.visible) leaf.setVisible(k > 0.04);
+        // the swish as it goes over, and the slap as it lands
+        const o = over[i];
+        if (o && (th > Math.PI / 2) !== o.side) d.sfx.leaf(false);
+        if (o && t !== o.t && (t === 0 || t === 1)) d.sfx.leaf(true);
+        over[i] = { side: th > Math.PI / 2, t };
+      });
+    };
+    const pages = await d.wheel({ id: 'pagewheel', art: pageWheelArt, h: 0.21, x: BOOK.x, z: PD / 2 - 0.035, under: true, stops: PAGE_STOPS, onMove: turnLeaves });
+    turnLeaves(pages.movable.a);
+    await d.add({ id: 'toybox', art: toyboxArt, h: 0.15, x: -0.17, z: 0.22, poke: (p, d) => d.sfx.poke() });
     // the fox, hiding behind the toy box (his tail gives him away), stands on a
-    // strip in a slot; its tab sticks out of the left edge of the page
-    const LEN = 680, out = 0.09;
-    const strip = await d.tab({ id: 'foxtab', edge: 'left', z: 0.245, out, head: 0.075, art: () => tabArt({ icon: 'arrow', len: LEN }), travel: 0.44, spring: false });
-    const fox = await d.add({ id: 'fox', parent: strip, atArt: [0, -(PW + out - 0.235) / (0.075 / 46)], art: foxArt, h: 0.11, stand: true, yaw: Math.PI / 2, depth: 0, click: false });
+    // strip in a slot; its tab sticks out of the left edge of the page. Only
+    // the tab moves him: he's not a handle, and a tap just tugs the strip.
+    const LEN = 760, out = 0.09;
+    const strip = await d.tab({ id: 'foxtab', edge: 'left', z: FOX.z, out, head: 0.075, art: () => tabArt({ icon: 'arrow', len: LEN }), travel: FOX.hide - FOX.home, spring: false, detent: true, tap: false });
+    await d.add({ id: 'fox', parent: strip, atArt: [0, -(PW + out + FOX.hide) / (0.075 / 46)], art: foxArt, h: 0.11, stand: true, yaw: Math.PI / 2, depth: 0, click: false, handle: false });
     // right: you in bed, the tab that sits you up, the lamp and its cord
     const bed = await d.add({ id: 'bed', art: bedArt, h: 0.3, x: 0.6, z: 0.04, click: false });
     await d.add({ id: 'pillow', parent: bed, atArt: [-50, -27], art: pillowArt, h: 0.05, depth: -0.009, click: false });
@@ -530,22 +576,26 @@ export const page3 = {
     const cord = await d.tab({ id: 'cord', parent: lamp, atArt: [12, -55], art: cordArt, h: 0.085, travel: 0.035 });
 
     await d.say('p3.intro');
-    // 1. Find the fox: turn the little book to page four. The den is empty.
+    // 1. Find the fox: turn the wheel, and the little book's leaves go over,
+    // one by one, to page four. His den is empty.
+    const toPageFour = () => { if (pages.movable.at !== 3) return d.turnWheel(pages, 3); };
     await d.turnWheel(pages, 3, { now: true });
     await d.bark('p3.mum.empty', mum);
-    // the tail behind the toy box: slide him home, and in he hops
+    // the tail behind the toy box: pull his tab, and he slides home along his
+    // slot, to stand by the book where he jumps out
     await d.pull(strip, { now: true });
-    d.sfx.whoosh(true);
-    fox.setVisible(false);
-    await book.draw({ page: 4, fox: true });
     d.sfx.pop();
     d.sfx.sparkle();
+    await toPageFour();
     await d.bark('p3.mum.read', mum);
-    await d.say('p3.fox');
+    // and back, to take in you in your bed as well
+    const said = d.say('p3.fox');
+    await d.wait(2.4);
+    d.stage.moveCamera(d.POSE.two, 3);
+    await said;
 
     // 2. One more time: sit up and ask. And when she reads it wrong, point at the book.
     const ask = async (cls = 'shout') => { await d.pull(sit); await d.bark('p3.kid', kid, { cls }); };
-    const toPageFour = () => { if (pages.movable.at !== 3) return d.turnWheel(pages, 3); };
     await ask();
     await toPageFour();
     await d.bark('p3.mum.there', mum);

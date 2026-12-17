@@ -580,7 +580,7 @@ Shape: Wide landscape, 3:2 (1536 x 1024). A flat print on the two facing pages o
 
 ### Spread 3 · The fox on page four
 
-*A child's bedroom in the evening, by lamplight, seen as a two-shot; the main character is 4. Mum reads the fox book in her chair on the left, turning its pages with a card wheel; the fox hides behind the toy box and slides home on a paper strip. On the right the child sits up in bed on a pull-tab, asking for one more time, until a pull on the lamp's cord and sleep. The feeling: cosy, sleepy, warm.*
+*A child's bedroom in the evening, by lamplight, seen close on the left page, then as a two-shot; the main character is 4. Mum reads the fox book in her chair on the left. It is a little board book on a stand, and its three leaves really turn over, one for each notch of a card wheel under the page, to page four and the fox's empty den. The fox hides behind the toy box and slides out on a paper strip to stand beside the book. On the right the child sits up in bed on a pull-tab, asking for one more time, until a pull on the lamp's cord and sleep. The feeling: cosy, sleepy, warm.*
 
 #### p03-fox-1.png
 
@@ -591,7 +591,7 @@ Shape: Wide landscape, 3:2 (1536 x 1024). A flat print on the two facing pages o
 Picture p03-fox-1.  
 Paint a small, cute orange fox's head and tail.  
 This is the fox from the bedtime picture book: small, cute and orange, with a white muzzle.  
-Scene: a child's bedroom in the evening, by lamplight, seen as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
+Scene: a child's bedroom in the evening, by lamplight, seen close on the left page, then as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
 Paint it in clear, even light with its true colours: the game adds the night light itself.  
 Main colours to match: fox orange #D9782D, off-white #FBF6EA.  
 Follow the attached drawing for the pose, proportions, framing and placement.  
@@ -606,7 +606,7 @@ Attach the game's painting of p02-kid-1 too (game/assets/art/p02-kid-1.webp), so
 Picture p03-kid-1.  
 Paint a small child in blue pyjamas sitting up in bed, seen from the waist up, hands resting at the sides, eyes open and a big grin.  
 This is the main character ("you" in the story), whose colour is blue all the way through the book, at about 4, in blue pyjamas, sitting up in bed (the bed is a separate card).  
-Scene: a child's bedroom in the evening, by lamplight, seen as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
+Scene: a child's bedroom in the evening, by lamplight, seen close on the left page, then as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
 Paint it in clear, even light with its true colours: the game adds the night light itself.  
 Main colours to match: denim blue #46719C, skin #F3D5BA.  
 Follow the attached drawing for the pose, proportions, framing and placement.  
@@ -622,7 +622,7 @@ Picture p03-kid-2.
 Paint a small child in blue pyjamas sitting up in bed, seen from the waist up, hands resting at the sides, fast asleep, eyes closed, smiling.  
 This is the main character ("you" in the story), whose colour is blue all the way through the book, at about 4, in blue pyjamas, sitting up in bed (the bed is a separate card).  
 Same child as in your painting of p03-kid-1 earlier in this chat: keep the face, hair, clothes, colours and painting style identical, and change only this: fast asleep, eyes closed, smiling.  
-Scene: a child's bedroom in the evening, by lamplight, seen as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
+Scene: a child's bedroom in the evening, by lamplight, seen close on the left page, then as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
 Paint it in clear, even light with its true colours: the game adds the night light itself.  
 Main colours to match: denim blue #46719C, skin #F3D5BA.  
 Follow the attached drawing for the pose, proportions, framing and placement.  
@@ -637,7 +637,7 @@ Shape: Tall portrait, 2:3 (1024 x 1536). A cut-out: paint only the subject, whol
 Picture p03-mum-1.  
 Paint a mum in a rust-red cardigan sitting on a wooden chair, reading a bedtime story aloud, arms open, reading aloud.  
 This is Mum: long brown hair, dressed in rust red.  
-Scene: a child's bedroom in the evening, by lamplight, seen as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
+Scene: a child's bedroom in the evening, by lamplight, seen close on the left page, then as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
 Paint it in clear, even light with its true colours: the game adds the night light itself.  
 Main colours to match: rust #B9674C, brown #714C36, skin #E3C0A1.  
 Follow the attached drawing for the pose, proportions, framing and placement.  
@@ -655,7 +655,7 @@ Picture p03-mum-2.
 Paint a mum in a rust-red cardigan sitting on a wooden chair, reading a bedtime story aloud, tired, eyes closed.  
 This is Mum: long brown hair, dressed in rust red.  
 Same Mum as in your painting of p03-mum-1 earlier in this chat: keep the face, hair, clothes, colours and painting style identical, and change only this: tired, eyes closed.  
-Scene: a child's bedroom in the evening, by lamplight, seen as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
+Scene: a child's bedroom in the evening, by lamplight, seen close on the left page, then as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
 Paint it in clear, even light with its true colours: the game adds the night light itself.  
 Main colours to match: rust #B9674C, brown #714C36, skin #E3C0A1.  
 Follow the attached drawing for the pose, proportions, framing and placement.  
@@ -667,7 +667,7 @@ Shape: Tall portrait, 2:3 (1024 x 1536). A cut-out: paint only the subject, whol
 
 Picture p03-bed-1.  
 Paint a little wooden bed seen from the side, its headboard on the left, with a lilac quilt with soft folds over the covers.  
-Scene: a child's bedroom in the evening, by lamplight, seen as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
+Scene: a child's bedroom in the evening, by lamplight, seen close on the left page, then as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
 Paint it in clear, even light with its true colours: the game adds the night light itself.  
 Main colours to match: lilac #D7C9E8, off-white #FBF6EA, wood brown #B88A5E.  
 Follow the attached drawing for the shape, proportions, framing and placement.  
@@ -679,7 +679,7 @@ Shape: Wide landscape, 3:2 (1536 x 1024). A cut-out: paint only the subject, who
 
 Picture p03-cord-1.  
 Paint a lamp's pull cord: a thin cord with a small round wooden bead on the end.  
-Scene: a child's bedroom in the evening, by lamplight, seen as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
+Scene: a child's bedroom in the evening, by lamplight, seen close on the left page, then as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
 Paint it in clear, even light with its true colours: the game adds the night light itself.  
 Main colours to match: wood brown #C98F5A, brown #7E6A52.  
 Follow the attached drawing for the shape, proportions, framing and placement.  
@@ -693,11 +693,110 @@ Shape: Tall portrait, 2:3 (1024 x 1536). A cut-out: paint only the subject, whol
 
 Picture p03-lamp-1.  
 Paint a floor lamp with a yellow shade.  
-Scene: a child's bedroom in the evening, by lamplight, seen as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
+Scene: a child's bedroom in the evening, by lamplight, seen close on the left page, then as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
 Paint it in clear, even light with its true colours: the game adds the night light itself.  
 Main colours to match: golden yellow #E5AC2E.  
 Follow the attached drawing for the shape, proportions, framing and placement.  
 Shape: Tall portrait, 2:3 (1024 x 1536). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
+
+#### p03-leaf1-1.png
+
+<img src="req/p03-leaf1-1.webp" width="300" alt="The drawing for p03-leaf1-1">
+
+*Already painted in the game: skip it unless you want to redo it.*
+
+Attach the game's painting of p03-storybook-1 too (game/assets/art/p03-storybook-1.webp), so the little book's cream pages, lines and dots match it.
+
+Picture p03-leaf1-1.  
+Paint one leaf of a little children's board book: a single cream page, the right-hand page of the open book, with a wavy line at the top and little dots for the page number, the front: a little yellow sun, and one dot.  
+Scene: a child's bedroom in the evening, by lamplight, seen close on the left page, then as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
+Paint it in clear, even light with its true colours: the game adds the night light itself.  
+Main colours to match: off-white #FBF6EA.  
+Follow the attached drawing for the shape, proportions, framing and placement.  
+Shape: Square (1024 x 1024). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
+
+#### p03-leaf1-2.png
+
+<img src="req/p03-leaf1-2.webp" width="300" alt="The drawing for p03-leaf1-2">
+
+*Already painted in the game: skip it unless you want to redo it.*
+
+Paint after p03-leaf1-1, in the same chat.
+
+Picture p03-leaf1-2.  
+Paint one leaf of a little children's board book: a single cream page, the right-hand page of the open book, with a wavy line at the top and little dots for the page number, the back of the same card, printed mirror-wise so it reads right once the leaf has turned over to the left: a small green hill, and two dots.  
+Same one leaf of a little children's board book: a single cream page as in your painting of p03-leaf1-1 earlier in this chat: keep the design, colours and painting style identical, and change only this: the back of the same card, printed mirror-wise so it reads right once the leaf has turned over to the left: a small green hill, and two dots.  
+Scene: a child's bedroom in the evening, by lamplight, seen close on the left page, then as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
+Paint it in clear, even light with its true colours: the game adds the night light itself.  
+Main colours to match: off-white #FBF6EA, moss green #7FA06A.  
+Follow the attached drawing for the shape, proportions, framing and placement.  
+Shape: Square (1024 x 1024). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
+
+#### p03-leaf2-1.png
+
+<img src="req/p03-leaf2-1.webp" width="300" alt="The drawing for p03-leaf2-1">
+
+*Already painted in the game: skip it unless you want to redo it.*
+
+Attach the game's painting of p03-storybook-1 too (game/assets/art/p03-storybook-1.webp), so the little book's cream pages, lines and dots match it.
+
+Picture p03-leaf2-1.  
+Paint one leaf of a little children's board book: a single cream page, the right-hand page of the open book, with a wavy line at the top and little dots for the page number, the front: a small green hill, and two dots.  
+Scene: a child's bedroom in the evening, by lamplight, seen close on the left page, then as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
+Paint it in clear, even light with its true colours: the game adds the night light itself.  
+Main colours to match: off-white #FBF6EA, moss green #6E9460.  
+Follow the attached drawing for the shape, proportions, framing and placement.  
+Shape: Square (1024 x 1024). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
+
+#### p03-leaf2-2.png
+
+<img src="req/p03-leaf2-2.webp" width="300" alt="The drawing for p03-leaf2-2">
+
+*Already painted in the game: skip it unless you want to redo it.*
+
+Paint after p03-leaf2-1, in the same chat.
+
+Picture p03-leaf2-2.  
+Paint one leaf of a little children's board book: a single cream page, the right-hand page of the open book, with a wavy line at the top and little dots for the page number, the back of the same card, printed mirror-wise so it reads right once the leaf has turned over to the left: a dark round hole, and three dots.  
+Same one leaf of a little children's board book: a single cream page as in your painting of p03-leaf2-1 earlier in this chat: keep the design, colours and painting style identical, and change only this: the back of the same card, printed mirror-wise so it reads right once the leaf has turned over to the left: a dark round hole, and three dots.  
+Scene: a child's bedroom in the evening, by lamplight, seen close on the left page, then as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
+Paint it in clear, even light with its true colours: the game adds the night light itself.  
+Main colours to match: off-white #FBF6EA, dark brown #5C5048.  
+Follow the attached drawing for the shape, proportions, framing and placement.  
+Shape: Square (1024 x 1024). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
+
+#### p03-leaf3-1.png
+
+<img src="req/p03-leaf3-1.webp" width="300" alt="The drawing for p03-leaf3-1">
+
+*Already painted in the game: skip it unless you want to redo it.*
+
+Attach the game's painting of p03-storybook-1 too (game/assets/art/p03-storybook-1.webp), so the little book's cream pages, lines and dots match it.
+
+Picture p03-leaf3-1.  
+Paint one leaf of a little children's board book: a single cream page, the right-hand page of the open book, with a wavy line at the top and little dots for the page number, the front: a green pointed hill like a tree, and three dots.  
+Scene: a child's bedroom in the evening, by lamplight, seen close on the left page, then as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
+Paint it in clear, even light with its true colours: the game adds the night light itself.  
+Main colours to match: off-white #FBF6EA, moss green #7FA06A.  
+Follow the attached drawing for the shape, proportions, framing and placement.  
+Shape: Square (1024 x 1024). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
+
+#### p03-leaf3-2.png
+
+<img src="req/p03-leaf3-2.webp" width="300" alt="The drawing for p03-leaf3-2">
+
+*Already painted in the game: skip it unless you want to redo it.*
+
+Paint after p03-leaf3-1, in the same chat.
+
+Picture p03-leaf3-2.  
+Paint one leaf of a little children's board book: a single cream page, the right-hand page of the open book, with a wavy line at the top and little dots for the page number, the back of the same card, printed mirror-wise so it reads right once the leaf has turned over to the left: a red burst with an exclamation mark symbol (HELLO AGAIN), and four dots.  
+Same one leaf of a little children's board book: a single cream page as in your painting of p03-leaf3-1 earlier in this chat: keep the design, colours and painting style identical, and change only this: the back of the same card, printed mirror-wise so it reads right once the leaf has turned over to the left: a red burst with an exclamation mark symbol (HELLO AGAIN), and four dots.  
+Scene: a child's bedroom in the evening, by lamplight, seen close on the left page, then as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
+Paint it in clear, even light with its true colours: the game adds the night light itself.  
+Main colours to match: off-white #FBF6EA.  
+Follow the attached drawing for the shape, proportions, framing and placement.  
+Shape: Square (1024 x 1024). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
 
 #### p03-pagewheel-1.png
 
@@ -705,7 +804,7 @@ Shape: Tall portrait, 2:3 (1024 x 1536). A cut-out: paint only the subject, whol
 
 Picture p03-pagewheel-1.  
 Paint a round card wheel, like the turning wheel of a pop-up book: cream card with a ribbed rim, four curved red arrows going round, and a brass rivet in the middle.  
-Scene: a child's bedroom in the evening, by lamplight, seen as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
+Scene: a child's bedroom in the evening, by lamplight, seen close on the left page, then as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
 Paint it in clear, even light with its true colours: the game adds the night light itself.  
 Main colours to match: cream #F6EBD3, tomato red #BE4B34, camel #B29978.  
 Follow the attached drawing for the shape, proportions, framing and placement.  
@@ -717,7 +816,7 @@ Shape: Square (1024 x 1024). A cut-out: paint only the subject, whole and uncrop
 
 Picture p03-pillow-1.  
 Paint a small soft white pillow.  
-Scene: a child's bedroom in the evening, by lamplight, seen as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
+Scene: a child's bedroom in the evening, by lamplight, seen close on the left page, then as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
 Paint it in clear, even light with its true colours: the game adds the night light itself.  
 Main colours to match: off-white #FBF6EA.  
 Follow the attached drawing for the shape, proportions, framing and placement.  
@@ -730,78 +829,10 @@ Shape: Wide landscape, 3:2 (1536 x 1024). A cut-out: paint only the subject, who
 *Already painted in the game: skip it unless you want to redo it.*
 
 Picture p03-storybook-1.  
-Paint an open children's picture book standing on a little stand, with one simple picture on each page, a wavy line at the top of each page and little dots for page numbers, the left page showing a little white cloud and the right page a little yellow sun.  
-Scene: a child's bedroom in the evening, by lamplight, seen as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
-Paint it in clear, even light with its true colours: the game adds the night light itself.  
-Main colours to match: off-white #FBF6EA.  
-Follow the attached drawing for the shape, proportions, framing and placement.  
-Shape: Wide landscape, 3:2 (1536 x 1024). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
-
-#### p03-storybook-2.png
-
-<img src="req/p03-storybook-2.webp" width="300" alt="The drawing for p03-storybook-2">
-
-*Already painted in the game: skip it unless you want to redo it.*
-
-Paint after p03-storybook-1, in the same chat.
-
-Picture p03-storybook-2.  
-Paint an open children's picture book standing on a little stand, with one simple picture on each page, a wavy line at the top of each page and little dots for page numbers, each page showing a small green hill.  
-Same open children's picture book standing on a little stand as in your painting of p03-storybook-1 earlier in this chat: keep the design, colours and painting style identical, and change only this: each page showing a small green hill.  
-Scene: a child's bedroom in the evening, by lamplight, seen as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
-Paint it in clear, even light with its true colours: the game adds the night light itself.  
-Main colours to match: off-white #FBF6EA, moss green #6E9460.  
-Follow the attached drawing for the shape, proportions, framing and placement.  
-Shape: Wide landscape, 3:2 (1536 x 1024). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
-
-#### p03-storybook-3.png
-
-<img src="req/p03-storybook-3.webp" width="300" alt="The drawing for p03-storybook-3">
-
-*Already painted in the game: skip it unless you want to redo it.*
-
-Paint after p03-storybook-1, in the same chat.
-
-Picture p03-storybook-3.  
-Paint an open children's picture book standing on a little stand, with one simple picture on each page, a wavy line at the top of each page and little dots for page numbers, the left page showing a dark round hole and the right page a green pointed hill.  
-Same open children's picture book standing on a little stand as in your painting of p03-storybook-1 earlier in this chat: keep the design, colours and painting style identical, and change only this: the left page showing a dark round hole and the right page a green pointed hill.  
-Scene: a child's bedroom in the evening, by lamplight, seen as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
-Paint it in clear, even light with its true colours: the game adds the night light itself.  
-Main colours to match: off-white #FBF6EA.  
-Follow the attached drawing for the shape, proportions, framing and placement.  
-Shape: Wide landscape, 3:2 (1536 x 1024). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
-
-#### p03-storybook-4.png
-
-<img src="req/p03-storybook-4.webp" width="300" alt="The drawing for p03-storybook-4">
-
-*Already painted in the game: skip it unless you want to redo it.*
-
-Paint after p03-storybook-1, in the same chat.
-
-Picture p03-storybook-4.  
-Paint an open children's picture book standing on a little stand, with one simple picture on each page, a wavy line at the top of each page and little dots for page numbers, the left page showing a dark round hole and the right page a little bubble with a question mark symbol.  
-Same open children's picture book standing on a little stand as in your painting of p03-storybook-1 earlier in this chat: keep the design, colours and painting style identical, and change only this: the left page showing a dark round hole and the right page a little bubble with a question mark symbol.  
-Scene: a child's bedroom in the evening, by lamplight, seen as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
+Paint a little children's board book standing open on a small wooden stand, cream pages with a wavy line at the top of the left page and little dots for page numbers: on the left page a little white cloud (page one), on the right page a dark round hole, the fox's empty den (page four).  
+Scene: a child's bedroom in the evening, by lamplight, seen close on the left page, then as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
 Paint it in clear, even light with its true colours: the game adds the night light itself.  
 Main colours to match: off-white #FBF6EA, dark brown #5C5048.  
-Follow the attached drawing for the shape, proportions, framing and placement.  
-Shape: Wide landscape, 3:2 (1536 x 1024). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
-
-#### p03-storybook-5.png
-
-<img src="req/p03-storybook-5.webp" width="300" alt="The drawing for p03-storybook-5">
-
-*Already painted in the game: skip it unless you want to redo it.*
-
-Paint after p03-storybook-1, in the same chat.
-
-Picture p03-storybook-5.  
-Paint an open children's picture book standing on a little stand, with one simple picture on each page, a wavy line at the top of each page and little dots for page numbers, the left page showing a little orange fox popping out of the hole and the right page a red burst with an exclamation mark symbol.  
-Same open children's picture book standing on a little stand as in your painting of p03-storybook-1 earlier in this chat: keep the design, colours and painting style identical, and change only this: the left page showing a little orange fox popping out of the hole and the right page a red burst with an exclamation mark symbol.  
-Scene: a child's bedroom in the evening, by lamplight, seen as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
-Paint it in clear, even light with its true colours: the game adds the night light itself.  
-Main colours to match: off-white #FBF6EA.  
 Follow the attached drawing for the shape, proportions, framing and placement.  
 Shape: Wide landscape, 3:2 (1536 x 1024). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
 
@@ -813,7 +844,7 @@ Shape: Wide landscape, 3:2 (1536 x 1024). A cut-out: paint only the subject, who
 
 Picture p03-toybox-1.  
 Paint a red-orange wooden toy box with a yellow circle and a blue square on the front.  
-Scene: a child's bedroom in the evening, by lamplight, seen as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
+Scene: a child's bedroom in the evening, by lamplight, seen close on the left page, then as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
 Paint it in clear, even light with its true colours: the game adds the night light itself.  
 Main colours to match: terracotta #C9724B.  
 Follow the attached drawing for the shape, proportions, framing and placement.  
@@ -828,7 +859,7 @@ Shape: Wide landscape, 3:2 (1536 x 1024). A cut-out: paint only the subject, who
 Picture p03-scenery-back-L-1.  
 Paint the bedroom wall at night: deep blue wallpaper with soft streaks and a little framed picture.  
 This is the left-hand panel of a pair; p03-scenery-back-R-1 is the right-hand one.  
-Scene: a child's bedroom in the evening, by lamplight, seen as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
+Scene: a child's bedroom in the evening, by lamplight, seen close on the left page, then as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
 Main colours to match: denim blue #616C99, night blue #353F6B.  
 Follow the attached drawing for the shape, layout and colours.  
 Shape: Wide landscape, 3:2 (1536 x 1024). A backdrop panel that stands along the back of the page: fill the drawn shape edge to edge and keep its exact outline, size and position, including the scalloped top edge, and keep the plain area around it plain. Keep it soft and calm so the characters in front stand out. No text.
@@ -842,7 +873,7 @@ Shape: Wide landscape, 3:2 (1536 x 1024). A backdrop panel that stands along the
 Picture p03-scenery-back-R-1.  
 Paint the bedroom wall at night: deep blue wallpaper with soft streaks and a little framed picture.  
 This is the right-hand panel of a pair: paint it to match your painting of p03-scenery-back-L-1 earlier in this chat, so the two join up as one wall or sky.  
-Scene: a child's bedroom in the evening, by lamplight, seen as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
+Scene: a child's bedroom in the evening, by lamplight, seen close on the left page, then as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
 Main colours to match: night blue #4B5789.  
 Follow the attached drawing for the shape, layout and colours.  
 Shape: Wide landscape, 3:2 (1536 x 1024). A backdrop panel that stands along the back of the page: fill the drawn shape edge to edge and keep its exact outline, size and position, including the scalloped top edge, and keep the plain area around it plain. Keep it soft and calm so the characters in front stand out. No text.
@@ -855,7 +886,7 @@ Shape: Wide landscape, 3:2 (1536 x 1024). A backdrop panel that stands along the
 
 Picture p03-ground.  
 Paint wooden floorboards with a round rug with a blue scalloped edge on the left page.  
-Scene: a child's bedroom in the evening, by lamplight, seen as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
+Scene: a child's bedroom in the evening, by lamplight, seen close on the left page, then as a two-shot; the main character is 4. The feeling: cosy, sleepy, warm.  
 Main colours to match: wood brown #C79C6A, cream #F1E4C8.  
 Follow the attached drawing for the layout, colours and pattern.  
 Shape: Wide landscape, 3:2 (1536 x 1024). A flat print on the two facing pages of the open book, seen from directly above: fill the whole picture edge to edge, with no perspective, no horizon and nothing standing up on it. Keep it continuous across the middle fold, and calm where the characters stand. No text.
