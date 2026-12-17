@@ -633,31 +633,6 @@
    "w": 635,
    "h": 1024
   },
-  "d91e0184": {
-   "name": "p02-magnets-1",
-   "page": "p2",
-   "pages": [
-    "p2",
-    "p8"
-   ],
-   "id": "magnets",
-   "state": {},
-   "box": [
-    -45,
-    -30,
-    90,
-    32
-   ],
-   "scenery": false,
-   "worldH": 0.06,
-   "labels": [
-    "O",
-    "N",
-    "E"
-   ],
-   "w": 1024,
-   "h": 364
-  },
   "0f86934c": {
    "name": "p02-fridgedoor-1",
    "page": "p2",
@@ -698,29 +673,25 @@
    "w": 755,
    "h": 1024
   },
-  "a5aa2861": {
+  "202fa11d": {
    "name": "p02-bird-1",
    "page": "p2",
    "pages": [
     "p2"
    ],
    "id": "bird",
-   "state": {
-    "word": true
-   },
+   "state": {},
    "box": [
     -22,
-    -12,
-    62,
-    40
+    -11,
+    43,
+    17
    ],
    "scenery": false,
-   "worldH": 0.075,
-   "labels": [
-    "TIME"
-   ],
+   "worldH": 0.032,
+   "labels": [],
    "w": 1024,
-   "h": 661
+   "h": 405
   },
   "fd8c0b21": {
    "name": "p02-chain-1",
@@ -3298,6 +3269,30 @@
    "labels": [],
    "w": 575,
    "h": 1024
+  },
+  "d91e0184": {
+   "name": "p02-magnets-1",
+   "page": "p8",
+   "pages": [
+    "p8"
+   ],
+   "id": "yes-magnets",
+   "state": {},
+   "box": [
+    -45,
+    -30,
+    90,
+    32
+   ],
+   "scenery": false,
+   "worldH": 0.095,
+   "labels": [
+    "Y",
+    "E",
+    "S"
+   ],
+   "w": 1024,
+   "h": 364
   },
   "75d713d6": {
    "name": "p08-wheel-1",
@@ -6088,6 +6083,51 @@
    "w": 873,
    "h": 1024
   },
+  "28debaf7": {
+   "name": "p13-coat-2",
+   "page": "p13",
+   "pages": [
+    "p13"
+   ],
+   "id": "coat",
+   "state": {
+    "drip": true
+   },
+   "box": [
+    -38,
+    -120,
+    104,
+    122
+   ],
+   "scenery": false,
+   "worldH": 0.36,
+   "labels": [],
+   "w": 873,
+   "h": 1024
+  },
+  "a6fe15d4": {
+   "name": "p13-lamp-2",
+   "page": "p13",
+   "pages": [
+    "p13",
+    "p14"
+   ],
+   "id": "lamp",
+   "state": {
+    "dim": true
+   },
+   "box": [
+    -36,
+    -158,
+    72,
+    160
+   ],
+   "scenery": false,
+   "worldH": 0.36,
+   "labels": [],
+   "w": 461,
+   "h": 1024
+  },
   "9c86abb2": {
    "name": "p13-window-2",
    "page": "p13",
@@ -6136,27 +6176,27 @@
    "w": 1024,
    "h": 690
   },
-  "28debaf7": {
-   "name": "p13-coat-2",
+  "866e6743": {
+   "name": "p13-hands-2",
    "page": "p13",
    "pages": [
     "p13"
    ],
-   "id": "coat",
+   "id": "hands",
    "state": {
-    "drip": true
+    "squeeze": true
    },
    "box": [
-    -38,
-    -120,
-    104,
-    122
+    -22,
+    -36,
+    44,
+    38
    ],
    "scenery": false,
-   "worldH": 0.36,
+   "worldH": 0.13,
    "labels": [],
-   "w": 873,
-   "h": 1024
+   "w": 1024,
+   "h": 884
   },
   "02b30401": {
    "name": "p13-window-4",
@@ -6181,51 +6221,6 @@
    "labels": [],
    "w": 1024,
    "h": 690
-  },
-  "866e6743": {
-   "name": "p13-hands-2",
-   "page": "p13",
-   "pages": [
-    "p13"
-   ],
-   "id": "hands",
-   "state": {
-    "squeeze": true
-   },
-   "box": [
-    -22,
-    -36,
-    44,
-    38
-   ],
-   "scenery": false,
-   "worldH": 0.13,
-   "labels": [],
-   "w": 1024,
-   "h": 884
-  },
-  "a6fe15d4": {
-   "name": "p13-lamp-2",
-   "page": "p13",
-   "pages": [
-    "p13",
-    "p14"
-   ],
-   "id": "lamp",
-   "state": {
-    "dim": true
-   },
-   "box": [
-    -36,
-    -158,
-    72,
-    160
-   ],
-   "scenery": false,
-   "worldH": 0.36,
-   "labels": [],
-   "w": 461,
-   "h": 1024
   },
   "7bf4ae09": {
    "name": "p13-bed-2",

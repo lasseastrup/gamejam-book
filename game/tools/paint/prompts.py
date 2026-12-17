@@ -75,7 +75,7 @@ DESC = {
     'p02-chain': "a little brass cuckoo-clock chain with a carved wooden pine-cone weight on the end",
     'p02-magnets': "three blank fridge magnets in a row: red, yellow and blue",
     'p02-clock': "a little wooden cuckoo clock on a post",
-    'p02-bird': "a little yellow cuckoo bird holding a blank white card",
+    'p02-bird': "a little round yellow cuckoo bird with a red beak, on the end of a thin wooden stick",
     'p02-door': "a closed wooden hall door",
     'p02-sky': "a painted blue sky with a white cloud, on a pole",
     'p02-lamp': "a floor lamp with a yellow shade",
@@ -309,7 +309,6 @@ LIKE_REF = ("The second picture shows how {what} were already painted elsewhere 
 # the game writes these words on top of the picture: the painting leaves them blank
 LABELS = {
     'p02-magnets-1': "Leave the magnets blank: the game puts a letter on each.",
-    'p02-bird-1': "Leave the card blank: the game writes a word on it.",
     'p08-yes-card-1': "Leave the card blank: the game writes a word on it.",
     'p08-groan-2': "Leave the bubble empty: the game writes a word in it.",
 }

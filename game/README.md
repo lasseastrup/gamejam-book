@@ -38,8 +38,8 @@ The tools are in `tools/paint`:
 It plays the same with a mouse or on a phone held sideways.
 
 - **Open the book and turn the pages by dragging them.** Take the cover or the page by its edge and pull it over; it has weight and swings. A tap only lifts the edge, to show that it wants dragging, and after a few seconds a hand shows how. Space, Enter or the right arrow turns it for you.
-- **Work the paper.** The floating words say what the page wants. Pull a tab out of the page's edge, lift a flap, turn a paper wheel, pull a cord. Drag them as you would in a real book, or tap one and it does the whole move. A few want dragging, like the fox's strip on page 3: a tap only tugs at them. If the page wants several things, do them in any order.
-- **Paper does what paper does.** A flap falls back when you let go, a tab on an elastic springs home, a wheel clicks into its notch.
+- **Work the paper.** The floating words say what the page wants. Pull a tab out of the page's edge, lift a flap, turn a paper wheel, pull a cord. Drag them as you would in a real book, or tap a tab or a flap and it does the whole move. Wheels, and a few others like the fox's strip on page 3, want working by hand: they go only as far as you drag them, and a tap only tugs at them. If the page wants several things, do them in any order.
+- **Paper does what paper does.** A flap falls back when you let go, a tab on an elastic springs home, a wheel turns as far as you turn it and clicks into the nearest notch.
 - **Stuck?** After 30 seconds without doing what the page wants (not counting time while someone speaks), it glows gold and wiggles.
 - **Near is close enough.** A tap or a grab just beside the thing the page wants counts, glowing or not, and so does one on it through something in front of it.
 - **Everything else** that stands up still does something when you tap it, but you never need it.

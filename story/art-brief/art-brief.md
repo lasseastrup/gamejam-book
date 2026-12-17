@@ -341,7 +341,7 @@ Shape: Wide landscape, 3:2 (1536 x 1024). A flat print on the two facing pages o
 
 ### Spread 2 · The top of the world
 
-*The kitchen and hall in the morning, seen wide; the main character is about 3. The whole kitchen: a fridge whose door opens like a flap, a cuckoo clock with a chain to pull, and Dad in the middle throwing the toddler up towards the ceiling with a pull-tab, again and again, one more time, until his arms give out. The feeling: bouncy, sunny, a little exhausted.*
+*The kitchen and hall in the morning, seen wide; the main character is about 3. The whole kitchen: a fridge whose door opens like a flap, a cuckoo clock whose chain brings the bird out, just for play, and Dad in the middle throwing the toddler up towards the ceiling with a pull-tab, again and again, one more time, until his arms give out. The feeling: bouncy, sunny, a little exhausted.*
 
 #### p02-bird-1.png
 
@@ -349,14 +349,11 @@ Shape: Wide landscape, 3:2 (1536 x 1024). A flat print on the two facing pages o
 
 *Already painted in the game: skip it unless you want to redo it.*
 
-Leave the card blank: the game writes a word on it.
-
 Picture p02-bird-1.  
-Paint a little yellow cuckoo bird holding a blank white card.  
+Paint a little round yellow cuckoo bird with a red beak, on the end of a thin wooden stick.  
 Scene: the kitchen and hall in the morning, seen wide; the main character is about 3. The feeling: bouncy, sunny, a little exhausted.  
-Main colours to match: off-white #FBF6EA, golden yellow #E5AC2E.  
+Main colours to match: golden yellow #E5AC2E, tomato red #C4462F.  
 Follow the attached drawing for the pose, proportions, framing and placement.  
-Leave the card blank: the game writes a word on it.  
 Shape: Wide landscape, 3:2 (1536 x 1024). A cut-out: paint only the subject, whole and uncropped, with a little space around it, on a transparent background (plain white is fine too). No border, frame, drop shadow, floor or ground line, and no text.
 
 #### p02-dad-1.png

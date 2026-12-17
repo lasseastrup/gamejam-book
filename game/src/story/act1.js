@@ -5,11 +5,11 @@
 // the reader moves it, and paper does what paper does (a flap falls back, a
 // tab on an elastic springs home). Each spread is also a different shot:
 // Peekaboo is a close-up (mum's face fills the page: fold her arms down), The Top
-// of the World is the whole kitchen (a fridge door, a cuckoo clock's chain, and
-// the tab that throws you up), and The Fox on Page Four is a two-shot at
-// bedtime (a wheel that turns the little book's pages, a strip that slides the
-// fox home, a tab that sits you up in bed, the lamp's cord).
-import { K, C, figure, magnets, markArt, actTitle, flyUp, lerp, clamp } from './lib.js';
+// of the World is the whole kitchen (the tab that throws you up, and a fridge
+// door and a cuckoo clock's chain to play with), and The Fox on Page Four is a
+// two-shot at bedtime (a wheel that turns the little book's pages, a strip that
+// slides the fox home, a tab that sits you up in bed, the lamp's cord).
+import { K, C, figure, markArt, actTitle, lerp, clamp } from './lib.js';
 import { tabArt } from '../movables.js';
 import { PW, PD } from '../book.js';
 
@@ -232,10 +232,9 @@ export const page1 = {
 };
 
 // ------------------------------------------------------------------ Page 2 · The Top of the World
-// The whole kitchen, wide. ONE is in the fridge, behind its door; TIME comes
-// out of the cuckoo clock when you pull its chain; and dad stands on a V-fold
-// across the gutter with you in his hands, and a tab at the foot of the page
-// throws you up.
+// The whole kitchen, wide. Dad stands on a V-fold across the gutter with you
+// in his hands, and a tab at the foot of the page throws you up. The fridge
+// door opens and the cuckoo clock's chain brings the bird out, just for play.
 export function dadArt(s) {
   const f = figure({ body: C.dad, hair: 'short', arms: [168, 168], mouth: s.groan ? 'groan' : 'smile', eyes: s.groan ? 'closed' : 'open' });
   return { inner: f.inner, box: [-44, -160, 88, 163] };
@@ -290,10 +289,10 @@ function chainArt() {
   for (const y of [-14, -8, -2]) s += K.PL(`M-5 ${y} Q0 ${y + 3} 5 ${y}`, { sw: 1, stroke: '#5E3B20' });
   return { inner: s, box: [-9, -66, 18, 69] };
 }
-function birdArt(s) {
-  const inner = K.L(-20, 0, -4, 0, { sw: 1.6 }) + K.E(4, -2, 9, 6.5, { fill: C.yellow, sw: 1.3 }) + `<polygon points="12,-4 19,-1 12,1" fill="${C.red}"/>` + `<circle cx="6" cy="-4" r="1.2" fill="${C.ink}"/>` +
-    K.R(-6, 6, 44, 20, { fill: C.paper, rx: 3, sw: 1.2 });
-  return { inner, box: [-22, -12, 62, 40], labels: s.word === false ? [] : [{ t: 'TIME', x: 16, y: 16.5, size: 13, weight: 800 }] };
+// the cuckoo: a little yellow bird on the end of its stick
+function birdArt() {
+  const inner = K.L(-20, 0, -4, 0, { sw: 1.6 }) + K.E(4, -2, 9, 6.5, { fill: C.yellow, sw: 1.3 }) + `<polygon points="12,-4 19,-1 12,1" fill="${C.red}"/>` + `<circle cx="6" cy="-4" r="1.2" fill="${C.ink}"/>`;
+  return { inner, box: [-22, -11, 43, 17] };
 }
 function lampArt() {
   return { inner: K.L(0, -120, 0, 0, { sw: 2.4 }) + K.R(-14, 0, 28, 4, { fill: C.ink, sw: 1 }) + K.P('M-9 -120 L9 -120 L18 -100 L-18 -100 Z', { fill: C.yellow, sw: 1.4 }), box: [-20, -122, 40, 128] };
@@ -305,14 +304,18 @@ export const page2 = {
   async run(d) {
     await d.spread({ scene: 'kitchen', shot: 'wide', mood: 'morning', age: 0.03, cues: ['p2.words', 'p2.up', 'p2.lying1', 'p2.lying2', 'p2.capital', 'p2.end'], preload: ['p2.kid', 'p2.kid.small', 'p2.dad.last1', 'p2.dad.last2', 'p2.dad.really', 'p2.dad.groan'] });
     const wall = d.pieces.find(p => p.id === 'scenery-back-L' && p.spread === d.made);
-    // the fridge, with ONE in it behind the door
+    // Toys to play with, nothing the story waits for: the fridge, its door
+    // opening on the milk and the eggs, and the cuckoo clock on the wall: pull
+    // its chain and the bird pops up over the roof and sings.
     const fridge = await d.add({ id: 'fridge', art: fridgeArt, h: FRIDGE.h, x: -0.97, z: -0.12, click: false });
-    const one = await d.add({ id: 'magnets', parent: fridge, atArt: [0, -64], art: () => magnets('ONE'), h: 0.06, depth: 0.003, click: false });
-    const door = await d.flap({ id: 'fridgedoor', parent: fridge, atArt: [-58, -71], art: fridgeDoorArt, h: FRIDGE.h * 130 / FRIDGE.box[3], hinge: 'left', depth: 0.007, tapTo: 1.95, max: 2.5 });
-    // the cuckoo clock on the wall: pull its chain and the bird comes up with TIME
+    await d.flap({ id: 'fridgedoor', parent: fridge, atArt: [-58, -71], art: fridgeDoorArt, h: FRIDGE.h * 130 / FRIDGE.box[3], hinge: 'left', depth: 0.007, tapTo: 1.95, max: 2.5 });
     const clock = await d.add({ id: 'clock', parent: wall, atArt: [40, -112], art: clockArt, h: CLOCK.h, depth: 0.006, click: false });
-    const bird = await d.add({ id: 'bird', parent: clock, atArt: [0, -40], art: birdArt, state: { word: true }, h: 0.075, depth: -0.003, click: false });
-    const chain = await d.tab({ id: 'chain', parent: clock, atArt: [14, -3], art: chainArt, h: 0.1, travel: 0.05, onMove: s => { bird.slide = [0, smooth(s) * 0.17]; } });
+    const bird = await d.add({ id: 'bird', parent: clock, atArt: [0, -40], art: birdArt, h: 0.032, depth: -0.003, click: false });
+    await d.tab({
+      id: 'chain', parent: clock, atArt: [14, -3], art: chainArt, h: 0.1, travel: 0.05,
+      onMove: s => { bird.slide = [0, smooth(s) * 0.18]; },
+      on: kind => { if (kind === 'pulled') d.sfx.cuckoo(); },
+    });
     await d.add({ id: 'door', art: doorArt, h: 0.3, x: -0.25, z: -0.26 });
     await d.add({ id: 'lamp', art: lampArt, h: 0.5, x: 1.0, z: -0.08 });
     // dad, on a V-fold across the gutter, and you in his hands
@@ -330,29 +333,8 @@ export const page2 = {
       },
     });
 
-    // 1. Two more words, either first: ONE from the fridge, TIME from the clock.
-    // They float up and stand either side of MORE.
+    // 1. Two more words either side of MORE, said, not found: ONE. MORE. TIME.
     await d.reveal();
-    const words = d.lines.words(['MORE']);
-    await d.each([
-      [d.lift(door, { now: true }), async () => {
-        d.sfx.pop();
-        const fly = flyUp(d, one, words, 'ONE', { at: 'start' });
-        one.setVisible(false);
-        await fly;
-        d.sfx.tick();
-      }],
-      [d.pull(chain, { now: true }), async () => {
-        d.sfx.cuckoo();
-        await d.wait(0.2);
-        const fly = flyUp(d, bird, words, 'TIME', { at: 'end' });
-        bird.draw({ word: false });
-        await fly;
-        d.sfx.tick();
-      }],
-    ]);
-    d.sfx.sparkle();
-    await d.wait(0.6);
     await d.say('p2.words');
 
     // 2. UP. When he says it's the last one, ask for another.
@@ -463,7 +445,7 @@ const foxArt = () => ({ inner: K.fox(0, -7, 1.6), box: [-28, -44, 78, 46] });
 // The wheel that turns the little book's pages: a card disc inside the page,
 // its rim sticking out of the foot of the page for a thumb to turn. Each notch
 // turns one leaf over.
-const PAGE_STOPS = [0, -0.62, -1.24, -1.86];
+const PAGE_STOPS = [0, -0.85, -1.7, -2.55];
 // Where the little book stands, and the fox's slot: he runs on a strip from
 // behind the toy box (hide) to just beside the book (home), clear of its
 // leaves as they swing over.

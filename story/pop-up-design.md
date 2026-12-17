@@ -16,7 +16,8 @@ turn, or an arm to swing. Each one is big enough for a fingertip.
 
 **Paper does what paper does.** A flap falls back when you let go. A tab with
 an elastic springs home, and one without stays where you leave it. A wheel
-clicks into its notch. Everything folds flat when the book closes, inside the
+turns only as far as you turn it, and clicks into the nearest notch when you
+let go. Everything folds flat when the book closes, inside the
 page edges.
 
 **The reader turns the pages.** You drag the cover open and drag each page
@@ -34,7 +35,7 @@ Research notes. The sources are listed at the end.
 | **Parallel fold (layer)** | A box scored parallel to the spine lifts a flat plane off the page. Several of them make layered scenery at different depths. | The backdrops: the sky or wall stands on the crease (`crease: true`), and the hills are a second layer just in front (`layer: 1`). Both rise with the page. |
 | **Pull-tab** | A paper strip in a slot. Pulling it slides, turns or changes something. Some have an elastic and spring back; some stay. | `d.tab({ edge, travel, spring, onMove })`: a strip out of the page's edge. `d.tab({ parent })`: a cord or chain hanging off a card. |
 | **Lift-the-flap** | A hinged paper door over a hidden picture, printed on both sides. It falls back when let go unless it is folded past upright; one with an elastic behind it springs back shut whichever way it hangs. | `d.flap({ hinge, tapTo, hold, max, spring })`. Gravity, a little stiffness, and a fall back to shut; `spring` is the elastic. The card's art can give a `back` drawing for its other side, drawn in line with the front (each point right behind the same point of the front). |
-| **Volvelle** | A paper wheel on a rivet. Turning it shows a new picture through a window, with notches to stop at. | `d.wheel({ stops })`: drag it round; it settles into the nearest notch. |
+| **Volvelle** | A paper wheel on a rivet. Turning it shows a new picture through a window, with notches to stop at. | `d.wheel({ stops })`: drag it round and it turns with the finger, only as far as the finger goes; let go and it clicks into the nearest notch. A tap only tugs it the way it turns (`tap: true` lets a tap turn it on a notch). A wheel under the page (`under: true`) is pushed along the rim that shows at the page's edge. |
 | **Swinging arm / pivot** | A linkage on a pivot, often driven by the spine, swings a figure across the spread. | `d.wheel({ range })` used as an arm; `d.swing(arm, end)`. |
 | **Clear acetate** | Clear plastic strips hold up things that should look like they float: a thrown child, a bird, a cloud. | `strip: { len }` on a card: a clear strip under it, catching the light. |
 
@@ -47,8 +48,9 @@ Research notes. The sources are listed at the end.
 - `pieces.js`: cards on mounts (`wing`, `vfold`, `flat`, or a `parent` card).
   `stand: true` makes a child card stand up with the page. `strip` adds clear
   acetate. `_fitAlpha` picks each V-fold's angle so it folds flat.
-- `movables.js`: `PullTab`, `Flap` and `Wheel`. Each takes a drag, or a tap
-  that does the whole move, and reports `pulled`, `back`, `opened`, `closed`,
+- `movables.js`: `PullTab`, `Flap` and `Wheel`. Each takes a drag. A tap does
+  the whole move on a tab or a flap, and only tugs a wheel or a `tap: false`
+  tab. Each reports `pulled`, `back`, `opened`, `closed`,
   `stop` or `swung`. A flap lies pressed flat while its page is still turning.
 - `director.js`: `d.tab`, `d.flap` and `d.wheel` make them. `d.pull`,
   `d.lift`, `d.turnWheel` and `d.swing` wait for the reader to do it, with the
@@ -124,8 +126,10 @@ elastic) makes it jump, and you shout it.
   hub: turn it to bring the moon out from behind the cloud.
 
 **2 · The Top of the World** (wide, morning)
-- The fridge door is a **flap**: open it for ONE. The cuckoo clock's chain is a
-  **pull cord**: pull it and the bird comes out with TIME.
+- The fridge door is a **flap**, and the cuckoo clock's chain is a **pull
+  cord**: pull it and the bird pops up over the roof and sings. They are toys,
+  there to play with, and the story doesn't wait for them. The two new words,
+  ONE and TIME, are only said: nothing flies up out of the picture.
 - Dad is a V-fold across the gutter. You stand on his hands, on a clear
   **acetate strip**. The **pull-tab** at the foot of the page (with an elastic)
   throws you up. Let go and you land back in his hands.
@@ -135,7 +139,9 @@ elastic) makes it jump, and you shout it.
 - Left: mum reads the little book, a board book open on a stand. Its three
   leaves are cards of their own, hinged at its spine, and a **volvelle** under
   the page edge turns them: each notch carries one leaf over, the way a cam
-  inside the page would, with a swish and a soft slap as it lands. Four
+  inside the page would, with a swish and a soft slap as it lands. It turns
+  only as far as your thumb pushes its rim, so a short push turns one leaf and
+  a long one all three; a tap only tugs it. Four
   spreads: cloud and sun, two hills, a hole and a tree, then page four: HELLO
   AGAIN, and the fox's den, empty. Nothing is redrawn. Every picture is printed
   on a leaf (front and back) or on the book under the leaves, and when the

@@ -255,14 +255,24 @@ export class Flap extends Movable {
 
 // ------------------------------------------------------------------ wheel
 // A paper disc on a pivot (a volvelle), or an arm swinging on one. It turns in
-// its own plane. o: { stops: [angles] (it clicks into these), range: [a0, a1]
-// (an arm's swing), start, onMove(a, wheel) }. Angles in radians, the way the
-// card's own plane turns (anticlockwise seen from its face).
+// its own plane, as far as the finger turns it; let go, and it clicks into the
+// nearest notch. o: { stops: [angles] (its notches, in the order it turns
+// through them, either way round), range: [a0, a1] (an arm's swing), start,
+// tap (true: a tap turns it on to the next notch; otherwise a tap only tugs
+// it, to show which way it goes), onMove(a, wheel) }. Angles in radians, the
+// way the card's own plane turns (anticlockwise seen from its face).
 export class Wheel extends Movable {
   constructor(d, piece, o = {}) {
     super(d, piece, o);
     this.stops = o.stops || null;
     this.range = o.range || null;
+    // how far round it can go, whichever way its notches run
+    const ends = this.stops || this.range;
+    this.lo = ends ? Math.min(...ends) : -Infinity;
+    this.hi = ends ? Math.max(...ends) : Infinity;
+    // the shortest turn from one notch to the next
+    this.step = this.stops && this.stops.length > 1 ? Math.min(...this.stops.slice(1).map((s, i) => Math.abs(s - this.stops[i]))) : 1;
+    this.tapMoves = o.tap === true;
     this.a = o.start ?? (this.stops ? this.stops[0] : 0);
     this.w = 0; this.target = this.a;
     this.at = this.stops ? this._nearest(this.a) : -1;
@@ -281,9 +291,19 @@ export class Wheel extends Movable {
     this.stops.forEach((s, i) => { const dd = Math.abs(s - a); if (dd < bd) { bd = dd; bi = i; } });
     return bi;
   }
-  _clamp(a) { return this.range ? clamp(a, this.range[0], this.range[1]) : this.stops ? clamp(a, this.stops[0] - 0.15, this.stops[this.stops.length - 1] + 0.15) : a; }
-  // the pointer's angle round the pivot, in the card's own plane
-  _angleAt(fx, fy) {
+  _clamp(a) { return this.range ? clamp(a, this.lo, this.hi) : this.stops ? clamp(a, this.lo - 0.15, this.hi + 0.15) : a; }
+  // which way is on: towards the next notch (back, from the last one), or
+  // towards the far end of an arm's swing
+  _onward() {
+    if (this.stops) {
+      const i = Math.max(0, this.at), j = i + 1 < this.stops.length ? i + 1 : i - 1;
+      return Math.sign(this.stops[j] - this.stops[i]) || 1;
+    }
+    if (this.range) return Math.sign((this.a < (this.range[0] + this.range[1]) / 2 ? this.range[1] : this.range[0]) - this.a) || 1;
+    return 1;
+  }
+  // where the pointer is on the card's own plane, about the pivot
+  _pointAt(fx, fy) {
     const st = this.stage, h = this.p.hinge;
     h.updateWorldMatrix(true, false);
     _ndc.set(fx / st.width * 2 - 1, -(fy / st.height) * 2 + 1);
@@ -294,29 +314,42 @@ export class Wheel extends Movable {
     const hitP = _ray.ray.intersectPlane(_plane, _g);
     if (!hitP) return null;
     const local = h.worldToLocal(hitP.clone());
-    return Math.atan2(local.y, local.x);
+    return [local.x, local.y];
   }
+  // the disc's radius (an arm's reach), in its own plane
+  _radius() { const e = this.p.ext; return e ? Math.max(e.x1 - e.x0, e.y1 - e.y0) / 2 : 0.1; }
   grab(hit, fx, fy) {
-    const a = this._angleAt(fx, fy);
-    if (a == null) return;
+    const pt = this._pointAt(fx, fy);
+    if (!pt) return;
     this.held = true; this.autoing = false;
-    this.prevPtr = a;
+    this.prev = this.contact = pt;
     this.target = this.a;
     this.d.sfx.tick();
   }
+  // It turns with the finger, as if the finger pushed its rim round: by how far
+  // the finger goes round the pivot, over its distance from it (taken as at
+  // least the rim's, so a press near the middle can't whip it round). A wheel
+  // whose middle is hidden under the page, its rim showing at the page's edge,
+  // is pushed along that edge: the rim runs under the finger where it took hold.
   drag(fx, fy) {
     if (!this.held) return;
-    const a = this._angleAt(fx, fy);
-    if (a == null) return;
-    let da = a - this.prevPtr;
-    while (da > Math.PI) da -= 2 * Math.PI;
-    while (da < -Math.PI) da += 2 * Math.PI;
-    this.prevPtr = a;
-    this.target = this._clamp(this.target + da);
+    const pt = this._pointAt(fx, fy);
+    if (!pt) return;
+    const [x0, y0] = this.prev, [x, y] = pt;
+    this.prev = pt;
+    const [cx, cy] = this.o.under ? this.contact : pt, r = Math.hypot(cx, cy);
+    if (r < 1e-6) return;
+    const round = ((x - x0) * -cy + (y - y0) * cx) / r;      // anticlockwise, about the pivot
+    this.target = this._clamp(this.target + round / Math.max(r, this._radius() * 0.9));
   }
+  // Let go, it clicks into the notch nearest where it was left (a flick carries
+  // it on a little, but never past the next one).
   release() {
     this.held = false;
-    if (this.stops) this._settle(this._nearest(this.a + this.w * 0.12));
+    if (!this.stops) return;
+    const carry = clamp(this.w * 0.05, -0.45 * this.step, 0.45 * this.step), i = this._nearest(this.a + carry);
+    if (Math.abs(this.a - this.stops[i]) < 0.003 && Math.abs(this.w) < 0.05) { this.a = this.target = this.stops[i]; this.w = 0; return; }
+    this._settle(i);
   }
   async _settle(i) {
     this.autoing = true;
@@ -326,8 +359,12 @@ export class Wheel extends Movable {
     this.a = this.target = to; this.w = 0;
     if (i !== this.at) { this.at = i; this.d.sfx.tick(); this.emit('stop', { stop: i }); }
   }
-  // a tap turns it on to the next notch (or swings the arm to its other end)
-  async tap() {
+  // A tap turns it on a notch only if it's one a tap may turn (tap: true);
+  // otherwise it gets a little tug the way it goes: turning it is the finger's job.
+  tap() { return this.tapMoves ? this.auto() : this.nudge(); }
+  // the whole turn on to the next notch (or an arm's swing to its other end),
+  // as the keyboard and the autoplay do it
+  async auto() {
     if (this.autoing) return;
     if (this.stops) {
       const i = (this.at + 1) % this.stops.length;
@@ -344,13 +381,22 @@ export class Wheel extends Movable {
       this.autoing = false;
     }
   }
-  auto() { return this.tap(); }
+  // a short tug the way it turns, and back
+  async nudge() {
+    if (this.held || this.autoing) return;
+    this.autoing = true;
+    const a0 = this.a, k = 0.14 * this._onward();
+    await this.stage.animate(0.36, t => { this.target = a0 + k * Math.sin(Math.PI * t); }, ease.linear);
+    this.autoing = false;
+    this.a = this.target = a0; this.w = 0;
+  }
   async hint() {
     if (this.held || this.autoing) return;
     this.autoing = true;
-    const a0 = this.a;
-    await this.stage.animate(0.4, t => { this.target = a0 + 0.12 * Math.sin(Math.PI * t); }, ease.linear);
+    const a0 = this.a, k = 0.12 * this._onward();
+    await this.stage.animate(0.4, t => { this.target = a0 + k * Math.sin(Math.PI * t); }, ease.linear);
     this.autoing = false;
+    this.a = this.target = a0; this.w = 0;
   }
   update(dt) {
     if (dt <= 0) return;

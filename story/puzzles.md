@@ -6,7 +6,7 @@ Each act is a chapter of two to four pages. Each page is one puzzle made of a fe
 
 ## Update: a real pop-up book
 
-The book now works like a real movable book: pages are dragged over, everything stands up because the page opens, and on an open page only the reader moves things, with pull-tabs, flaps, wheels and cords that take a drag or a tap. Act I is rebuilt this way, and Acts II to V are next. See [pop-up-design.md](pop-up-design.md); where it disagrees with this file, it wins.
+The book now works like a real movable book: pages are dragged over, everything stands up because the page opens, and on an open page only the reader moves things, with pull-tabs, flaps, wheels and cords that you drag (a tap works a tab or a flap, and only tugs at a wheel). Act I is rebuilt this way, and Acts II to V are next. See [pop-up-design.md](pop-up-design.md); where it disagrees with this file, it wins.
 
 ## Update: tap only
 

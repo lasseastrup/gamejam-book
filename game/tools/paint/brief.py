@@ -166,7 +166,7 @@ SCENES = {
             "a blanket flap at its foot, and a night-sky wheel on the mobile turns the moon out from behind a cloud.",
             "giggly, tender, full of surprise"),
     'p02': ("the kitchen and hall in the morning, seen wide; the main character is about 3",
-            "The whole kitchen: a fridge whose door opens like a flap, a cuckoo clock with a chain to pull, and Dad in "
+            "The whole kitchen: a fridge whose door opens like a flap, a cuckoo clock whose chain brings the bird out, just for play, and Dad in "
             "the middle throwing the toddler up towards the ceiling with a pull-tab, again and again, one more time, "
             "until his arms give out.",
             "bouncy, sunny, a little exhausted"),
