@@ -11,7 +11,7 @@ There are no words in the book. What is said floats above it, one or two lines a
 A hand-made pop-up book on a walnut table by a window. The sun comes through the window's panes, so bars of light and shadow lie across the table and the pages, though never across what matters on a spread: as each page goes over, the window's light slides a little so that its bars miss the cards in it, above all the ones you work by hand. Behind the book the room is softly out of focus: the window, with a sky and a treeline and linen curtains, shelves of books, a plant and fairy lights. Dust drifts in the air and glints only in the sunbeam. The light changes with the time of day in the story (`morning`, `noon`, `afternoon`, `golden`, and `lamp` for nights, when a warm lamp lights the scene from the front and the moon comes in cool from the side), and so do the sky, the room and the fairy lights.
 
 - **Each spread is a shot.** The camera frames every spread like a panel in a picture book: a close-up of Mum's face for peekaboo, a wide shot of the whole kitchen, a two-shot at bedtime. It moves as the page goes over. Every shot keeps a strip of table below the book, so the tabs at the foot of a page sit well clear of the bottom of a phone's screen.
-- **The book** has a red cloth cover with the title in gold foil, and a thick block of cream pages. Reflections come from a real room (an HDRI), so the foil and the paper's sheen look real.
+- **The book** has a Delft-blue woven cloth cover, with the title, a swallow, and corner foliage stamped in gold foil. It has a thick block of cream pages. Reflections come from a real room (an HDRI), so the foil and the paper's sheen look real.
 - **Every spread is a scene.** A painted backdrop stands along the back of each page (a sky with a scalloped, cloud-shaped top, or a papered wall with a picture or two), low hills with trees stand in front of it outdoors, and the pages are printed with a painted ground: grass and flowers, floorboards and rugs, tiles, sand and sea. The scenery is drawn in code in `src/art/scenery.js`; each spread names its scene, for example `d.spread({ scene: 'nursery', … })`.
 - **Every picture is a cut-out card** with a thick cream die-cut border, a little paint grain, light from above, and a cut edge that catches the light.
 - **Clear acetate** holds up anything that flies, like the toddler thrown up on page 2, as it would in a real book.
@@ -44,7 +44,7 @@ It plays the same with a mouse or on a phone held sideways.
 - **Near is close enough.** A tap or a grab just beside the thing the page wants counts, glowing or not, and so does one on it through something in front of it.
 - **Everything else** that stands up still does something when you tap it, but you never need it.
 - **Keys:** Space, Enter or the right arrow turns the page, or works the first thing the page wants.
-- **On a phone,** hold it sideways. Held upright, the game pauses and asks you to turn it.
+- **On a phone,** hold it sideways. Held upright, the game pauses and asks you to turn it. On iPhone, use Safari’s **Share → Add to Home Screen** from the game’s main URL. If an existing shortcut still shows an old icon, remove that shortcut and add it again.
 
 Act I is built this way throughout. Acts II to V play on the same book (you drag their pages, and they rise with the page), but they still have the earlier tap puzzles, and some pieces still pop up on an open page. They are next to be rebuilt; the plan is in [story/pop-up-design.md](../story/pop-up-design.md).
 
@@ -91,7 +91,8 @@ Opening the file directly (`file://`) won't work, because the browser blocks the
 | `src/stage.js` | three.js renderer, camera and shots, the table, the room (window, sky, curtains, shelves, fairy lights), the sun through the window's panes and where to lay it so its bars miss the cards, the room's reflections (HDRI), dust in the air, light moods (`morning` … `dark`), tweens, the automatic quality step |
 | `src/post.js` | The last pass: a lens with depth of field from the scene's depth, glow, warm grade, tone mapping, vignette and grain |
 | `src/book.js` | The book: the cover and pages as hinged frames that the reader drags over, with weight and inertia; opening and closing |
-| `src/paper.js` | Paper, book cloth, the page edges and the cover title |
+| `src/paper.js` | Paper, book cloth, page edges, and cover texture creation |
+| `src/cover-art.js` | The cover foil design and shared Home Screen icon motif. Serve the game locally and open `tools/cover-icons.html` to export icons. |
 | `src/pieces.js` | Pop-up pieces: SVG art cut out as paper cards on V-folds, folded across the gutter, glued flat or standing on another card, all driven by the page's angle; each V-fold stands at an angle that still folds flat; clear acetate strips; a picture printed on a card's back |
 | `src/movables.js` | The parts the reader works by hand: pull-tabs, cords and chains, flaps (on an elastic if need be), and paper wheels (volvelles) and arms on a pivot, each with a drag and a tap (a tab can be drag-only, and click into place at its ends) |
 | `src/director.js` | What the chapters script with: spreads and their shots, tabs, flaps and wheels and waiting for them, say and bark (voice and floating text), taps and what glows, forgiving hit tests, hints, page ends |

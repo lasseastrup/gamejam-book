@@ -299,6 +299,20 @@ const tufts = (tone, xs = [-1.12, 1.12]) => xs.map((x, i) => ({ kind: 'tuft', to
 
 export const SCENES = {
   'card-dawn':   { back: sky2('dawn', { sunAt: [-120, -120], birds: 3 }, { clouds: 2 }), mid: hills2('spring'), front: tufts('spring'), ground: { kind: 'meadow', tone: 'spring' } },
+  'card-first-light': {
+    back: sky2('dawn',
+      { h: 0.60, painting: 'first-light/sky-left.webp' },
+      { h: 0.60, painting: 'first-light/sky-right.webp' }),
+    mid: hills2('spring',
+      { h: 0.30, painting: 'first-light/hill-left.webp' },
+      { h: 0.30, painting: 'first-light/hill-right.webp' }),
+    front: [
+      { x: -0.97, z: 0.40, h: 0.18, width: 33.6, seed: 4, tone: 'spring', painting: 'first-light/chamomile.webp' },
+      { x: 1.01, z: 0.32, h: 0.20, width: 38.5, seed: 5, tone: 'spring', painting: 'first-light/campion.webp' },
+    ],
+    groundL: { kind: 'meadow', tone: 'spring', painting: 'first-light/grass-left.webp' },
+    groundR: { kind: 'meadow', tone: 'spring', painting: 'first-light/grass-right.webp' },
+  },
   'card-day':    { back: sky2('day', { birds: 3 }, { sunAt: [170, -205] }), mid: hills2('summer', { pines: 2 }), front: tufts('summer'), ground: { kind: 'meadow', tone: 'summer' } },
   'card-sunset': { back: sky2('sunset', { clouds: 2 }, { sunAt: [40, -95], clouds: 2, birds: 3 }), mid: hills2('golden'), front: tufts('golden'), ground: { kind: 'meadow', tone: 'golden' } },
   'card-autumn': { back: sky2('morning', { birds: 2 }, { clouds: 2 }), mid: hills2('autumn', { pines: 0 }, { pines: 1 }), front: tufts('autumn'), ground: { kind: 'meadow', tone: 'autumn' } },
@@ -313,8 +327,21 @@ export const SCENES = {
     groundL: { kind: 'floor', tone: 'honey', painting: 'peekaboo/floor-left.webp' },
     groundR: { kind: 'floor', tone: 'honey', painting: 'peekaboo/floor-right.webp' },
   },
-  kitchen:  { back: wall2('kitchen', { frames: [{ x: 210, y: 190, w: 54, h: 46, kind: 'flower' }] }, {}), ground: { kind: 'tiles', tone: 'kitchen' } },
+  kitchen: {
+    back: wall2('kitchen',
+      { h: 0.58, painting: 'top-of-the-world/wall-left.webp' },
+      { h: 0.58, painting: 'top-of-the-world/wall-right.webp' }),
+    groundL: { kind: 'tiles', tone: 'kitchen', painting: 'top-of-the-world/floor-left.webp' },
+    groundR: { kind: 'tiles', tone: 'kitchen', painting: 'top-of-the-world/floor-right.webp' },
+  },
   bedroom:  { back: wall2('bedroom', {}, { frames: [{ x: -40, y: 175, w: 60, h: 48, kind: 'boat' }] }), ground: { kind: 'floor', tone: 'honey', rug: { shape: 'oval', x: -0.48, z: 0.18, rx: 0.54, rz: 0.25, colors: ['#5B6FA8', '#F1E4C8', '#C96E5C', '#E9B957'] } } },
+  'fox-bedtime': {
+    back: wall2('bedroom',
+      { h: 0.64, painting: 'bedtime/wall-left.webp' },
+      { h: 0.64, painting: 'bedtime/wall-right.webp' }),
+    groundL: { kind: 'floor', tone: 'honey', painting: 'bedtime/floor-left.webp' },
+    groundR: { kind: 'floor', tone: 'honey', painting: 'bedtime/floor-right.webp' },
+  },
   pier:     { back: sky2('day', { sea: { island: -120 }, birds: 3 }, { sea: { boat: 120 }, sunAt: [190, -215], clouds: 2 }), ground: { kind: 'beach', shore: 0.17 } },
   shed:     { back: sky2('rain', { rain: true, clouds: 3 }, { rain: true, clouds: 2 }), mid: [{ kind: 'hills', tone: 'summer', h: 0.2, seed: 3, side: 'L' }], front: tufts('summer', [-1.12]), ground: { kind: 'meadow', tone: 'summer', wet: true } },
   party:    { back: wall2('party'), ground: { kind: 'floor', tone: 'dark', confetti: true } },
@@ -346,10 +373,21 @@ export function sceneryPieces(scene) {
   (scene.mid || []).forEach((m, i) => {
     const side = m.side || (i === 0 ? 'L' : 'R'), x = (side === 'L' ? -1 : 1) * PANEL.x;
     const H = 130, W = Math.round(1.18 * H / m.h);
-    out.push({ id: 'scenery-mid-' + side, art: () => hillsArt(m.tone, { W, H, ...m }), h: m.h, x, z: PANEL.z + 0.012, light: 0.5 });
+    out.push({ id: 'scenery-mid-' + side, art: () => ({ ...hillsArt(m.tone, { W, H, ...m }), ...(m.painting ? { painting: m.painting } : {}) }), h: m.h, x, z: PANEL.z + 0.012, light: 0.5 });
   });
   (scene.front || []).forEach((f, i) => {
-    out.push({ id: 'scenery-tuft-' + i, art: () => tuftArt(f.tone, { seed: f.seed }), h: f.h, x: f.x, z: f.z, fall: 'back', light: 0.6 });
+    const art = () => {
+      const printed = tuftArt(f.tone, { seed: f.seed });
+      if (!f.painting) return printed;
+      const w = f.width ?? printed.box[2], [x, y, pw] = printed.box;
+      return {
+        inner: `<g transform="scale(${w / pw} 1)">${printed.inner}</g>`,
+        box: [x * w / pw, y, w, printed.box[3]],
+        painting: f.painting,
+        cut: { margin: 0.8, edgeW: 0.25 },
+      };
+    };
+    out.push({ id: 'scenery-tuft-' + i, art, h: f.h, x: f.x, z: f.z, fall: 'back', light: 0.6 });
   });
   return out;
 }
