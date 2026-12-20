@@ -92,8 +92,9 @@ This is the heart of the game. Hold every spread to these rules.
 - Not everything lines up with the backdrop: a room where everything faces the front looks flat. A card standing on its own can only turn a few degrees, so to turn a figure toward someone, glue it to the wall by one upright edge, like a door or the side wall of a room, with its fold creased to stand open. The floor pushes it flat against the wall as soon as the spread starts to shut, and it springs open again as the page lands.
 - Shut, the cards lie in the order they stand, the one at the back on top. Whatever sets how high a card lies in the stack must never lift a card in front above one behind it, or the two swap places on the way down.
 - An open flap lies back against its card as the spread starts to shut, and never opens so far that it hangs past the page's edge. A leaf of a little book is pressed flat between the pages as they close.
+- A card you tap, or one that is speaking, gives a little on its fold and springs back, only ever the way there's room: a standing card nods the way it lies down, a door or a flap opens a little further, and anything glued on a card lifts off it. Nothing gives toward what it's glued to, and nothing gives further than there's room: measure it against the cards around it first, in small steps (a thin card can be passed right through between two looks far apart).
 
-Write a check that proves it: fold every spread from open to shut in small steps, and test every pair of cards, and every card against the pages and the page edges.
+Write a check that proves it: fold every spread from open to shut in small steps, and test every pair of cards, and every card against the pages and the page edges. At the open spread, tap every card too, and test what moves against everything, the card it's glued to included.
 
 **After the page has landed, nothing appears, pops, slides, flips or changes by itself.** Every change on an open page is something the reader does with their own hand to a paper mechanism.
 
@@ -734,6 +735,7 @@ An earlier attempt at this game made each of these mistakes, and each one had to
 - **Pop-ups appearing or popping up after the page had landed.** Everything rises with the page.
 - **Paper passing through paper as a page turned.** Each card had its own fold angle, so as the spread shut the cards swept through each other and the backdrop cut through them. Cards stood behind the backdrop, where nobody could see them, and tall figures at the front poked out of the closed book. Every card folds at the backdrop's angle, in front of it, far enough back to lie down inside the page.
 - **Everything lined up with the back wall.** Folding every card parallel with the backdrop stopped the clipping, but the rooms looked flat, and mum no longer turned toward her baby. A figure turned toward someone is glued to the wall like a door.
+- **Cards that wiggled into what they were glued to.** A tapped or speaking card rocked both ways on its hinge: mum's hands went through her face, and mum, rocked on her door hinge, dipped into the floor, so the floor slammed her shut and she sprang open again every time she spoke. A window nodded into the person standing just in front of it. The check had skipped a card against the card it was glued to, and never tapped anything. A card gives only the way there's room, and only as far.
 - **Pictures that changed by themselves:** a face swapping expression, the little book's pictures swapping instead of its leaves really turning. Use mechanisms.
 - **Words flying up out of the fridge and the cuckoo clock.** That felt weird, and was cut: the words are just said.
 - **Tapping the fox to move him into the book.** Characters aren't handles; his tab moves him.

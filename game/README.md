@@ -4,7 +4,7 @@ The story, played on and inside a 3D pop-up book that works like a real one: you
 
 **Play it:** https://lasseastrup.github.io/gamejam-book/ (GitHub Pages; see [On GitHub Pages](#on-github-pages)).
 
-There are no words in the book. What is said floats above it, one or two lines at a time: a line rises into place in pencil and inks in word by word as it is spoken. When the next one comes, the lines scroll up together, and the oldest drifts up and fades out. Characters' lines are in their own colour, and the one speaking wobbles.
+There are no words in the book. What is said floats above it, one or two lines at a time: a line rises into place in pencil and inks in word by word as it is spoken. When the next one comes, the lines scroll up together, and the oldest drifts up and fades out. Characters' lines are in their own colour, and the card of whoever is speaking stirs as they speak.
 
 ## How it looks
 
@@ -81,6 +81,7 @@ Opening the file directly (`file://`) won't work, because the browser blocks the
 `node tools/check/folds.js [from] [until]` plays the book by itself (`#auto&fast`) and, every time a page turns, folds both spreads (the one being left and the one arriving) from open to shut in small steps. It lists:
 
 - a card that passes through another card, or swaps places with a card it lies parallel to (it tests the shape of each cut-out, not just its box);
+- a card that, tapped (or speaking), gives into another card or the card it's glued to: at each open spread it taps every card at the top of its give, one at a time and then all at once;
 - a card that goes through a page;
 - a card that sticks out of the shut book (tabs and wheel rims that reach past the page's edge on purpose don't count);
 - a card the engine found too big for where it stands (`window.__game.layoutIssues`);
@@ -114,7 +115,7 @@ for r in "cover act2" "act2 act3" "act3 act4" "act4 end"; do node tools/check/fo
 | `src/book.js` | The book: the cover and pages as hinged frames that the reader drags over, with weight and inertia; opening and closing |
 | `src/paper.js` | Paper, book cloth, page edges, and cover texture creation |
 | `src/cover-art.js` | The cover foil design and shared Home Screen icon motif. Serve the game locally and open `tools/cover-icons.html` to export icons. |
-| `src/pieces.js` | Pop-up pieces: SVG art cut out as paper cards on V-folds, folded across the gutter, glued flat, standing on another card or hinged to it like a door, all driven by the page's angle; every card folds parallel with the backdrop, so the spread shuts in layers with no card going through another (a card too big for where it stands is listed in `window.__game.layoutIssues`); clear acetate strips; a picture printed on a card's back |
+| `src/pieces.js` | Pop-up pieces: SVG art cut out as paper cards on V-folds, folded across the gutter, glued flat, standing on another card or hinged to it like a door, all driven by the page's angle; every card folds parallel with the backdrop, so the spread shuts in layers with no card going through another (a card too big for where it stands is listed in `window.__game.layoutIssues`); a tapped card gives a little, only the way there's room and only as far (it measures the room against the cards around it first); clear acetate strips; a picture printed on a card's back |
 | `src/movables.js` | The parts the reader works by hand: pull-tabs, cords and chains, flaps (on an elastic if need be), and paper wheels (volvelles) and arms on a pivot, each with a drag and a tap (a tab can be drag-only, and click into place at its ends) |
 | `src/director.js` | What the chapters script with: spreads and their shots, tabs, flaps and wheels and waiting for them, say and bark (voice and floating text), taps and what glows, forgiving hit tests, hints, page ends |
 | `src/text.js` | The floating lines: pencil to ink in time with the voice, act titles, found words flying up out of the book, the phrase that grows tap by tap |

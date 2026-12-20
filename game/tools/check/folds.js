@@ -2,8 +2,10 @@
 // both spreads (the one being left and the one arriving) from open to shut,
 // then reports any card that passes through another card or through a page,
 // any card that sticks out of the shut book, and any card the engine listed
-// as too big for where it stands (window.__game.layoutIssues). See "The rule"
-// in story/pop-up-design.md.
+// as too big for where it stands (window.__game.layoutIssues). At the open
+// spread it pokes every card too: the little give of a poked card must not take
+// it, or what's glued on it, into anything, the card it's glued to included.
+// See "The rule" in story/pop-up-design.md.
 //
 //   node tools/check/folds.js [from] [until] [base-url]
 //   (defaults: cover, end, http://127.0.0.1:8765/)
@@ -75,9 +77,10 @@ const name = p => `${p.id} (${p.mount}${p.scenery ? ', scenery' : ''}, x ${p.x} 
     console.log(`\n${sweeps.length} spreads folded shut, from ${from} to ${until}: ${[...new Set(sweeps.map(s => s.chapter))].join(', ')}`);
     for (const s of sweeps) {
       if (s.error) { console.log(`ERROR in the check: ${s.error}`); found++; continue; }
+      const when = r => r.give ? `as ${r.give === 'everything at once' ? 'everything gives at once' : r.give + ' gives'}, open` : `${r.from}–${r.to}°`;
       const lines = [
-        ...s.pairs.map(r => `${name(r.a)} ${r.swap ? 'changes places with' : 'passes through'} ${name(r.b)}, ${r.from}–${r.to}° (worst ${r.worst} at ${r.worstAt ?? r.from}°)`),
-        ...s.pages.map(r => `${name(r.p)} goes through a page, ${r.from}–${r.to}° (by ${-r.worst})`),
+        ...s.pairs.map(r => `${name(r.a)} ${r.swap ? 'changes places with' : 'passes through'} ${name(r.b)}, ${when(r)} (worst ${r.worst}${r.give ? '' : ` at ${r.worstAt ?? r.from}°`})`),
+        ...s.pages.map(r => `${name(r.p)} goes through a page, ${when(r)} (by ${-r.worst})`),
         ...s.outside.map(r => `${name(r.p)} sticks out of the book, ${r.from}–${r.to}° (by ${r.worst})`),
       ];
       if (!lines.length) continue;

@@ -3,7 +3,9 @@
 // every pair of card faces against each other (counting only where both are
 // solid paper, clear of the pages a card's foot is glued to), watches parallel
 // cards for changing places, and tests every card against the two pages and
-// against the page edges (nothing may stick out of the shut book).
+// against the page edges (nothing may stick out of the shut book). At the open
+// spread it also pokes every card, to see that the little give a poked card
+// makes takes it into nothing, not even the card it's glued to.
 // It is injected into the page before the game starts, and adds window.__folds.
 window.__folds = (() => {
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -160,14 +162,89 @@ window.__folds = (() => {
   }
   const desc = p => ({ over: parts(p), id: p.id, mount: p.mount, alpha: p.alpha == null ? null : Math.round(p.alpha * 180 / Math.PI), scenery: !!p.scenery, z: +(p.at?.z ?? 0).toFixed(3), x: +(p.at?.x ?? 0).toFixed(3), layer: p.o.layer || 0, crease: !!p.crease, fold: +(p.fold || 0).toFixed(2) });
 
-  // Fold the spread from open (0) to nearly shut and back to how it was.
-  function sweep(spread, { from = 0, to = 89, step = 1.5 } = {}) {
+  // Poked, or speaking, a card gives a little on its fold (pieces.js, _give):
+  // each card on its own, then all of them at once, a quarter, half, three
+  // quarters and all of the way (a thin card can be passed right through
+  // between two looks far apart), and a sticker on the page at both ends of
+  // its jiggle. Nothing that moves may go into another card, the card it's
+  // glued to included, or through a page. Only what the give adds is
+  // reported: a pair that cuts at rest as well is left to the sweep (or, glued
+  // together, reported once, as at rest).
+  const GIVE = [3, 2, 1.5, 1].map(k => Math.PI / (22 * k)), JIGGLE = [Math.PI / 34, 3 * Math.PI / 34];
+  function wiggles(spread, ps, deg, pairs, pagesHit) {
+    const keep = ps.map(p => [p.wob, p.wobT, p.hover, p.swing, p.swingV]);
+    const pose = (moving, ph) => {
+      for (const p of ps) { p.wob = 0; p.hover = false; p._giveRoom = null; }   // (its room is measured afresh)
+      for (const p of moving) { p.wob = 1; p.wobT = ph; }
+      for (const p of ps) p.update(0);
+      spread.group.updateMatrixWorld(true);
+      for (const p of ps) { const k = keep[ps.indexOf(p)]; p.swing = k[3]; p.swingV = k[4]; }
+    };
+    const carried = p => ps.filter(q => q === p || ancestors(q).includes(p));
+    const key = (A, B) => [A.p.id, B.p.id].sort().join(' x ');
+    // what cuts, or goes through a page, with nothing giving
+    pose([], 0);
+    const pg = pages(spread), rest = new Set(), restPage = new Set();
+    let qs = quads(spread);
+    for (let i = 0; i < qs.length; i++) for (let j = i + 1; j < qs.length; j++) {
+      const A = qs[i], B = qs[j];
+      if (A.p === B.p || (A.p.mount === 'flat' && B.p.mount === 'flat') || Math.abs(dot(A.n, B.n)) > 0.9995) continue;
+      const h = cut(A, B, pg);
+      if (!h) continue;
+      rest.add(key(A, B));
+      if (!related(A.p, B.p)) continue;
+      const k = key(A, B) + ' (glued)';
+      if (!pairs.has(k)) pairs.set(k, { a: desc(A.p), b: desc(B.p), from: deg, to: deg, worst: +h.len.toFixed(4), worstAt: deg, where: h.where });
+    }
+    for (const Q of qs) if (through(Q, pg) <= -0.003) restPage.add(Q.p.id);
+    const test = (moving, by) => {
+      const mv = new Set(moving.flatMap(carried));
+      qs = quads(spread);
+      for (let i = 0; i < qs.length; i++) for (let j = i + 1; j < qs.length; j++) {
+        const A = qs[i], B = qs[j];
+        if (A.p === B.p || (!mv.has(A.p) && !mv.has(B.p))) continue;
+        if ((A.p.mount === 'flat' && B.p.mount === 'flat') || Math.abs(dot(A.n, B.n)) > 0.9995) continue;
+        if (rest.has(key(A, B))) continue;
+        const h = cut(A, B, pg);
+        if (!h) continue;
+        const k = key(A, B) + ' (giving)';
+        const r = pairs.get(k) || { a: desc(A.p), b: desc(B.p), from: deg, to: deg, worst: 0, worstAt: deg, where: h.where, give: by };
+        if (h.len > r.worst) { r.worst = +h.len.toFixed(4); r.where = h.where; r.give = by; }
+        pairs.set(k, r);
+      }
+      for (const Q of qs) {
+        if (!mv.has(Q.p) || restPage.has(Q.p.id)) continue;
+        const w = through(Q, pg);
+        if (w > -0.003) continue;
+        const k = Q.p.id + ' (giving)';
+        const r = pagesHit.get(k) || { p: desc(Q.p), from: deg, to: deg, worst: 0, give: by };
+        if (w < r.worst) { r.worst = +w.toFixed(4); r.give = by; }
+        pagesHit.set(k, r);
+      }
+    };
+    const cards = ps.filter(p => p.front && p.visible);
+    for (const p of cards) {
+      const jiggles = p.mount === 'flat' && !(p.movable && p.movable.kind === 'flap');
+      for (const ph of jiggles ? JIGGLE : GIVE) { pose([p], ph); test([p], p.id); }
+    }
+    for (const ph of GIVE) { pose(cards, ph); test(cards, 'everything at once'); }
+    ps.forEach((p, i) => { [p.wob, p.wobT, p.hover, p.swing, p.swingV] = keep[i]; p._giveRoom = null; });
+    for (const p of ps) p.update(0);
+  }
+
+  // Fold the spread from open (0) to nearly shut and back to how it was; at
+  // the open spread, poke every card as well (wiggles). wiggle: false skips that.
+  function sweep(spread, { from = 0, to = 89, step = 1.5, wiggle = true } = {}) {
     const aL = spread.aL, aR = spread.aR, ps = [...spread.pieces];
     // as soon as a spread starts to shut, an open flap lies back down against
     // its card (movables.js), so it's shut for the sweep
     const flaps = ps.filter(p => p.movable && p.movable.kind === 'flap'), open = flaps.map(p => p.movable.a);
     const pairs = new Map(), pagesHit = new Map(), seps = new Map(), out = new Map();
     outlines.clear();
+    if (wiggle) {
+      spread.setAngles(from * Math.PI / 180, from * Math.PI / 180);
+      wiggles(spread, ps, from, pairs, pagesHit);
+    }
     for (let deg = from; deg <= to + 1e-9; deg += step) {
       const delta = deg * Math.PI / 180;
       spread.setAngles(delta, delta);

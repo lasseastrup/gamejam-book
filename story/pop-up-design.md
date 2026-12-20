@@ -56,11 +56,26 @@ through a page. That only works if each card fits where it stands:
   and it never opens so far that it hangs past the page's edge. A leaf of the
   little book is pressed flat between the pages as they close, and a picture
   glued to a card lies flat on it.
+- A card you tap, or one that is speaking, gives a little on its fold and
+  springs back, only ever the way there's room. A card standing on the page
+  nods the way it lies down. A door, or a flap, opens a little further (a flap
+  that's wide open closes a little instead). Anything glued on another card
+  lifts off it, never further than it stands off it. Nothing gives toward what
+  it's glued to: mum's hands never touch her face, and a door that is tapped
+  doesn't tip into the floor (the floor would push it shut). The backdrop,
+  held at the spine by its other half, doesn't give at all. And it gives only
+  as far as there's room: before it moves, the engine turns it through its
+  give, in small steps, against the cards around it, and stops it well short
+  of the first it would touch. The window that stands close behind you on
+  pages 8 and 10 gives a little less, and the pantry door on page 2, with the
+  cuckoo clock's corner 3 mm in front of it, hardly gives at all.
 
 A card that doesn't fit is listed in `window.__game.layoutIssues` (and warned
 about in the console), and `game/tools/check/folds.js` plays the book and
 folds every spread shut at every page turn to prove that nothing passes through
-anything, or sticks out of the shut book.
+anything, or sticks out of the shut book. At each open spread it also taps
+every card, one at a time and then all at once, to prove that no give takes a
+card into anything, not even the card it's glued to.
 
 **The reader turns the pages.** You drag the cover open and drag each page
 over by its edge, and the page has weight and swing. A tap only lifts the
@@ -96,7 +111,9 @@ Research notes. The sources are listed at the end.
   the layers close up with it (`squeeze`, `_press`), and an open flap, a leaf
   or a door is pushed flat between the pages (`_room`). `door` glues a child
   card to its parent by one upright edge, standing open `swing` degrees; it
-  springs back open when there's room again.
+  springs back open when there's room again. `poke()` (a tap, a spoken line, a
+  hint) makes a card give: `_give` picks the way (away from what it's glued
+  to), `_clear` measures how far there's room, at most `SHAKE` (about 4°).
 - `movables.js`: `PullTab`, `Flap` and `Wheel`. Each takes a drag. A tap does
   the whole move on a tab or a flap, and only tugs a wheel or a `tap: false`
   tab. Each reports `pulled`, `back`, `opened`, `closed`,

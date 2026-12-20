@@ -1,6 +1,6 @@
 // Pop-up pieces: cut-out cards glued to a spread. Most stand on V-folds and
 // unfold as its pages open (and fold away as they shut); some lie flat on a
-// page (tabs, flaps, wheels). They wobble when poked and glow, with a soft gold
+// page (tabs, flaps, wheels). They give a little when poked and glow, with a soft gold
 // halo round the cut-out, while the page is waiting for them.
 import * as THREE from 'three';
 import { cutout } from './art/kit.js';
@@ -261,7 +261,10 @@ export function vfoldAxes(alpha, delta, side, u, c) {
 // (a tuft of grass at the very front) leans back instead, and only where
 // nothing that leans forward comes down on it. A card turned away from the
 // wall is glued to it by one edge, like a door (door, swing): the floor pushes
-// it flat against the wall as soon as the spread starts to shut.
+// it flat against the wall as soon as the spread starts to shut. A card that's
+// poked, or speaks, gives a little on its fold and springs back, only ever the
+// way there's room and only as far: never into what it's glued to, or into a
+// card standing close by (it measures the room first: _clear).
 // Clear acetate: nearly invisible, with bright edges where it catches the light.
 let _acetate = null;
 function acetate() {
@@ -278,6 +281,9 @@ function acetate() {
   return _acetate;
 }
 export const LAYER_ALPHA = 100 * DEG;
+// how far a poked card gives on its fold, at most (radians)
+export const SHAKE = 0.07;
+const STILL = Object.freeze([0, 0]);
 const BACK = [74, 68, 62, 56, 50, 44, 38, 32].map(a => a * DEG);
 const HIDE_BELOW = 0.05;        // a spread shut tighter than this hides its standing pieces
 const BASE = 0.0012, LAYER = 0.0008, THICK = 0.0012;
@@ -323,6 +329,86 @@ function cardGeo(x0, x1, y0, y1, u0, u1, back = false) {
   g.computeBoundingBox();
   g.computeBoundingSphere();
   return g;
+}
+
+// ---- room to give: a card's face as a corner and its two edges, in the world
+// (cardGeo's corners 0, 1 and 2), and whether two faces cross, an edge of one
+// passing through the other.
+function faceOf(m, f) {
+  const p = m.geometry.attributes.position.array, e = m.matrixWorld.elements;
+  for (let c = 0; c < 3; c++) {
+    const o = e[c] * p[0] + e[4 + c] * p[1] + e[8 + c] * p[2] + e[12 + c];
+    f[c] = o;
+    f[3 + c] = e[c] * p[3] + e[4 + c] * p[4] + e[8 + c] * p[5] + e[12 + c] - o;
+    f[6 + c] = e[c] * p[6] + e[4 + c] * p[7] + e[8 + c] * p[8] + e[12 + c] - o;
+  }
+  return f;
+}
+const _cs = new Float64Array(12);
+function pierces(a, b) {
+  const ux = b[3], uy = b[4], uz = b[5], vx = b[6], vy = b[7], vz = b[8];
+  const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+  const g11 = ux * ux + uy * uy + uz * uz, g12 = ux * vx + uy * vy + uz * vz, g22 = vx * vx + vy * vy + vz * vz;
+  const det = g11 * g22 - g12 * g12;
+  if (det < 1e-14) return false;
+  const eps = 1e-5 * Math.sqrt(nx * nx + ny * ny + nz * nz);
+  for (let c = 0; c < 3; c++) {
+    _cs[c] = a[c]; _cs[3 + c] = a[c] + a[3 + c]; _cs[6 + c] = a[c] + a[3 + c] + a[6 + c]; _cs[9 + c] = a[c] + a[6 + c];
+  }
+  for (let i = 0; i < 4; i++) {
+    const P = i * 3, Q = ((i + 1) & 3) * 3;
+    const dp = nx * (_cs[P] - b[0]) + ny * (_cs[P + 1] - b[1]) + nz * (_cs[P + 2] - b[2]);
+    const dq = nx * (_cs[Q] - b[0]) + ny * (_cs[Q + 1] - b[1]) + nz * (_cs[Q + 2] - b[2]);
+    if (!((dp > eps && dq < -eps) || (dp < -eps && dq > eps))) continue;
+    const k = dp / (dp - dq);
+    const rx = _cs[P] + (_cs[Q] - _cs[P]) * k - b[0], ry = _cs[P + 1] + (_cs[Q + 1] - _cs[P + 1]) * k - b[1], rz = _cs[P + 2] + (_cs[Q + 2] - _cs[P + 2]) * k - b[2];
+    const r1 = rx * ux + ry * uy + rz * uz, r2 = rx * vx + ry * vy + rz * vz;
+    const s = (g22 * r1 - g12 * r2) / det, t = (g11 * r2 - g12 * r1) / det;
+    if (s >= 0 && s <= 1 && t >= 0 && t <= 1) return true;
+  }
+  return false;
+}
+const crosses = (a, b) => pierces(a, b) || pierces(b, a);
+const onShow = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+const paperAt = (p, u, v) => {
+  const mk = p.mask;
+  if (!mk) return true;
+  const x = Math.min(mk.w - 1, Math.max(0, Math.floor(u * mk.w))), y = Math.min(mk.h - 1, Math.max(0, Math.floor((1 - v) * mk.h)));
+  return mk.alpha[y * mk.w + x] > 100;
+};
+// Do two faces meet where both are paper, not just their boxes? Each face:
+// { f (faceOf), p (its piece), u0, u1 (the part of its picture it shows) }.
+// B's plane cuts A along a line: walk it, inside both, looking for paper on both.
+const _st = new Float64Array(8);
+function meets(A, B) {
+  const a = A.f, b = B.f;
+  if (!crosses(a, b)) return false;
+  const ux = b[3], uy = b[4], uz = b[5], vx = b[6], vy = b[7], vz = b[8];
+  const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+  const g11 = ux * ux + uy * uy + uz * uz, g12 = ux * vx + uy * vy + uz * vz, g22 = vx * vx + vy * vy + vz * vz, det = g11 * g22 - g12 * g12;
+  const dist = (s, t) => nx * (a[0] + a[3] * s + a[6] * t - b[0]) + ny * (a[1] + a[4] * s + a[7] * t - b[1]) + nz * (a[2] + a[5] * s + a[8] * t - b[2]);
+  // the corners of A in (s, t), round the edge, and where the cut crosses it
+  let n = 0;
+  const S = [0, 1, 1, 0], T = [0, 0, 1, 1];
+  for (let i = 0; i < 4 && n < 4; i++) {
+    const j = (i + 1) & 3, da = dist(S[i], T[i]), db = dist(S[j], T[j]);
+    if ((da > 0) === (db > 0)) continue;
+    const k = da / (da - db);
+    _st[n++] = S[i] + (S[j] - S[i]) * k; _st[n++] = T[i] + (T[j] - T[i]) * k;
+  }
+  if (n < 4) return false;
+  const ds = _st[2] - _st[0], dt = _st[3] - _st[1];
+  const len = Math.hypot(a[3] * ds + a[6] * dt, a[4] * ds + a[7] * dt, a[5] * ds + a[8] * dt);
+  const steps = Math.min(160, Math.max(2, Math.ceil(len / 0.003)));
+  for (let i = 0; i <= steps; i++) {
+    const s = _st[0] + ds * i / steps, t = _st[1] + dt * i / steps;
+    const rx = a[0] + a[3] * s + a[6] * t - b[0], ry = a[1] + a[4] * s + a[7] * t - b[1], rz = a[2] + a[5] * s + a[8] * t - b[2];
+    const r1 = rx * ux + ry * uy + rz * uz, r2 = rx * vx + ry * vy + rz * vz;
+    const sb = (g22 * r1 - g12 * r2) / det, tb = (g11 * r2 - g12 * r1) / det;
+    if (sb < 0 || sb > 1 || tb < 0 || tb > 1) continue;
+    if (paperAt(A.p, A.u0 + (A.u1 - A.u0) * s, t) && paperAt(B.p, B.u0 + (B.u1 - B.u0) * sb, tb)) return true;
+  }
+  return false;
 }
 
 export class Piece {
@@ -763,8 +849,10 @@ export class Piece {
     this.wob = Math.max(0, this.wob - dt * 1.6);
     const hoverW = this.hover && this.clickable ? 0.35 : 0;
     const w = Math.max(this.wob, hoverW * 0.5);
-    const wobble = Math.sin(this.wobT * 22) * 0.07 * w + (this.hover ? Math.sin(this.wobT * 9) * 0.02 : 0);
     const f = clamp(this.fold);
+    // poked (or under the finger), it gives a little and springs back: from
+    // where it rests toward where there's room, and back, never past it
+    const shake = (1 - f) * SHAKE * Math.min(1, w * (1 - Math.cos(this.wobT * 22)) * 0.5 + (this.hover ? (1 - Math.cos(this.wobT * 9)) * 0.14 : 0));
     const lean = this.alpha != null && this.alpha > Math.PI / 2 ? -1 : 1;   // lie down the way the page folds it
     this._vis();
     const child = this.mount === 'child', standing = this.mount === 'wing' || this.mount === 'vfold';
@@ -773,27 +861,39 @@ export class Piece {
     const q = child ? this._press() : 1;
     if (child) this.root.position.z = this.depth0 * q;
     this.body.position.set(this.slide[0], this.lift + this.slide[1], this.standoff * q);
-    this.body.rotation.z = this.spin + Math.sin(this.wobT * 17) * 0.03 * this.wob;
+    // a sticker, a wheel or a tab on the page only jiggles where it lies
+    const jiggle = this.mount === 'flat' && this.movable?.kind !== 'flap' ? Math.sin(this.wobT * 17) * 0.03 * this.wob : 0;
+    this.body.rotation.z = this.spin + jiggle;
     // laid down, a standing card lies on its page, however far the page has folded
     const down = standing ? Math.max(0, this.flatAngle - Math.asin(leanSin(this.alpha ?? LAYER_ALPHA, this.spread.delta))) : this.flatAngle;
-    const base = -f * down * lean + (this.mount === 'flat' ? 0 : wobble * (1 - f));
+    const upright = standing || !!this.o.stand;
+    const rest = -f * down * lean;
     if (this.door && dt > 0) {
       // the fold springs back toward the angle it was creased to
       const k = Math.min(dt, 0.05);
       this.swingV += ((this.door - this.swing) * 160 - this.swingV * 15) * k;
       this.swing += this.swingV * k;
     }
-    this.hinge.rotation.set(base + this.tilt, this.swing, 0);
+    let [nod, give] = shake > 0 ? this._give(shake) : STILL;
+    if (shake > 0) {
+      // and no further than there's room for, with the cards around it as they are
+      const room = this._roomToGive(rest + this.tilt, this.swing), m = Math.abs(nod) + Math.abs(give);
+      if (m > room) { nod *= room / m; give *= room / m; }
+    }
+    const base = rest + (upright ? nod : 0);
+    // what it's turned on its hinge, and the give, which the pages may take back too
+    const t = this.tilt + (upright ? 0 : nod), s = this.swing + give;
+    this.hinge.rotation.set(base + t, s, 0);
     if (this.split) {
       // folded down the middle with the V-fold it's on
       const b = this.o.parent.halves[1].rotation.y;
       this.halves[1].rotation.y = b;
       this.halves[0].rotation.y = -b;
     }
-    if ((this.tilt || this.swing) && (child || this.mount === 'flat')) {
-      const k = this._room(base);
+    if ((t || s) && (child || this.mount === 'flat')) {
+      const k = this._room(base, t, s);
       // a door the pages pushed shut stays where they left it, and opens again from there
-      if (this.door && k < 1) { this.swing *= k; this.swingV = 0; }
+      if (this.door && k < 1) { this.swing = s * k; this.swingV = 0; }
     }
     const em = this.hover && this.clickable ? 0.06 : 0;
     // a warm glow: set by a page (glow), or by the director while the piece is wanted (callGlow)
@@ -804,6 +904,90 @@ export class Piece {
       this.halo.visible = k > 0.01;
       this.halo.material.opacity = k;
     }
+  }
+
+  // Which way a poked card can give, and how far: [a nod on its hinge, a turn
+  // about its upright]. A card standing on the page nods the way it lies down,
+  // where the page leaves room for it; a door, or a flap, opens a little
+  // further (a flap wide open, a little less); anything else glued on a card
+  // lifts off its face, no further than it stands off it. Nothing gives
+  // toward what it's glued to. The backdrop, held along the spine by its other
+  // half, and a card folded with the V-fold it's on, don't give at all.
+  _give(shake) {
+    if (this.crease || this.split || this.mount === 'flat' && this.movable?.kind !== 'flap') return STILL;
+    if (this.door) return [0, Math.sign(this.door) * shake];
+    const m = this.movable;
+    if (m?.kind === 'flap') {
+      // which way it opens, and back toward shut when there's no more room to open
+      const g = shake * clamp(2 * (m.max - m.a) / SHAKE - 1, -1, 1);
+      return m.edge === 'top' ? [-g, 0] : m.edge === 'bottom' ? [g, 0] : [0, m.edge === 'left' ? -g : g];
+    }
+    if (this.mount !== 'child' || this.o.stand) return [((this.alpha ?? LAYER_ALPHA) > Math.PI / 2 ? 1 : -1) * shake, 0];
+    // lifting off its card: the end with less of it past the hinge goes toward the card
+    const e = this.ext, c = Math.cos(this.spin), sn = Math.sin(this.spin), oy = this.lift + this.slide[1];
+    let lo = 0, hi = 0;
+    if (e) for (const x of [e.x0, e.x1]) for (const y of [e.y0, e.y1]) {
+      const v = x * sn + y * c + oy;
+      lo = Math.min(lo, v); hi = Math.max(hi, v);
+    }
+    const up = hi >= -lo, back = up ? -lo : hi;
+    const gap = Math.abs(this.root.position.z) - THICK;
+    const a = back > 1e-4 ? Math.min(shake, Math.asin(clamp(0.7 * gap / back))) : shake;
+    return [(up ? 1 : -1) * (this.depth0 < 0 ? -1 : 1) * a, 0];
+  }
+
+  // How far it can give (radians) before it, or anything glued on it, would
+  // cut into another card on the spread: measured a few times a second while
+  // it gives. rx, ry: how it's turned on its hinge at rest.
+  _roomToGive(rx, ry) {
+    const c = this._giveRoom;
+    if (c && this.wobT >= c.at && this.wobT - c.at < 0.2) return c.room;
+    const room = this._clear(rx, ry);
+    this._giveRoom = { at: this.wobT, room };
+    return room;
+  }
+  // Turned through its give and 40% past it (to keep clear of what it would
+  // touch): as far as it goes touching nothing it didn't touch at rest.
+  _clear(rx, ry) {
+    const full = this._give(SHAKE), size = Math.abs(full[0]) + Math.abs(full[1]), sp = this.spread;
+    if (!size || !sp.pieces || !this.meshes) return size;
+    const carried = new Set([this]);
+    for (let grew = true; grew;) {
+      grew = false;
+      for (const p of sp.pieces) if (!carried.has(p) && carried.has(p.o.parent)) { carried.add(p); grew = true; }
+    }
+    sp.group.updateMatrixWorld(true);
+    const mine = [], theirs = [];
+    for (const p of sp.pieces) {
+      if (!p.front || !p.meshes || !p.visible || !onShow(p.root)) continue;
+      for (const m of p.meshes) if (!m.userData.isBack) (carried.has(p) ? mine : theirs).push(m);
+    }
+    if (!theirs.length || !mine.length) return size;
+    const face = (m, f) => { const uv = m.geometry.attributes.uv.array; return { f, p: m.userData.piece, u0: uv[0], u1: uv[2] }; };
+    const T = theirs.map(m => face(m, faceOf(m, new Float64Array(9)))), M = mine.map(m => face(m, new Float64Array(9)));
+    const turn = k => {
+      this.hinge.rotation.set(rx + full[0] * k, ry + full[1] * k, 0);
+      this.hinge.updateMatrixWorld(true);
+      for (let i = 0; i < M.length; i++) faceOf(mine[i], M[i].f);
+    };
+    turn(0);
+    const touching = new Set();
+    for (let i = 0; i < M.length; i++) for (let j = 0; j < T.length; j++) if (meets(M[i], T[j])) touching.add(i * T.length + j);
+    const hits = k => {
+      turn(k);
+      for (let i = 0; i < M.length; i++) for (let j = 0; j < T.length; j++) {
+        if (!touching.has(i * T.length + j) && meets(M[i], T[j])) return true;
+      }
+      return false;
+    };
+    // a step at a time (a thin card can be passed right through between two
+    // far-apart looks), then by halves in the step where it first touches
+    const PAST = 1.4, STEP = 0.05;
+    let lo = 0, hi = 0;
+    for (let k = STEP; k < PAST + 1e-9; k += STEP) { if (hits(k)) { hi = k; break; } lo = k; }
+    if (!hi) return size;
+    for (let n = 0; n < 4; n++) { const mid = (lo + hi) / 2; if (hits(mid)) hi = mid; else lo = mid; }
+    return size * lo / PAST;
   }
 
   // Standing up off a flat parent (a figure on a strip), it folds the way a
@@ -822,8 +1006,8 @@ export class Piece {
   // An open flap, or a leaf part way over, or a door, can't go through its page
   // or the page coming down on it: as the spread shuts, the pages push it back
   // flat (or, past upright, flat open the other way). Returns how much of its
-  // turn it kept (1: all of it).
-  _room(base) {
+  // turn it kept (1: all of it). t, s: its turn on the hinge and about its upright.
+  _room(base, t = this.tilt, s = this.swing) {
     const sp = this.spread, e = this.ext;
     if (!e) return 1;
     const sd = Math.sin(sp.delta), cd = Math.cos(sp.delta);
@@ -833,7 +1017,6 @@ export class Piece {
     _m2.copy(sp.gutter.matrixWorld).invert();
     this.root.updateWorldMatrix(true, false);
     this.body.updateMatrix();
-    const t = this.tilt, s = this.swing;
     const at = (a, k) => Math.abs(a) <= Math.PI / 2 ? a * k : Math.sign(a) * (Math.PI - (Math.PI - Math.abs(a)) * k);
     const fits = k => {
       this.hinge.rotation.set(base + at(t, k), at(s, k), 0);
