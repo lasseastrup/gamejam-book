@@ -4,7 +4,7 @@
 // halo round the cut-out, while the page is waiting for them.
 import * as THREE from 'three';
 import { cutout } from './art/kit.js';
-import { artKey, paintedArt, HARVEST, harvestArt } from './art/painted.js';
+import { artKey, paintedArt, paintedFile, HARVEST, harvestArt } from './art/painted.js';
 import { ease, clamp } from './stage.js';
 import { paperNormal, SKIN, PW, PD } from './book.js';
 
@@ -426,7 +426,8 @@ export class Piece {
     // a painted picture of this drawing, if there is one (see art/painted.js)
     const key = artKey(a);
     if (HARVEST) harvestArt(key, a, this, scale);
-    const painted = this.o.paint === false ? null : await paintedArt(key);
+    const painted = this.o.paint === false ? null
+      : a.painting ? await paintedFile(a.painting) : await paintedArt(key);
     // the border is the same width in the world on every card, thinner on tiny ones
     const co = Object.assign({ px: 64 }, this.o.cut || {}, a.cut || {});
     if (co.margin == null) {
@@ -456,7 +457,8 @@ export class Piece {
     if (a.back) {
       const b = { inner: a.back, box: a.box }, bk = artKey(b);
       if (HARVEST) harvestArt(bk, b, this, scale, { side: 'back' });
-      const pb = painted ? await paintedArt(bk) : null;
+      const pb = !painted ? null
+        : a.backPainting ? await paintedFile(a.backPainting) : await paintedArt(bk);
       await printBack(back, a.back, pb && pb.img, a.box, vb, pw, ph);
     }
     this.painted = !!painted;

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<meta charset="UTF-8">
+<title>One More Time icon exports</title>
+<h1>One More Time icon exports</h1>
+<p>Save each PNG into <code>game/assets/icons/</code> when the cover insignia changes.</p>
+<div id="exports"></div>
+<script type="module">
+import { drawAppIcon } from '../src/cover-art.js';
+for (const [name, size, options] of [
+  ['favicon-32.png', 32, { small: true }],
+  ['apple-touch-icon.png', 180, {}],
+  ['icon-192.png', 192, {}],
+  ['icon-512.png', 512, {}],
+  ['icon-maskable-512.png', 512, { maskable: true }],
+]) {
+  const canvas = Object.assign(document.createElement('canvas'), { width: size, height: size });
+  drawAppIcon(canvas.getContext('2d'), size, options);
+  const a = Object.assign(document.createElement('a'), { download: name, href: canvas.toDataURL('image/png'), textContent: name });
+  document.getElementById('exports').append(canvas, a, document.createElement('hr'));
+}
+</script>
+</html>
