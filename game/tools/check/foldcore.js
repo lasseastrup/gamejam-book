@@ -96,14 +96,32 @@ window.__folds = (() => {
     }
     return null;
   }
+  // The outline of the solid card on a face, as (s, t) on it: the two ends of
+  // each row of its picture's mask, so that no thin part (a pole, a string)
+  // slips between the points tested.
+  const outlines = new Map();
+  function outline(Q) {
+    const mk = Q.p.mask, key = Q.k;
+    if (outlines.has(key)) return outlines.get(key);
+    const pts = [];
+    if (!mk) { for (const s of [0, 1]) for (const t of [0, 1]) pts.push([s, t]); }
+    else {
+      const ia = Math.max(0, Math.floor(Math.min(Q.u0, Q.u1) * mk.w)), ib = Math.min(mk.w - 1, Math.ceil(Math.max(Q.u0, Q.u1) * mk.w) - 1);
+      const toS = u => Math.min(1, Math.max(0, (u - Q.u0) / (Q.u1 - Q.u0)));
+      for (let j = 0; j < mk.h; j++) {
+        let i0 = -1, i1 = -1;
+        for (let i = ia; i <= ib; i++) if (mk.alpha[j * mk.w + i] > 100) { if (i0 < 0) i0 = i; i1 = i; }
+        if (i0 < 0) continue;
+        for (const t of [1 - j / mk.h, 1 - (j + 1) / mk.h]) pts.push([toS(i0 / mk.w), t], [toS((i1 + 1) / mk.w), t]);
+      }
+    }
+    outlines.set(key, pts);
+    return pts;
+  }
   // Solid card on the wrong side of a page (through it).
   function through(Q, pg) {
     let worst = 0;
-    for (let i = 0; i <= 10; i++) for (let j = 0; j <= 10; j++) {
-      const s = i / 10, t = j / 10;
-      if (!solid(Q.p, Q.u0 + (Q.u1 - Q.u0) * s, t)) continue;
-      worst = Math.min(worst, above(at(Q, s, t), pg));
-    }
+    for (const [s, t] of outline(Q)) worst = Math.min(worst, above(at(Q, s, t), pg));
     return worst;
   }
 
@@ -113,9 +131,7 @@ window.__folds = (() => {
   function outside(Q, spread, inv) {
     const delta = spread.delta, cd = Math.cos(delta), sd = Math.sin(delta);
     let worst = -9, where = null;
-    for (let i = 0; i <= 10; i++) for (let j = 0; j <= 10; j++) {
-      const s = i / 10, t = j / 10;
-      if (!solid(Q.p, Q.u0 + (Q.u1 - Q.u0) * s, t)) continue;
+    for (const [s, t] of outline(Q)) {
       const X = at(Q, s, t), e = inv;
       const x = e[0] * X[0] + e[4] * X[1] + e[8] * X[2] + e[12], y = e[1] * X[0] + e[5] * X[1] + e[9] * X[2] + e[13], z = e[2] * X[0] + e[6] * X[1] + e[10] * X[2] + e[14];
       const sv = y * sd + Math.abs(x) * cd, o = Math.max(sv - PW, Math.abs(z) - PD / 2);
@@ -151,6 +167,7 @@ window.__folds = (() => {
     // its card (movables.js), so it's shut for the sweep
     const flaps = ps.filter(p => p.movable && p.movable.kind === 'flap'), open = flaps.map(p => p.movable.a);
     const pairs = new Map(), pagesHit = new Map(), seps = new Map(), out = new Map();
+    outlines.clear();
     for (let deg = from; deg <= to + 1e-9; deg += step) {
       const delta = deg * Math.PI / 180;
       spread.setAngles(delta, delta);

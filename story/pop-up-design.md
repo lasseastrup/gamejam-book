@@ -35,6 +35,9 @@ through a page. That only works if each card fits where it stands:
   that has to stand across the gutter is a V-fold.
 - What it carries counts: a child held up on someone's hands makes them taller,
   and the two together must fit.
+- A card glued onto a V-fold away from its crease is glued to one half of it,
+  and turns with that half as the V closes (the kid in dad's hands). Only a
+  card on the crease itself folds down the middle with it.
 - Only a low card at the very front (a tuft of grass) may lean back instead,
   where nothing comes down on it.
 - Shut, the cards lie in the order they stand, the one at the back on top. A

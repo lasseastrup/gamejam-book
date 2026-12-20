@@ -12,7 +12,7 @@ export function kitchenPoint(key, [u, v]) {
 
 export const KITCHEN = {
   shot: { pos: [0.02, 1.53, 3.38], look: [0.015, 0.39, -0.07] },
-  dadGrip: [0.79, 0.54],
+  dadGrip: [0.797, 0.549],   // (the kid is glued 1.5 cm in front of his palms)
   lowerHinge: [0.04, 0.62],
   fridgeHeight: 0.55,
   doorHeight: 0.36,

@@ -80,7 +80,7 @@ Opening the file directly (`file://`) won't work, because the browser blocks the
 
 `node tools/check/folds.js [from] [until]` plays the book by itself (`#auto&fast`) and, every time a page turns, folds both spreads (the one being left and the one arriving) from open to shut in small steps. It lists:
 
-- a card that passes through another card, or swaps places with a card it lies parallel to;
+- a card that passes through another card, or swaps places with a card it lies parallel to (it tests the shape of each cut-out, not just its box);
 - a card that goes through a page;
 - a card that sticks out of the shut book (tabs and wheel rims that reach past the page's edge on purpose don't count);
 - a card the engine found too big for where it stands (`window.__game.layoutIssues`);

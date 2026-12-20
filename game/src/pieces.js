@@ -374,13 +374,15 @@ export class Piece {
     const o = this.o;
     if (this.mount === 'child') {
       const p = o.parent;
-      p.body.add(this.root);
       const [ax, ay] = o.atArt ? p.localPoint(o.atArt[0], o.atArt[1]) : (o.at || [0, 0]);
+      // on a V-fold's crease, it is folded down the middle with it; off the
+      // crease, it's glued to one half of the V-fold and turns with that half
+      this.split = p.mount === 'vfold' && !o.stand && Math.abs(ax) < 0.02;
+      const onHalf = p.mount === 'vfold' && !o.stand && !this.split && p.halves;
+      (onHalf ? p.halves[ax < 0 ? 0 : 1] : p.body).add(this.root);
       // how far it stands off its parent's face (pressed flatter as the spread shuts)
       this.depth0 = o.depth ?? 0.006;
       this.root.position.set(ax, ay, this.depth0);
-      // on a V-fold's crease, it is folded down the middle with it
-      this.split = p.mount === 'vfold' && !o.stand && Math.abs(ax) < 0.02;
     } else if (this.mount === 'flat') {
       this.spread.surface(this.side).add(this.root);
       this._poseFlat();
@@ -593,10 +595,30 @@ export class Piece {
   }
 
   // ---- standing up
-  // How far the card would stick out past its page (or back through the
-  // backdrop) lying flat in the shut spread, folded at this alpha.
-  _overflow(alpha) {
-    const { x0, x1, y0, y1 } = this.ext;
+  // The outline of the cut-out (not its box: a painted card's corners are often
+  // bare), as the two ends of each row of its solid paper, in card units.
+  _outline() {
+    if (this._outlineOf === this.mask) return this._outlinePts;
+    const { x0, x1, y0, y1 } = this.ext, mk = this.mask, pts = [];
+    if (!mk) for (const cx of [x0, x1]) for (const cy of [y0, y1]) pts.push([cx, cy]);
+    else {
+      const px = (x1 - x0) / mk.w, py = (y1 - y0) / mk.h;
+      for (let j = 0; j < mk.h; j++) {
+        let i0 = -1, i1 = -1;
+        for (let i = 0; i < mk.w; i++) if (mk.alpha[j * mk.w + i] > 100) { if (i0 < 0) i0 = i; i1 = i; }
+        if (i0 < 0) continue;
+        const top = y1 - j * py, bottom = top - py;
+        for (const cy of [top, bottom]) pts.push([x0 + i0 * px, cy], [x0 + (i1 + 1) * px, cy]);
+      }
+      if (!pts.length) pts.push([x0, y0], [x1, y1]);
+    }
+    this._outlineOf = this.mask; this._outlinePts = pts;
+    return pts;
+  }
+  // How far the card would stick out of the shut book at this fold angle: past
+  // the spine, the page's outer edge, its front or back edge, or behind the
+  // backdrop. parts, if given, gets each of those.
+  _overflow(alpha, parts) {
     const sa = Math.sin(alpha), ca = Math.cos(alpha), sg = ca >= 0 ? 1 : -1;
     const atSpine = this.crease || this.mount === 'vfold';
     const along = atSpine ? 0 : Math.abs(this.at.x) / sa;
@@ -604,7 +626,8 @@ export class Piece {
     const sMin = atSpine ? -0.002 : 0.004;
     const line = !this.o.scenery && this.spread.backLine;
     let over = 0;
-    for (const cx of [x0, x1]) for (const cy of [y0, y1]) {
+    const r = { spine: -9, outer: -9, front: -9, back: -9 };
+    for (const [cx, cy] of this._outline()) {
       if (this.crease && (this.side === 'R' ? cx < 0 : cx > 0)) continue;
       const a = along + (this.mount === 'vfold' ? Math.abs(cx) : this.side === 'R' ? cx : -cx);
       const s = a * sa + cy * Math.abs(ca);
@@ -615,8 +638,11 @@ export class Piece {
         const zb = line.z0 + (s / Math.sin(line.alpha)) * Math.cos(line.alpha) + 0.012;
         if (this.at.z > zb + 0.02) back = Math.max(back, zb);
       }
-      over = Math.max(over, sMin - s, s - (PW - 0.012), back - z, z - (PD / 2 - 0.012));
+      r.spine = Math.max(r.spine, sMin - s); r.outer = Math.max(r.outer, s - (PW - 0.012));
+      r.back = Math.max(r.back, back - z); r.front = Math.max(r.front, z - (PD / 2 - 0.012));
     }
+    over = Math.max(over, r.spine, r.outer, r.back, r.front);
+    if (parts) Object.assign(parts, r);
     return over;
   }
   // The fold angle it stands at: the backdrop's, so it folds parallel with
@@ -733,7 +759,7 @@ export class Piece {
     if (standing) this._pose();
     else if (this.o.stand) this._stand();
     const q = child ? this._press() : 1;
-    if (child && !this.o.stand) this.root.position.z = this.depth0 * q;
+    if (child) this.root.position.z = this.depth0 * q;
     this.body.position.set(this.slide[0], this.lift + this.slide[1], this.standoff * q);
     this.body.rotation.z = this.spin + Math.sin(this.wobT * 17) * 0.03 * this.wob;
     // laid down, a standing card lies on its page, however far the page has folded
