@@ -224,6 +224,7 @@ export function tuftArt(tone = 'spring', o = {}) {
 // ------------------------------------------------------------------ walls
 const WALLS = {
   nursery:  { c: '#F6E4B4', c2: '#EFCF85', trim: '#FFF7E2', base: '#E2C9A0', baseHi: '#FFF4DE', pattern: 'stars' },
+  coastalNursery: { c: '#B3C9C6', c2: '#89AFAD', trim: '#E2E9D7', base: '#A8B6AA', baseHi: '#EBD7AF', pattern: 'flowers' },
   kitchen:  { c: '#CFE4D7', c2: '#BCD8C8', trim: '#F4FBF6', base: '#E8DDC8', baseHi: '#FFFFFF', pattern: 'stripes' },
   kitchen2: { c: '#F2DDB0', c2: '#E8CC90', trim: '#FFF8E8', base: '#D7C29E', baseHi: '#FFF6E4', pattern: 'stripes' },
   bedroom:  { c: '#465386', c2: '#5B68A0', trim: '#C9CCE6', base: '#323B66', baseHi: '#6C77A8', pattern: 'stars' },
@@ -305,6 +306,13 @@ export const SCENES = {
   'back-cover':  { back: sky2('morning', { sunAt: [-150, -190], birds: 3 }, { clouds: 3 }), mid: hills2('spring', { pines: 2 }, { trees: 4 }), front: tufts('spring', [-1.12, -0.2]), ground: { kind: 'meadow', tone: 'spring' } },
 
   nursery:  { back: wall2('nursery', { frames: [{ x: 120, y: 180, w: 62, h: 50, kind: 'hills' }] }, {}), ground: { kind: 'floor', tone: 'honey', rug: { shape: 'oval', x: -0.52, z: 0.17, rx: 0.5, rz: 0.26, colors: ['#E8A19C', '#F8EBD3', '#9FC3D6', '#F2C46B'] } } },
+  'peekaboo-nursery': {
+    back: wall2('coastalNursery',
+      { h: 0.65, painting: 'peekaboo/wall-left.webp' },
+      { h: 0.65, painting: 'peekaboo/wall-right.webp' }),
+    groundL: { kind: 'floor', tone: 'honey', painting: 'peekaboo/floor-left.webp' },
+    groundR: { kind: 'floor', tone: 'honey', painting: 'peekaboo/floor-right.webp' },
+  },
   kitchen:  { back: wall2('kitchen', { frames: [{ x: 210, y: 190, w: 54, h: 46, kind: 'flower' }] }, {}), ground: { kind: 'tiles', tone: 'kitchen' } },
   bedroom:  { back: wall2('bedroom', {}, { frames: [{ x: -40, y: 175, w: 60, h: 48, kind: 'boat' }] }), ground: { kind: 'floor', tone: 'honey', rug: { shape: 'oval', x: -0.48, z: 0.18, rx: 0.54, rz: 0.25, colors: ['#5B6FA8', '#F1E4C8', '#C96E5C', '#E9B957'] } } },
   pier:     { back: sky2('day', { sea: { island: -120 }, birds: 3 }, { sea: { boat: 120 }, sunAt: [190, -215], clouds: 2 }), ground: { kind: 'beach', shore: 0.17 } },
@@ -328,7 +336,11 @@ export function sceneryPieces(scene) {
     if (!b) return;
     const side = b.side || (i === 0 ? 'L' : 'R'), x = (side === 'L' ? -1 : 1) * PANEL.x;
     const H = b.kind === 'wall' ? 280 : 300, W = Math.round(PANEL.w * H / b.h);
-    const art = b.kind === 'wall' ? () => wallArt(b.tone, { W, H, seed: b.seed, frames: b.frames || [] }) : () => skyArt(b.tone, { W, H, ...b });
+    const art = () => {
+      const printed = b.kind === 'wall' ? wallArt(b.tone, { W, H, seed: b.seed, frames: b.frames || [] })
+        : skyArt(b.tone, { W, H, ...b });
+      return b.painting ? { ...printed, painting: b.painting } : printed;
+    };
     out.push({ id: 'scenery-back-' + side, art, h: b.h, x, z: PANEL.z, light: 0.45, res: 1.2 });
   });
   (scene.mid || []).forEach((m, i) => {

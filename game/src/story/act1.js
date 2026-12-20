@@ -10,6 +10,7 @@
 // two-shot at bedtime (a wheel that turns the little book's pages, a strip that
 // slides the fox home, a tab that sits you up in bed, the lamp's cord).
 import { K, C, figure, markArt, actTitle, lerp, clamp } from './lib.js';
+import { nurserySprite, nurseryPoint, NURSERY, windowFallback } from '../art/peekaboo.js';
 import { tabArt } from '../movables.js';
 import { PW, PD } from '../book.js';
 
@@ -185,19 +186,49 @@ const cloudArt = () => ({ inner: K.cloud(0, 0, 1.15), box: [-44, -42, 88, 56] })
 export const page1 = {
   id: 'p1', title: '1 · Peekaboo', kind: 'page',
   async run(d) {
-    await d.spread({ scene: 'nursery', shot: 'close', mood: 'morning', age: 0, cues: ['p1.intro', 'p1.find', 'p1.more', 'p1.back', 'p1.end'], preload: ['p1.boo', 'p1.boo2', 'p1.moon'] });
-    // left: the mobile at the back, the crib in front, the baby in it
-    const mobile = await d.add({ id: 'mobile', art: mobileArt, h: MOBILE.h, x: -1.02, z: -0.25, ax: 0, click: false });
-    const sky = await d.wheel({ id: 'nightsky', parent: mobile, atArt: MOBILE.hub, art: nightSkyArt, h: 0.23, depth: 0.003, stops: [0, -1.2] });
-    await d.add({ id: 'cloud', parent: mobile, atArt: [MOBILE.hub[0], MOBILE.hub[1] - 30], art: cloudArt, h: 0.12, depth: 0.009, pivot: 'center', click: false });
-    const crib = await d.add({ id: 'crib', art: cribArt, h: CRIB.h, x: -0.47, z: 0.05, click: false });
-    const baby = await d.add({ id: 'baby', parent: crib, atArt: [-36, -20], art: babyArt, state: { laugh: true }, h: 0.25, depth: -0.008, poke: (p, d) => d.sfx.laughTiny() });
-    const blanket = await d.flap({ id: 'blanket', parent: crib, atArt: [64, -81], art: blanketArt, h: CRIB.h * 68 / CRIB.box[3], hinge: 'top', depth: 0.004, tapTo: 1.75, hold: 1.4, max: 2.4 });
-    // right: mum, close up, behind her hands. Her forearms fold down at the
-    // elbows (an elastic brings them back up); as they come down, you go over laughing.
-    const mum = await d.add({ id: 'mumbust', art: mumBustArt, h: MUM.h, x: 0.43, z: -0.26, click: false });
+    await d.spread({
+      scene: 'peekaboo-nursery', shot: { pos: [0.02, 1.47, 3.13], look: [0, 0.29, -0.07] },
+      mood: 'morning', age: 0, cues: ['p1.intro', 'p1.find', 'p1.more', 'p1.back', 'p1.end'],
+      preload: ['p1.boo', 'p1.boo2', 'p1.moon'],
+    });
+    await d.add({
+      id: 'nursery-window', art: nurserySprite('window', windowFallback),
+      h: 0.69, x: -0.75, z: -0.225, click: false, light: 0.4,
+    });
+    const mobile = await d.add({
+      id: 'mobile', art: nurserySprite('mobile', mobileArt), h: 0.63, x: -0.94, z: -0.065, click: false,
+      ax: nurseryPoint('mobile', NURSERY.standFoot)[0],
+    });
+    const hub = nurseryPoint('mobile', NURSERY.wheelHub);
+    const sky = await d.wheel({
+      id: 'nightsky', parent: mobile, atArt: hub, art: nurserySprite('wheel', nightSkyArt),
+      h: 0.238, depth: 0.005, stops: [0, -2.05],
+    });
+    await d.add({
+      id: 'cloud', parent: mobile, atArt: nurseryPoint('mobile', NURSERY.cloud), art: nurserySprite('cloud', cloudArt),
+      h: 0.131, depth: 0.012, pivot: 'center', click: false,
+    });
+    const crib = await d.add({
+      id: 'crib', art: nurserySprite('crib', cribArt), h: 0.36, x: -0.59, z: 0.16, click: false,
+    });
+    const baby = await d.add({
+      id: 'baby', parent: crib, atArt: nurseryPoint('crib', NURSERY.babySeat),
+      art: nurserySprite('baby', babyArt), state: { laugh: true }, h: 0.255, depth: -0.009,
+      poke: (p, d) => d.sfx.laughTiny(),
+    });
+    const blanket = await d.flap({
+      id: 'blanket', parent: crib, atArt: nurseryPoint('crib', NURSERY.quiltHook),
+      art: nurserySprite('quilt', blanketArt), h: 0.205, hinge: 'top', depth: 0.013,
+      tapTo: 1.75, hold: 1.4, max: 2.4,
+    });
+    // The fold passes through the elbows of the new portrait. In the closed
+    // pose the hand print overlaps her eyes; its return spring is unchanged.
+    const mum = await d.add({
+      id: 'mumbust', art: nurserySprite('mum', mumBustArt), h: NURSERY.mumHeight, x: 0.50, z: 0.08, click: false,
+    });
     const hands = await d.flap({
-      id: 'hands', parent: mum, atArt: [0, HANDS.elbow], art: handsArt, h: MUM.h * HANDS.box[3] / MUM.box[3], hinge: 'bottom', depth: 0.006,
+      id: 'hands', parent: mum, atArt: nurseryPoint('mum', NURSERY.elbows),
+      art: nurserySprite('hands', handsArt, 'palms'), h: NURSERY.handsHeight, hinge: 'bottom', depth: 0.012,
       spring: 46, openAt: 0.95, tapTo: 1.5, hold: 1.3, max: 1.62, onMove: a => { baby.spin = -0.32 * smooth(a / 1.1); },
     });
 

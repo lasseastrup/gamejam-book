@@ -13,7 +13,7 @@ import { PW, PD, TEX, YS, makeCanvas, pageXY } from './book.js';
 import { PullTab, Flap, Wheel, tabArt } from './movables.js';
 import { paintPaper, finishPaper } from './paper.js';
 import { SCENES, sceneryPieces, paintGround } from './art/scenery.js';
-import { groundKey, paintedGround, HARVEST, harvestGround } from './art/painted.js';
+import { groundKey, paintedGround, paintedFile, HARVEST, harvestGround } from './art/painted.js';
 import { clamp } from './stage.js';
 
 // The hint: after this long stuck (nothing done that the page wanted, not
@@ -565,7 +565,9 @@ export class Director {
     if (spec.ground) {
       // a painted ground if there is one (art/painted.js), else the drawn one
       const key = groundKey(spec.ground, side);
-      const painted = await paintedGround(key);
+      const painted = spec.ground.painting
+        ? await paintedFile(spec.ground.painting)
+        : await paintedGround(key);
       if (painted) ctx.drawImage(painted.img, 0, 0, TEX.w, TEX.h);
       else paintGround(ctx, { W: TEX.w, H: TEX.h, side, xy }, spec.ground);
       if (HARVEST && !painted) harvestGround(key, c, spec.ground, side);
