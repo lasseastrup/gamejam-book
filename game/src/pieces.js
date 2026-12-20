@@ -251,11 +251,13 @@ export function vfoldAxes(alpha, delta, side, u, c) {
   c.set(0, ca * k, -sa * sd * k);
   return cd;
 }
-// Every card that can leans forward as the spread shuts, at the backdrop's own
-// angle: then all of them stay parallel to it and to each other as they fold,
-// like the flats of a toy theatre, and none can pass through another. That
-// needs a card to lie flat inside the page in front of it, so tall things stand
-// at the back. A card that won't fit leans back instead, steeper the taller it is.
+// The rule: paper never passes through paper. Every card leans forward as the
+// spread shuts, at the backdrop's own angle, so all of them stay parallel to it
+// and to each other as they fold, like the flats of a toy theatre, and none can
+// pass through another. That needs a card to lie flat inside the page in front
+// of it, so tall things stand at the back. Only a card marked to fall back
+// (a tuft of grass at the very front) leans back instead, and only where
+// nothing that leans forward comes down on it.
 // Clear acetate: nearly invisible, with bright edges where it catches the light.
 let _acetate = null;
 function acetate() {
@@ -273,12 +275,35 @@ function acetate() {
 }
 export const LAYER_ALPHA = 100 * DEG;
 const BACK = [74, 68, 62, 56, 50, 44, 38, 32].map(a => a * DEG);
-const FORWARD = [106, 112, 118, 124, 130, 136, 142].map(a => a * DEG);
 const HIDE_BELOW = 0.05;        // a spread shut tighter than this hides its standing pieces
 const BASE = 0.0012, LAYER = 0.0008, THICK = 0.0012;
+// Cards a spread could not fit (they stick out past its page when it shuts):
+// listed for the checks, and to be moved back or made smaller.
+export const layoutIssues = [];
+
+// As the pages meet, every little gap closes up in step: between a card and
+// its page, and between a card and what's glued on its face. Then the layers
+// keep their order all the way shut. (Two pages hinged on one line have no room
+// between them at the very end; this is the paper being pressed flat.)
+const SQ = 0.35;
+export function squeeze(delta) { return Math.min(1, Math.cos(delta) / SQ); }
+// How far over a card on a V-fold at this angle has leant: the sine of its lean
+// from upright. A fold near 90 degrees goes over fast.
+export function leanSin(alpha, delta) {
+  const sa = Math.sin(alpha), ca = Math.cos(alpha), sd = Math.sin(delta);
+  return Math.min(1, sd / (Math.hypot(ca, sa * sd) || 1));
+}
+// How far the root of a card standing at the spine sits up the spread's
+// middle, so that it is as far off each page as a card on that page would be.
+function creaseLift(e, alpha, cd) {
+  const sa = Math.sin(alpha);
+  return e / (sa * sa * Math.max(cd, SQ));
+}
 
 const _u = new THREE.Vector3(), _c = new THREE.Vector3(), _x = new THREE.Vector3(), _z = new THREE.Vector3(), _n = new THREE.Vector3();
-const _m = new THREE.Matrix4();
+const _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4();
+const _q = new THREE.Quaternion(), _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion();
+const _p = new THREE.Vector3(), _pn = new THREE.Vector3(), _ln = new THREE.Vector3();
 
 // A card face (or its back: the same shape, facing the other way, with the same
 // uv so that its picture reads mirrored from behind, as a real cut-out does).
@@ -302,9 +327,17 @@ export class Piece {
   //      mount: 'wing' (default: stands on a V-fold), 'vfold' (a card folded down
   //      the middle, straddling the spine), 'flat' (glued flat to a page: tabs,
   //      flaps, wheels), or a parent piece (parent, at / atArt, depth),
-  //      alpha (degrees, the V-fold's angle; chosen to fit if left out), fall ('back'|'forward'),
+  //      alpha (degrees, the V-fold's angle: the backdrop's, so every card folds
+  //      parallel with it; leave it out), fall ('back': a low card at the very
+  //      front that leans back as the spread shuts, as upright as it fits),
   //      crease (stands at the spine: its inner edge on the crease), yaw (flat pieces),
+  //      stand (a child that stands up off its parent, like the fox on his strip:
+  //      it folds with the layers, not lying on its parent),
   //      pivot, layer, click, poke, light, res, paint }
+  // A standing card must fit inside the shut book: it lies down forward, so it
+  // stands at least its own height (and a little) behind the page's front edge,
+  // and in front of the backdrop. A card that doesn't fit is listed in
+  // layoutIssues (see story/pop-up-design.md, The rule).
   constructor(book, o) {
     this.book = book;
     this.o = o;
@@ -343,9 +376,11 @@ export class Piece {
       const p = o.parent;
       p.body.add(this.root);
       const [ax, ay] = o.atArt ? p.localPoint(o.atArt[0], o.atArt[1]) : (o.at || [0, 0]);
-      this.root.position.set(ax, ay, o.depth ?? 0.006);
-      // standing up off a flat parent (a figure on a swinging arm)
-      if (o.stand) this.root.rotation.order = 'ZXY';
+      // how far it stands off its parent's face (pressed flatter as the spread shuts)
+      this.depth0 = o.depth ?? 0.006;
+      this.root.position.set(ax, ay, this.depth0);
+      // on a V-fold's crease, it is folded down the middle with it
+      this.split = p.mount === 'vfold' && !o.stand && Math.abs(ax) < 0.02;
     } else if (this.mount === 'flat') {
       this.spread.surface(this.side).add(this.root);
       this._poseFlat();
@@ -366,6 +401,15 @@ export class Piece {
     this.at.x = x; this.at.z = z;
     if (this.mount === 'flat') this._poseFlat();
     else if (this.mount === 'child') this.root.position.set(x, z, this.root.position.z);
+  }
+  // The card everything above it is glued to: the one on the page.
+  get anchor() { let p = this; while (p.mount === 'child') p = p.o.parent; return p; }
+  // How much of a child's standing-off is left as the spread shuts: the page
+  // coming down presses what's glued on a card's face flat against it.
+  _press() {
+    const a = this.anchor, delta = this.spread.delta, s = squeeze(delta);
+    if (a.mount === 'flat') return s;
+    return s * (1 - 0.85 * leanSin(a.alpha ?? LAYER_ALPHA, delta));
   }
 
   async build() {
@@ -491,7 +535,8 @@ export class Piece {
       }
       return f;
     };
-    if (this.mount === 'vfold') {
+    const folded = this.mount === 'vfold' || this.split;
+    if (folded) {
       // folded down the middle: each half its own wing
       if (!this.halves) { this.halves = [new THREE.Group(), new THREE.Group()]; this.body.add(...this.halves); }
       this.front = card(this.halves[0], x0, Math.min(0, x1));
@@ -502,7 +547,7 @@ export class Piece {
     this.back = this.meshes[1];
 
     // the halo: about 0.065 world units of soft gold round the cut-out
-    if (this.mount !== 'vfold') {
+    if (!folded) {
       const pad = Math.max(2, Math.round(0.065 * mw / w));
       const hc = haloCanvas(alpha, mw, mh, pad);
       const hgeo = new THREE.PlaneGeometry(w * hc.width / mw, h * hc.height / mh);
@@ -525,13 +570,20 @@ export class Piece {
     // fly: o.strip { len (below the card's foot), w, top (how far up the card
     // it's glued, 0..1), x }. It moves with the card.
     if (this.o.strip && !this.stripMesh) {
-      const st = this.o.strip, len = st.len ?? 0.4, top = (st.top ?? 0.35) * h;
-      const g = new THREE.PlaneGeometry(st.w ?? 0.034, len + top);
-      g.translate(off[0] + (st.x || 0), y0 + top - (len + top) / 2, -0.0012);
-      this.stripMesh = new THREE.Mesh(g, acetate());
-      this.stripMesh.raycast = () => {};
-      this.stripMesh.renderOrder = 2;
-      this.body.add(this.stripMesh);
+      const st = this.o.strip, len = st.len ?? 0.4, top = (st.top ?? 0.35) * h, sw = st.w ?? 0.034;
+      const cx = off[0] + (st.x || 0), cy = y0 + top - (len + top) / 2;
+      const strip = (parent, w, x) => {
+        const g = new THREE.PlaneGeometry(w, len + top);
+        g.translate(x, cy, -0.0012);
+        const m = new THREE.Mesh(g, acetate());
+        m.raycast = () => {};
+        m.renderOrder = 2;
+        parent.add(m);
+        return m;
+      };
+      // folded with its card, if the card is
+      if (folded) { this.stripMesh = strip(this.halves[0], sw / 2, cx - sw / 4); strip(this.halves[1], sw / 2, cx + sw / 4); }
+      else this.stripMesh = strip(this.body, sw, cx);
     }
     this.size = { w, h, off };
     this.geom = { vb, scale, w, h, off };
@@ -565,19 +617,26 @@ export class Piece {
     }
     return over;
   }
-  // The fold angle it stands at: 100 degrees if it fits, else the nearest that
-  // does (a card leant far back on its fold reads as a sliver).
+  // The fold angle it stands at: the backdrop's, so it folds parallel with
+  // everything else on the spread. Only a card marked to fall back leans back,
+  // as upright as it fits. A card too tall for where it stands is listed: a few
+  // millimetres over the page's edge don't show, more must be moved back.
   _fitAlpha() {
-    const near = (a, b) => Math.abs(a - LAYER_ALPHA) - Math.abs(b - LAYER_ALPHA);
-    const all = this.o.fall === 'back' ? [...BACK, ...FORWARD] : this.o.fall === 'forward' ? [LAYER_ALPHA, ...FORWARD, ...BACK] : [LAYER_ALPHA, ...BACK, ...FORWARD].sort(near);
-    let best = all[0], least = Infinity;
-    for (const a of all) {
-      const over = this._overflow(a);
-      if (over <= 0) return a;
-      if (over < least) { least = over; best = a; }
+    if (this.o.fall === 'back') {
+      let best = BACK[BACK.length - 1], least = Infinity;
+      for (const a of BACK) {
+        const over = this._overflow(a);
+        if (over <= 0) return a;
+        if (over < least) { least = over; best = a; }
+      }
+      return best;
     }
-    // a few millimetres over the edge is better than a card bent out of true
-    return this._overflow(LAYER_ALPHA) < 0.012 && this.o.fall !== 'back' ? LAYER_ALPHA : best;
+    const over = this._overflow(LAYER_ALPHA);
+    if (over > 0.012) {
+      layoutIssues.push({ id: this.id, over: +over.toFixed(3), x: this.at.x, z: this.at.z, h: +(this.ext.y1 - this.ext.y0).toFixed(3) });
+      console.warn(`${this.id} sticks out ${over.toFixed(3)} past its page when the spread shuts`);
+    }
+    return LAYER_ALPHA;
   }
 
   // Where the page has it: stood up on its V-fold, at the spread's angle.
@@ -590,18 +649,24 @@ export class Piece {
       if (this.side === 'R') _x.copy(_u); else _x.copy(_u).negate();
       _z.crossVectors(_x, _c);
       this.root.quaternion.setFromRotationMatrix(_m.makeBasis(_x, _c, _z));
-      const sa = Math.sin(this.alpha), ca = Math.cos(this.alpha);
-      const along = this.crease ? 0 : Math.abs(this.at.x) / sa;
-      const z0 = this.crease ? this.at.z : this.at.z - along * ca;
-      _n.set(this.side === 'R' ? -sd : sd, cd, 0);
-      this.root.position.set(0, 0, z0).addScaledVector(_u, along).addScaledVector(_n, SKIN + this.lift0);
+      const e = SKIN + this.lift0;
+      if (this.crease) {
+        // its inner corner on the spread's middle, where the other half's is:
+        // the two halves of the backdrop meet there and never cross
+        this.root.position.set(0, creaseLift(e, this.alpha, cd), this.at.z);
+      } else {
+        const sa = Math.sin(this.alpha), ca = Math.cos(this.alpha);
+        const along = Math.abs(this.at.x) / sa;
+        _n.set(this.side === 'R' ? -sd : sd, cd, 0);
+        this.root.position.set(0, 0, this.at.z - along * ca).addScaledVector(_u, along).addScaledVector(_n, e * squeeze(delta));
+      }
     } else if (this.mount === 'vfold') {
       const cd = vfoldAxes(this.alpha, delta, 'R', _u, _c);
       // the crease frame: x across the spine, y up the crease
       _x.set(1, 0, 0);
       _z.crossVectors(_x, _c);
       this.root.quaternion.setFromRotationMatrix(_m.makeBasis(_x, _c, _z));
-      this.root.position.set(0, (SKIN + this.lift0) / Math.max(cd, 0.35), this.at.z);
+      this.root.position.set(0, creaseLift(SKIN + this.lift0, this.alpha, cd), this.at.z);
       // each half turns about the crease to lie along its own base line
       const ux = _u.x, uz = _u.dot(_z);
       const b = Math.atan2(-uz, ux);
@@ -662,15 +727,24 @@ export class Piece {
     const f = clamp(this.fold);
     const lean = this.alpha != null && this.alpha > Math.PI / 2 ? -1 : 1;   // lie down the way the page folds it
     this._vis();
-    if (this.mount === 'wing' || this.mount === 'vfold') this._pose();
-    else if (this.o.stand) {
-      // it stands while the spread lies open, and lies down as the spread shuts
-      const k = clamp((this.spread.theta - 0.5) / 1.2);
-      this.root.rotation.set(Math.PI / 2 * k * k * (3 - 2 * k), 0, (this.o.yaw || 0) - (this.o.upright ? this.o.parent.spin : 0));
-    }
-    this.hinge.rotation.set(-f * this.flatAngle * lean + (this.mount === 'flat' ? 0 : wobble * (1 - f)) + this.tilt, this.swing, 0);
-    this.body.position.set(this.slide[0], this.lift + this.slide[1], this.standoff);
+    const child = this.mount === 'child', standing = this.mount === 'wing' || this.mount === 'vfold';
+    if (standing) this._pose();
+    else if (this.o.stand) this._stand();
+    const q = child ? this._press() : 1;
+    if (child && !this.o.stand) this.root.position.z = this.depth0 * q;
+    this.body.position.set(this.slide[0], this.lift + this.slide[1], this.standoff * q);
     this.body.rotation.z = this.spin + Math.sin(this.wobT * 17) * 0.03 * this.wob;
+    // laid down, a standing card lies on its page, however far the page has folded
+    const down = standing ? Math.max(0, this.flatAngle - Math.asin(leanSin(this.alpha ?? LAYER_ALPHA, this.spread.delta))) : this.flatAngle;
+    const base = -f * down * lean + (this.mount === 'flat' ? 0 : wobble * (1 - f));
+    this.hinge.rotation.set(base + this.tilt, this.swing, 0);
+    if (this.split) {
+      // folded down the middle with the V-fold it's on
+      const b = this.o.parent.halves[1].rotation.y;
+      this.halves[1].rotation.y = b;
+      this.halves[0].rotation.y = -b;
+    }
+    if ((this.tilt || this.swing) && (child || this.mount === 'flat')) this._room(base);
     const em = this.hover && this.clickable ? 0.06 : 0;
     // a warm glow: set by a page (glow), or by the director while the piece is wanted (callGlow)
     const g = (this.glow || 0) + (this.callGlow || 0);
@@ -680,6 +754,50 @@ export class Piece {
       this.halo.visible = k > 0.01;
       this.halo.material.opacity = k;
     }
+  }
+
+  // Standing up off a flat parent (a figure on a strip), it folds the way a
+  // card on the page does: parallel with the layers, lying forward as the
+  // spread shuts.
+  _stand() {
+    const sp = this.spread;
+    vfoldAxes(LAYER_ALPHA, sp.delta, this.side, _u, _c);
+    if (this.side === 'R') _x.copy(_u); else _x.copy(_u).negate();
+    _z.crossVectors(_x, _c);
+    _q.setFromRotationMatrix(_m.makeBasis(_x, _c, _z));
+    sp.gutter.getWorldQuaternion(_qa);
+    this.o.parent.body.getWorldQuaternion(_qb);
+    this.root.quaternion.copy(_qb.invert().multiply(_qa).multiply(_q));
+  }
+  // An open flap, or a leaf part way over, can't go through its page or the
+  // page coming down on it: as the spread shuts, the pages push it back flat
+  // (or, past upright, flat open the other way).
+  _room(base) {
+    const sp = this.spread, e = this.ext;
+    if (!e) return;
+    const sd = Math.sin(sp.delta), cd = Math.cos(sp.delta);
+    _pn.set(-sd, cd, 0); _ln.set(sd, cd, 0);       // the two pages' faces, in the gutter frame
+    const gap = 0.0008 * squeeze(sp.delta);
+    sp.gutter.updateWorldMatrix(true, false);
+    _m2.copy(sp.gutter.matrixWorld).invert();
+    this.root.updateWorldMatrix(true, false);
+    this.body.updateMatrix();
+    const t = this.tilt, s = this.swing;
+    const at = (a, k) => Math.abs(a) <= Math.PI / 2 ? a * k : Math.sign(a) * (Math.PI - (Math.PI - Math.abs(a)) * k);
+    const fits = k => {
+      this.hinge.rotation.set(base + at(t, k), at(s, k), 0);
+      this.hinge.updateMatrix();
+      _m.multiplyMatrices(this.root.matrixWorld, this.hinge.matrix).premultiply(_m2).multiply(this.body.matrix);
+      for (const x of [e.x0, e.x1]) for (const y of [e.y0, e.y1]) {
+        _p.set(x, y, 0).applyMatrix4(_m);
+        if (Math.min(_p.dot(_pn), _p.dot(_ln)) - SKIN < gap) return false;
+      }
+      return true;
+    };
+    if (fits(1)) return;
+    let lo = 0, hi = 1;
+    for (let i = 0; i < 9; i++) { const mid = (lo + hi) / 2; if (fits(mid)) lo = mid; else hi = mid; }
+    fits(lo);
   }
 
   rise(dur = 0.75, delay = 0) {

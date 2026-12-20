@@ -195,7 +195,7 @@ export const page1 = {
     const blanket = await d.flap({ id: 'blanket', parent: crib, atArt: [64, -81], art: blanketArt, h: CRIB.h * 68 / CRIB.box[3], hinge: 'top', depth: 0.004, tapTo: 1.75, hold: 1.4, max: 2.4 });
     // right: mum, close up, behind her hands. Her forearms fold down at the
     // elbows (an elastic brings them back up); as they come down, you go over laughing.
-    const mum = await d.add({ id: 'mumbust', art: mumBustArt, h: MUM.h, x: 0.43, z: -0.26, click: false });
+    const mum = await d.add({ id: 'mumbust', art: mumBustArt, h: MUM.h, x: 0.43, z: -0.305, click: false });
     const hands = await d.flap({
       id: 'hands', parent: mum, atArt: [0, HANDS.elbow], art: handsArt, h: MUM.h * HANDS.box[3] / MUM.box[3], hinge: 'bottom', depth: 0.006,
       spring: 46, openAt: 0.95, tapTo: 1.5, hold: 1.3, max: 1.62, onMove: a => { baby.spin = -0.32 * smooth(a / 1.1); },
@@ -308,7 +308,7 @@ export const page2 = {
     // opening on the milk and the eggs, and the cuckoo clock on the wall: pull
     // its chain and the bird pops up over the roof and sings.
     const fridge = await d.add({ id: 'fridge', art: fridgeArt, h: FRIDGE.h, x: -0.97, z: -0.12, click: false });
-    await d.flap({ id: 'fridgedoor', parent: fridge, atArt: [-58, -71], art: fridgeDoorArt, h: FRIDGE.h * 130 / FRIDGE.box[3], hinge: 'left', depth: 0.007, tapTo: 1.95, max: 2.5 });
+    await d.flap({ id: 'fridgedoor', parent: fridge, atArt: [-58, -71], art: fridgeDoorArt, h: FRIDGE.h * 130 / FRIDGE.box[3], hinge: 'left', depth: 0.007, tapTo: 1.6, max: 1.75 });   // (no further, or it hangs out past the page)
     const clock = await d.add({ id: 'clock', parent: wall, atArt: [40, -112], art: clockArt, h: CLOCK.h, depth: 0.006, click: false });
     const bird = await d.add({ id: 'bird', parent: clock, atArt: [0, -40], art: birdArt, h: 0.032, depth: -0.003, click: false });
     await d.tab({
@@ -316,12 +316,13 @@ export const page2 = {
       onMove: s => { bird.slide = [0, smooth(s) * 0.18]; },
       on: kind => { if (kind === 'pulled') d.sfx.cuckoo(); },
     });
-    await d.add({ id: 'door', art: doorArt, h: 0.3, x: -0.25, z: -0.26 });
+    await d.add({ id: 'door', art: doorArt, h: 0.3, x: -0.3, z: -0.26 });
     await d.add({ id: 'lamp', art: lampArt, h: 0.5, x: 1.0, z: -0.08 });
     // dad, on a V-fold across the gutter, and you in his hands
-    const dad = await d.add({ id: 'dad', art: dadArt, state: {}, h: 0.64, mount: 'vfold', z: -0.17 });
+    // (well back: lying down as the spread shuts, you in his hands still fit inside the book)
+    const dad = await d.add({ id: 'dad', art: dadArt, state: {}, h: 0.6, mount: 'vfold', z: -0.235 });
     // (behind his hands, on a clear strip that runs down behind him)
-    const kid = await d.add({ id: 'kid', parent: dad, atArt: [0, -112], art: kidArt, state: {}, h: 0.3, ax: 0, depth: -0.006, strip: { len: 0.42, top: 0.4 }, poke: (p, d) => d.sfx.laughTiny() });
+    const kid = await d.add({ id: 'kid', parent: dad, atArt: [0, -112], art: kidArt, state: {}, h: 0.27, ax: 0, depth: -0.006, strip: { len: 0.42, top: 0.4 }, poke: (p, d) => d.sfx.laughTiny() });
     // the tab that throws you: pull it and up you go; let go and there are his hands
     let H = 0.26;
     const up = await d.tab({
@@ -449,7 +450,7 @@ const PAGE_STOPS = [0, -0.85, -1.7, -2.55];
 // Where the little book stands, and the fox's slot: he runs on a strip from
 // behind the toy box (hide) to just beside the book (home), clear of its
 // leaves as they swing over.
-const BOOK = { x: -0.9, z: 0.02 };
+const BOOK = { x: -0.88, z: 0.02 };
 const FOX = { z: 0.13, home: -0.49, hide: -0.13 };
 // close on the left page while the reader works the little book and the fox
 const P3_LEFT = { pos: [-0.62, 1.4, 2.55], look: [-0.68, 0.2, 0] };
@@ -523,15 +524,13 @@ export const page3 = {
     }
     const over = leaves.map(() => null);
     const turnLeaves = a => {
-      // as the spread shuts, the leaves close up flat on the book with it, and
-      // once it lies flat (face down) they're out of sight under it
-      const f = a / PAGE_STOPS[1], k = clamp((book.spread.theta - 0.5) / 1.2);
+      // (as the spread shuts, the pages press the leaves flat on the book, and
+      // push a leaf that's part way over back down)
+      const f = a / PAGE_STOPS[1];
       leaves.forEach((leaf, i) => {
         const t = clamp(f - i), th = Math.PI * smooth(t);
         leaf.swing = -th;
-        leaf.root.position.z = 2 * SB.gap * k;
-        leaf.standoff = (1 - i) * SB.gap * k;
-        if ((k > 0.04) !== leaf.visible) leaf.setVisible(k > 0.04);
+        leaf.standoff = (1 - i) * SB.gap;
         // the swish as it goes over, and the slap as it lands
         const o = over[i];
         if (o && (th > Math.PI / 2) !== o.side) d.sfx.leaf(false);
@@ -547,7 +546,7 @@ export const page3 = {
     // the tab moves him: he's not a handle, and a tap just tugs the strip.
     const LEN = 760, out = 0.09;
     const strip = await d.tab({ id: 'foxtab', edge: 'left', z: FOX.z, out, head: 0.075, art: () => tabArt({ icon: 'arrow', len: LEN }), travel: FOX.hide - FOX.home, spring: false, detent: true, tap: false });
-    await d.add({ id: 'fox', parent: strip, atArt: [0, -(PW + out + FOX.hide) / (0.075 / 46)], art: foxArt, h: 0.11, stand: true, yaw: Math.PI / 2, depth: 0, click: false, handle: false });
+    await d.add({ id: 'fox', parent: strip, atArt: [0, -(PW + out + FOX.hide) / (0.075 / 46)], art: foxArt, h: 0.11, stand: true, depth: 0.002, click: false, handle: false });
     // right: you in bed, the tab that sits you up, the lamp and its cord
     const bed = await d.add({ id: 'bed', art: bedArt, h: 0.3, x: 0.6, z: 0.04, click: false });
     await d.add({ id: 'pillow', parent: bed, atArt: [-50, -27], art: pillowArt, h: 0.05, depth: -0.009, click: false });

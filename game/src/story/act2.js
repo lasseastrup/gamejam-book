@@ -8,11 +8,9 @@ export const act2 = {
   async run(d) {
     const m = await actCard(d, { num: 'II', ch: '?', sub: ['a question. a dare.', 'a held breath.'], voice: 'act2.card', mood: 'noon', age: 0.1, scene: 'card-day' });
     await d.click(m);
-    // the question mark tips its hat, and waits to be asked
+    // the question mark jumps, and waits to be asked
     d.sfx.whoosh(false);
-    await spinTo(d, m, -0.35, 0.35, ease.out);
-    hop(d, m, 0.06, 0.5);
-    await spinTo(d, m, 0, 0.6, ease.back);
+    await hop(d, m, 0.06, 0.5);
     await d.wait(0.6);
   },
 };
@@ -86,18 +84,18 @@ export const page4 = {
       preload: ['p4.you.shout', 'p4.you.ask', 'p4.friends.five', 'p4.friends.yes', 'p4.friends.go', 'p4.you.cold'],
     });
     d.sfx.sea(true, 0.1);
-    const friends = await d.add({ id: 'friends', art: friendsArt, state: {}, h: 0.6, x: -0.68, z: 0.02, hidden: true, poke: (p, d) => { d.sfx.laughTiny(); hop(d, p, 0.02, 0.3); } });
-    const gull = await d.add({ id: 'gull', art: gullArt, state: { chip: false }, h: 0.17, x: -0.16, z: -0.3, hidden: true, poke: async (p, d) => { d.sfx.gull(); hop(d, p, 0.05, 0.4); await p.draw({ chip: !p.state.chip }); } });
+    const friends = await d.add({ id: 'friends', art: friendsArt, state: {}, h: 0.6, x: -0.68, z: -0.225, hidden: true, poke: (p, d) => { d.sfx.laughTiny(); hop(d, p, 0.02, 0.3); } });
+    const gull = await d.add({ id: 'gull', art: gullArt, state: { chip: false }, h: 0.17, x: -0.16, z: -0.258, hidden: true, poke: async (p, d) => { d.sfx.gull(); hop(d, p, 0.05, 0.4); await p.draw({ chip: !p.state.chip }); } });
     const ice = await d.add({ id: 'ice', art: iceArt, h: 0.06, x: 0.12, z: -0.1, hidden: true, poke: (p, d) => d.sfx.tick() });
     const ice2 = await d.add({ id: 'ice2', art: iceArt, h: 0.05, x: -0.32, z: -0.2, hidden: true, poke: (p, d) => d.sfx.tick() });
-    const pier = await d.add({ id: 'pier', art: pierArt, h: 0.62, x: 0.74, z: 0.06, hidden: true });
+    const pier = await d.add({ id: 'pier', art: pierArt, h: 0.62, x: 0.73, z: -0.25, hidden: true });
     const sign = await d.add({ id: 'sign', parent: pier, atArt: [72, -112], art: signArt, state: { month: 'APRIL' }, h: 0.16, depth: 0.008 });
     const ladder = await d.add({ id: 'ladder', parent: pier, atArt: [-88, -4], art: ladderArt, h: 0.2, depth: 0.01, click: false });
     const you = await d.add({ id: 'you', parent: pier, atArt: [-40, -48], art: teenArt, state: {}, h: 0.42, depth: 0.014, ax: 0 });
-    const swim = await d.add({ id: 'swim', art: swimmersArt, state: {}, h: 0.09, x: 0.26, z: 0.13, hidden: true, click: false });
-    const splash = await d.add({ id: 'splash', art: splashArt, h: 0.16, x: 0.26, z: 0.12, hidden: true, click: false });
+    const swim = await d.add({ id: 'swim', art: swimmersArt, state: {}, h: 0.09, x: 0.26, z: -0.1, hidden: true, click: false });
+    const splash = await d.add({ id: 'splash', art: splashArt, h: 0.16, x: 0.26, z: -0.14, hidden: true, click: false });
     // a question mark, waiting under the water until shouting stops working
-    const ask = await d.add({ id: 'ask', art: () => markArt('?'), h: 0.32, x: 0.04, z: 0.06, hidden: true });
+    const ask = await d.add({ id: 'ask', art: () => markArt('?'), h: 0.32, x: 0.14, z: 0.06, hidden: true });
     await d.rise([friends, gull, ice, ice2, pier]);
     await d.say('p4.intro');
 
@@ -117,7 +115,7 @@ export const page4 = {
       await d.stage.animate(0.9, t => { you.slide = [x0 - 0.17 * t, 0]; you.lift = Math.sin(Math.PI * t) * 0.14 - 0.19 * t * t; }, ease.linear);
       you.setVisible(false);
       you.lift = 0;
-      await splashAt(0.26, 0.12);
+      await splashAt(0.26, -0.14);
     };
     const toEdge = () => { d.sfx.poke(); return slideTo(d, you, -0.16, 0, 1.0, ease.inOut); };
 
@@ -195,12 +193,12 @@ export const page4 = {
       d.sfx.whoosh(true);
       await d.stage.animate(0.9, t => { friends.lift = Math.sin(Math.PI * t) * 0.12 - 0.05 * t; friends.slide = [0.3 * t, 0]; }, ease.linear);
       friends.setVisible(false);
-      await splashAt(-0.36, 0.08);
+      await splashAt(-0.36, -0.14);
     })();
     await jump();
     await them;
     await swim.draw({ all: true });
-    swim.place(0.0, swim.at.z);
+    swim.place(0.24, swim.at.z);
     swim.fold = 1; swim.setVisible(true);
     await swim.rise(0.4);
     await d.say('p4.yes');
@@ -232,11 +230,11 @@ export const page5 = {
   async run(d) {
     await d.spread({ scene: 'shed', mood: 'afternoon', age: 0.15, cues: ['p5.disaster', 'p5.bell', 'p5.saysit', 'p5.door', 'p5.palm', 'p5.yes'], preload: ['p5.you.ask', 'p5.person.um', 'p5.person.yes'] });
     d.sfx.rain(true, 0.035);
-    const shed = await d.add({ id: 'shed', art: shedArt, h: 0.44, x: 0.6, z: -0.47, fall: 'forward', hidden: true, poke: (p, d) => { d.sfx.rain(true, 0.07); setTimeout(() => d.sfx.rain(true, 0.035), 2500); } });
+    const shed = await d.add({ id: 'shed', art: shedArt, h: 0.44, x: 0.6, z: -0.346, hidden: true, poke: (p, d) => { d.sfx.rain(true, 0.07); setTimeout(() => d.sfx.rain(true, 0.035), 2500); } });
     const bikes = await d.add({ id: 'bikes', art: bikesArt, state: {}, h: 0.27, x: -0.7, z: 0.0, hidden: true });
     const door = await d.add({ id: 'door', art: shedDoorArt, state: {}, h: 0.42, x: -0.3, z: -0.26, hidden: true, poke: (p, d) => d.sfx.creakSoft() });
-    const you = await d.add({ id: 'you', art: teenArt, state: {}, h: 0.5, x: 0.34, z: 0.1, ax: 0, hidden: true });
-    const them = await d.add({ id: 'them', art: personArt, state: {}, h: 0.5, x: 0.82, z: 0.112, ax: 0, hidden: true, poke: (p, d) => d.sfx.laughTiny() });
+    const you = await d.add({ id: 'you', art: teenArt, state: {}, h: 0.5, x: 0.34, z: -0.1, ax: 0, hidden: true });
+    const them = await d.add({ id: 'them', art: personArt, state: {}, h: 0.5, x: 0.82, z: -0.09, ax: 0, hidden: true, poke: (p, d) => d.sfx.laughTiny() });
     await d.rise([shed, bikes, door, you, them]);
     // the bikes fall over like dominoes
     let busy = false;
@@ -355,18 +353,18 @@ export const page6 = {
   id: 'p6', title: '6 · All of Them', kind: 'page',
   async run(d) {
     await d.spread({ scene: 'party', mood: 'lamp', age: 0.18, cues: ['p6.intro', 'p6.lights', 'p6.dance', 'p6.promise', 'p6.vow'], preload: ['p6.you.song', 'p6.staff', 'p6.uncle.a', 'p6.uncle.b', 'p6.you.every', 'p6.person.every'] });
-    const lights = await d.add({ id: 'lights', art: lightsArt, state: {}, h: 0.44, x: -0.6, z: -0.47, fall: 'forward', hidden: true, poke: (p, d) => d.sfx.sparkle() });
-    const staff = await d.add({ id: 'staff', art: staffArt, state: {}, h: 0.5, x: -1.02, z: 0.0, ax: 0, hidden: true });
-    const uncles = await d.add({ id: 'uncles', art: unclesArt, h: 0.5, x: -0.5, z: 0.06, hidden: true });
+    const lights = await d.add({ id: 'lights', art: lightsArt, state: {}, h: 0.44, x: -0.6, z: -0.346, hidden: true, poke: (p, d) => d.sfx.sparkle() });
+    const staff = await d.add({ id: 'staff', art: staffArt, state: {}, h: 0.45, x: -0.95, z: -0.04, ax: 0, hidden: true });
+    const uncles = await d.add({ id: 'uncles', art: unclesArt, h: 0.5, x: -0.6, z: -0.155, hidden: true });
     const row = await d.add({ id: 'row', parent: uncles, atArt: [4, -118], art: bubbleArt, h: 0.13, depth: 0.01 });
-    const cake = await d.add({ id: 'cake', art: cakeArt, state: { sag: 0 }, h: 0.3, x: -0.1, z: -0.22, hidden: true });
+    const cake = await d.add({ id: 'cake', art: cakeArt, state: { sag: 0 }, h: 0.3, x: -0.44, z: 0.08, hidden: true });
     cake.o.poke = async (p, d) => { d.sfx.creakSoft(); await p.draw({ sag: (p.state.sag || 0) + 1 }); };
-    const menu = await d.add({ id: 'menu', art: menuArt, h: 0.22, x: -0.14, z: 0.16, hidden: true });
-    const rota = await d.add({ id: 'rota', art: rotaArt, h: 0.24, x: 1.02, z: -0.44, fall: 'forward', hidden: true });
-    const couple = await d.add({ id: 'couple', art: coupleArt, state: {}, h: 0.6, x: 0.46, z: 0.1, hidden: true });
+    const menu = await d.add({ id: 'menu', art: menuArt, h: 0.22, x: -0.19, z: 0.16, hidden: true });
+    const rota = await d.add({ id: 'rota', art: rotaArt, h: 0.24, x: 1.0, z: -0.41, hidden: true });
+    const couple = await d.add({ id: 'couple', art: coupleArt, state: {}, h: 0.6, x: 0.46, z: -0.23, hidden: true });
     const phone = await d.add({ id: 'phone', art: phoneTableArt, state: {}, h: 0.32, x: 0.98, z: 0.04, hidden: true });
     // a little box, for a promise
-    const box = await d.add({ id: 'box', art: s => ({ inner: K.littleBox(0, 0, { open: !!s.open, glow: !!s.open }), box: [-24, -34, 48, 36] }), state: { open: false }, h: 0.2, x: 0.16, z: 0.2, hidden: true });
+    const box = await d.add({ id: 'box', art: s => ({ inner: K.littleBox(0, 0, { open: !!s.open, glow: !!s.open }), box: [-24, -34, 48, 36] }), state: { open: false }, h: 0.2, x: 0.17, z: 0.2, hidden: true });
     await d.rise([lights, staff, uncles, cake, menu, rota, couple, phone]);
     // the uncles argue louder whenever you look at them
     let louder = 0;

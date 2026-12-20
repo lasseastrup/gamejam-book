@@ -59,13 +59,13 @@ function sideTableArt() { return { inner: K.table(0, 0, 44, 34), box: [-26, -42,
 function boxArt(s) { return { inner: K.littleBox(0, 0, { open: !!s.open, glow: !!s.open }), box: [-24, -34, 48, 36] }; }
 
 async function bedroom(d, { sleep = false } = {}) {
-  const win = await d.add({ id: 'window', art: rainWindowArt, state: { night: sleep }, h: 0.38, x: -0.6, z: -0.47, fall: 'forward', hidden: true });
+  const win = await d.add({ id: 'window', art: rainWindowArt, state: { night: sleep }, h: 0.38, x: -0.6, z: -0.346, hidden: true });
   const lamp = await d.add({ id: 'lamp', art: lampArt, state: {}, h: 0.36, x: -1.02, z: -0.2, hidden: true });
   const side = await d.add({ id: 'side-table', art: sideTableArt, h: 0.16, x: -0.2, z: 0.0, hidden: true });
   const box = await d.add({ id: 'box', parent: side, atArt: [0, -40], art: boxArt, state: {}, h: 0.17, depth: 0.008 });
   const bed = await d.add({ id: 'bed', art: bedArt, state: { sleep }, h: 0.42, x: 0.42, z: -0.06, hidden: true });
   const hands = await d.add({ id: 'hands', parent: bed, atArt: [0, -46], art: handsArt, state: {}, pivot: 'center', h: 0.13, depth: 0.012 });
-  const coat = await d.add({ id: 'coat', art: coatArt, state: {}, h: 0.36, x: 1.02, z: -0.3, hidden: true });
+  const coat = await d.add({ id: 'coat', art: coatArt, state: {}, h: 0.36, x: 0.99, z: -0.3, hidden: true });
   return { win, lamp, side, box, bed, hands, coat };
 }
 
@@ -201,7 +201,7 @@ export const page14 = {
     const mum = await d.add({ id: 'mem-mum', art: mumArt, state: { hide: true }, h: 0.44, x: 0.42, z: -0.3, hidden: true, click: false });
     const dad = await d.add({ id: 'mem-dad', art: dadArt, state: {}, h: 0.4, x: 0.42, z: -0.3, hidden: true, click: false });
     const kid = await d.add({ id: 'mem-kid', parent: dad, atArt: [0, -112], art: kidArt, state: {}, h: 0.2, ax: 0, depth: 0.01, click: false });
-    const sea = await d.add({ id: 'mem-sea', art: seaMemoryArt, h: 0.32, x: 0.42, z: -0.3, hidden: true, click: false });
+    const sea = await d.add({ id: 'mem-sea', art: seaMemoryArt, h: 0.32, x: 0.46, z: -0.3, hidden: true, click: false });
     const fox = await d.add({ id: 'mem-fox', art: foxMemoryArt, h: 0.24, x: 0.42, z: -0.3, hidden: true, click: false });
     // up out of the bed, and a little into the air, glowing faintly
     const emerge = (p, H = 0.6, top = 0.14, dur = 1.8) => {

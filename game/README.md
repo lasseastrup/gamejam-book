@@ -40,6 +40,7 @@ It plays the same with a mouse or on a phone held sideways.
 - **Open the book and turn the pages by dragging them.** Take the cover or the page by its edge and pull it over; it has weight and swings. A tap only lifts the edge, to show that it wants dragging, and after a few seconds a hand shows how. Space, Enter or the right arrow turns it for you.
 - **Work the paper.** The floating words say what the page wants. Pull a tab out of the page's edge, lift a flap, turn a paper wheel, pull a cord. Drag them as you would in a real book, or tap a tab or a flap and it does the whole move. Wheels, and a few others like the fox's strip on page 3, want working by hand: they go only as far as you drag them, and a tap only tugs at them. If the page wants several things, do them in any order.
 - **Paper does what paper does.** A flap falls back when you let go, a tab on an elastic springs home, a wheel turns as far as you turn it and clicks into the nearest notch.
+- **Paper never passes through paper.** As a page turns, everything on the spread lies down in layers the way a real book shuts: an open flap lies back against its card, the cards at the back lie on top of the ones in front, nothing goes through another card or a page, and nothing sticks out of the shut book. That's why the tall things stand at the back.
 - **Stuck?** After 30 seconds without doing what the page wants (not counting time while someone speaks), it glows gold and wiggles.
 - **Near is close enough.** A tap or a grab just beside the thing the page wants counts, glowing or not, and so does one on it through something in front of it.
 - **Everything else** that stands up still does something when you tap it, but you never need it.
@@ -75,6 +76,26 @@ Opening the file directly (`file://`) won't work, because the browser blocks the
 
   For example, `#start=p7&auto&fast` plays Act III by itself.
 
+### Checking the paper
+
+`node tools/check/folds.js [from] [until]` plays the book by itself (`#auto&fast`) and, every time a page turns, folds both spreads (the one being left and the one arriving) from open to shut in small steps. It lists:
+
+- a card that passes through another card, or swaps places with a card it lies parallel to;
+- a card that goes through a page;
+- a card that sticks out of the shut book (tabs and wheel rims that reach past the page's edge on purpose don't count);
+- a card the engine found too big for where it stands (`window.__game.layoutIssues`);
+- any error on the page.
+
+It ends with "All clear: no paper passes through paper.", or with what it found (and exit code 1). Run it after moving or resizing a card, with the game served locally. A whole run is slow in a headless browser, so run the acts side by side:
+
+```sh
+cd game
+python3 -m http.server 8765 &
+for r in "cover act2" "act2 act3" "act3 act4" "act4 end"; do node tools/check/folds.js $r & done; wait
+```
+
+`from` and `until` are chapter ids (`until` can be `end`). It needs Playwright with Chromium (`npx playwright install chromium`). The rule it checks, and how to place a card so it keeps it, is in [story/pop-up-design.md](../story/pop-up-design.md) (The rule).
+
 ### On GitHub Pages
 
 [`.github/workflows/pages.yml`](../.github/workflows/pages.yml) publishes this folder to https://lasseastrup.github.io/gamejam-book/ whenever a push to the default branch changes something in it. The site is the game alone: `tools/` and the notes (`*.md`) are left out. Every path in the game is relative, so it runs from the site's `/gamejam-book/` folder as it does from `localhost`.
@@ -92,7 +113,7 @@ Opening the file directly (`file://`) won't work, because the browser blocks the
 | `src/post.js` | The last pass: a lens with depth of field from the scene's depth, glow, warm grade, tone mapping, vignette and grain |
 | `src/book.js` | The book: the cover and pages as hinged frames that the reader drags over, with weight and inertia; opening and closing |
 | `src/paper.js` | Paper, book cloth, the page edges and the cover title |
-| `src/pieces.js` | Pop-up pieces: SVG art cut out as paper cards on V-folds, folded across the gutter, glued flat or standing on another card, all driven by the page's angle; each V-fold stands at an angle that still folds flat; clear acetate strips; a picture printed on a card's back |
+| `src/pieces.js` | Pop-up pieces: SVG art cut out as paper cards on V-folds, folded across the gutter, glued flat or standing on another card, all driven by the page's angle; every card folds parallel with the backdrop, so the spread shuts in layers with no card going through another (a card too big for where it stands is listed in `window.__game.layoutIssues`); clear acetate strips; a picture printed on a card's back |
 | `src/movables.js` | The parts the reader works by hand: pull-tabs, cords and chains, flaps (on an elastic if need be), and paper wheels (volvelles) and arms on a pivot, each with a drag and a tap (a tab can be drag-only, and click into place at its ends) |
 | `src/director.js` | What the chapters script with: spreads and their shots, tabs, flaps and wheels and waiting for them, say and bark (voice and floating text), taps and what glows, forgiving hit tests, hints, page ends |
 | `src/text.js` | The floating lines: pencil to ink in time with the voice, act titles, found words flying up out of the book, the phrase that grows tap by tap |
@@ -102,6 +123,7 @@ Opening the file directly (`file://`) won't work, because the browser blocks the
 | `src/art/painted.js` | Paintings that stand in for drawings, by key, and the harvest of drawings to paint over |
 | `src/art/scenery.js` | The scenes: painted skies, walls and hills as SVG, and the grounds painted on the pages |
 | `tools/paint/` | Harvest guides, write the art brief and request sheets, paint over them, fit the paintings (see Painted art) |
+| `tools/check/` | Checks the paper: plays the book by itself and folds every spread shut at each page turn, looking for paper that passes through paper (see Checking the paper) |
 | `src/story/act1.js` … `act5.js` | One file per act: each page's pieces and puzzle, written as a short async script |
 | `assets/room/` | The room's reflections: Poly Haven's "Kiara Interior" HDRI, small and warm-graded, as base64 text, because not every host serves `.hdr` files (the artifact host doesn't). The `.hdr` itself is in `tools/room/`; after changing it, run `base64 -w0 tools/room/kiara_interior-warm.hdr > assets/room/kiara_interior-warm.hdr.b64.txt` |
 | `vendor/addons/` | three.js add-ons: the HDR loader and rounded boxes |

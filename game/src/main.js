@@ -7,6 +7,7 @@ import { Voice } from './voice.js';
 import { Hud } from './hud.js';
 import { Sfx } from './sfx.js';
 import { Director } from './director.js';
+import { layoutIssues } from './pieces.js';
 import { chapters } from './story/index.js';
 import { loadPainted } from './art/painted.js';
 
@@ -65,7 +66,7 @@ const pose = startIndex > 0 ? POSE.open : POSE.closed;
 stage.camPose.pos.set(...pose.pos);
 stage.camPose.look.set(...pose.look);
 
-window.__game = { stage, book, d, voice, hud, lines, chapters, get chapter() { return chapters[current]?.id; }, errors: [] };
+window.__game = { stage, book, d, voice, hud, lines, chapters, get chapter() { return chapters[current]?.id; }, errors: [], layoutIssues };
 
 // A phone held upright gets asked to turn sideways; the book waits meanwhile.
 const upright = matchMedia('(orientation: portrait) and (pointer: coarse)');

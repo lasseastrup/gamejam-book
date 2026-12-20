@@ -20,6 +20,36 @@ turns only as far as you turn it, and clicks into the nearest notch when you
 let go. Everything folds flat when the book closes, inside the
 page edges.
 
+**Paper never passes through paper.** As a spread shuts, every card leans
+forward at the backdrop's own angle, so they all stay parallel to the backdrop
+and to each other, like the flats of a toy theatre folding down one onto the
+next. None of them can pass through another card, through the backdrop or
+through a page. That only works if each card fits where it stands:
+
+- It stands in front of the backdrop, and in front of the hills if there are
+  any. Nothing stands behind them.
+- It stands at least its own height (and a little) behind the page's front
+  edge, because that is where its top lands when it lies down. So tall things
+  stand at the back, near the wall, and only low things stand at the front.
+- It stays on its own page, clear of the gutter and of the outer edge. A card
+  that has to stand across the gutter is a V-fold.
+- What it carries counts: a child held up on someone's hands makes them taller,
+  and the two together must fit.
+- Only a low card at the very front (a tuft of grass) may lean back instead,
+  where nothing comes down on it.
+- Shut, the cards lie in the order they stand, the one at the back on top. A
+  card's `layer` (how high it lies in the stack) must never put a card in front
+  above one behind it, or the two change places on the way down.
+- An open flap lies back against its card as soon as the spread starts to shut,
+  and it never opens so far that it hangs past the page's edge. A leaf of the
+  little book is pressed flat between the pages as they close, and a picture
+  glued to a card lies flat on it.
+
+A card that doesn't fit is listed in `window.__game.layoutIssues` (and warned
+about in the console), and `game/tools/check/folds.js` plays the book and
+folds every spread shut at every page turn to prove that nothing passes through
+anything, or sticks out of the shut book.
+
 **The reader turns the pages.** You drag the cover open and drag each page
 over by its edge, and the page has weight and swing. A tap only lifts the
 page's edge a little, to show that it wants dragging; after a few seconds a
@@ -31,8 +61,8 @@ Research notes. The sources are listed at the end.
 
 | Mechanism | How it works in a real book | In the game |
 |---|---|---|
-| **V-fold** | A card glued across the gutter at an angle. Opening the spread pushes it up and out; the angle of the glue lines sets how far it leans. | `mount: 'vfold'`: a card folded down the middle, straddling the gutter (dad, the act marks). The default, `mount: 'wing'`, is a card on its own small V-fold on one page. Each one stands at 100° if it can still fold flat inside the page edges, or else at the nearest angle that can. |
-| **Parallel fold (layer)** | A box scored parallel to the spine lifts a flat plane off the page. Several of them make layered scenery at different depths. | The backdrops: the sky or wall stands on the crease (`crease: true`), and the hills are a second layer just in front (`layer: 1`). Both rise with the page. |
+| **V-fold** | A card glued across the gutter at an angle. Opening the spread pushes it up and out; the angle of the glue lines sets how far it leans. | `mount: 'vfold'`: a card folded down the middle, straddling the gutter (dad, the act marks). The default, `mount: 'wing'`, is a card on its own small V-fold on one page. Every one folds at the backdrop's angle (100°), so they all lean forward together as the spread shuts and lie down in layers (see The rule). |
+| **Parallel fold (layer)** | A box scored parallel to the spine lifts a flat plane off the page. Several of them make layered scenery at different depths. | The backdrops: the sky or wall stands on the crease (`crease: true`), and the hills are a second layer just in front (`layer: 1`). Both rise with the page, and every other card on the spread folds parallel with them, in front of them. |
 | **Pull-tab** | A paper strip in a slot. Pulling it slides, turns or changes something. Some have an elastic and spring back; some stay. | `d.tab({ edge, travel, spring, onMove })`: a strip out of the page's edge. `d.tab({ parent })`: a cord or chain hanging off a card. |
 | **Lift-the-flap** | A hinged paper door over a hidden picture, printed on both sides. It falls back when let go unless it is folded past upright; one with an elastic behind it springs back shut whichever way it hangs. | `d.flap({ hinge, tapTo, hold, max, spring })`. Gravity, a little stiffness, and a fall back to shut; `spring` is the elastic. The card's art can give a `back` drawing for its other side, drawn in line with the front (each point right behind the same point of the front). |
 | **Volvelle** | A paper wheel on a rivet. Turning it shows a new picture through a window, with notches to stop at. | `d.wheel({ stops })`: drag it round and it turns with the finger, only as far as the finger goes; let go and it clicks into the nearest notch. A tap only tugs it the way it turns (`tap: true` lets a tap turn it on a notch). A wheel under the page (`under: true`) is pushed along the rim that shows at the page's edge. |
@@ -46,8 +76,12 @@ Research notes. The sources are listed at the end.
   makes the spread under the page being turned, and its angle drives every
   pop-up in it.
 - `pieces.js`: cards on mounts (`wing`, `vfold`, `flat`, or a `parent` card).
-  `stand: true` makes a child card stand up with the page. `strip` adds clear
-  acetate. `_fitAlpha` picks each V-fold's angle so it folds flat.
+  `stand: true` makes a child card stand up with the page, folding with the
+  layers (the fox on his strip). `strip` adds clear acetate. Every card folds
+  at the backdrop's angle; `_fitAlpha` checks that it fits in the shut book and
+  lists it in `layoutIssues` if it doesn't. As a spread shuts, the gaps between
+  the layers close up with it (`squeeze`, `_press`), and an open flap or leaf
+  is pushed flat between the pages (`_room`).
 - `movables.js`: `PullTab`, `Flap` and `Wheel`. Each takes a drag. A tap does
   the whole move on a tab or a flap, and only tugs a wheel or a `tap: false`
   tab. Each reports `pulled`, `back`, `opened`, `closed`,

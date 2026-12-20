@@ -81,7 +81,18 @@ This is the heart of the game. Hold every spread to these rules.
 
 - **V-folds**: cards glued across the gutter, or on a small V of their own on one page, that rise and lean as the spread opens.
 - **Parallel folds**: layers that lift flat scenery off the page at different depths (a sky or a papered wall at the back, low hills in front of it).
-- Work out each fold's angle so that everything still folds flat, inside the page edges, when the spread closes. Nothing may poke out of a closed book.
+
+**Paper never passes through paper.** As a spread shuts, every card leans forward at the backdrop's own angle (a V-fold at about 100°, a little past square to the spine), so they all stay parallel to the backdrop and to each other and lie down in layers, like the flats of a toy theatre folding one onto the next. Nothing passes through another card, through the backdrop or through a page at any moment of a page turn, and nothing pokes out of the closed book. That decides where everything can stand:
+
+- Every card stands in front of the backdrop (and in front of the hills, outdoors). Nothing stands behind it, where it would be hidden anyway.
+- A card stands at least its own height (and a little) behind the page's front edge, because that is where its top lands when it lies down. Tall figures stand at the back, near the wall; only low things stand at the front.
+- A card stays on its own page, clear of the gutter and the outer edge. Anything that stands across the gutter is a V-fold.
+- What a card carries counts: a child held up in someone's hands makes the two of them one tall card, and it must still fit.
+- Only a low card at the very front, like a tuft of grass, may lean back instead, where nothing comes down on it.
+- Shut, the cards lie in the order they stand, the one at the back on top. Whatever sets how high a card lies in the stack must never lift a card in front above one behind it, or the two swap places on the way down.
+- An open flap lies back against its card as the spread starts to shut, and never opens so far that it hangs past the page's edge. A leaf of a little book is pressed flat between the pages as they close.
+
+Write a check that proves it: fold every spread from open to shut in small steps, and test every pair of cards, and every card against the pages and the page edges.
 
 **After the page has landed, nothing appears, pops, slides, flips or changes by itself.** Every change on an open page is something the reader does with their own hand to a paper mechanism.
 
@@ -720,6 +731,7 @@ If a person is following along, show them each step before going on. If not, car
 An earlier attempt at this game made each of these mistakes, and each one had to be fixed. Don't repeat them:
 
 - **Pop-ups appearing or popping up after the page had landed.** Everything rises with the page.
+- **Paper passing through paper as a page turned.** Each card had its own fold angle, so as the spread shut the cards swept through each other and the backdrop cut through them. Cards stood behind the backdrop, where nobody could see them, and tall figures at the front poked out of the closed book. Every card folds at the backdrop's angle, in front of it, far enough back to lie down inside the page.
 - **Pictures that changed by themselves:** a face swapping expression, the little book's pictures swapping instead of its leaves really turning. Use mechanisms.
 - **Words flying up out of the fridge and the cuckoo clock.** That felt weird, and was cut: the words are just said.
 - **Tapping the fox to move him into the book.** Characters aren't handles; his tab moves him.

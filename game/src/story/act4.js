@@ -88,15 +88,15 @@ export const page11 = {
   id: 'p11', title: '11 · Read It Again', kind: 'page',
   async run(d) {
     await d.spread({ scene: 'living2', mood: 'afternoon', age: 0.62, cues: ['p11.fox', 'p11.heart', 'p11.tape', 'p11.give'], preload: ['p11.gk.read', 'p11.gk.omt', 'p11.gk.me', 'p11.you.fox'] });
-    const chair = await d.add({ id: 'you', art: chairArt, state: {}, h: 0.56, x: -0.62, z: 0.04, hidden: true });
+    const chair = await d.add({ id: 'you', art: chairArt, state: {}, h: 0.56, x: -0.62, z: -0.16, hidden: true });
     const glasses = await d.add({ id: 'glasses', parent: chair, atArt: [0, -107], art: glassesArt, pivot: 'center', h: 0.04, depth: 0.004, click: false });
     const gk = await d.add({ id: 'grandkid', parent: chair, atArt: [26, -36], art: grandkidArt, state: {}, h: 0.22, ax: 0, depth: 0.016, poke: (p, d) => { d.sfx.laughTiny(); hop(d, p, 0.02, 0.3); } });
-    const side = await d.add({ id: 'side-table', art: tapeTableArt, h: 0.2, x: -1.06, z: 0.1, hidden: true });
+    const side = await d.add({ id: 'side-table', art: tapeTableArt, h: 0.2, x: -1.05, z: 0.1, hidden: true });
     const roll = await d.add({ id: 'tape', parent: side, atArt: [0, -44], art: rollArt, state: {}, h: 0.12, depth: 0.008 });
     const lamp = await d.add({ id: 'lamp', art: () => ({ inner: K.L(0, -110, 0, 0, { sw: 2.4 }) + K.R(-14, 0, 28, 4, { fill: C.ink, sw: 1 }) + K.P('M-9 -110 L9 -110 L18 -90 L-18 -90 Z', { fill: C.yellow, sw: 1.4 }), box: [-20, -112, 40, 118] }), h: 0.42, x: -0.22, z: -0.28, hidden: true });
-    const book = await d.add({ id: 'book', art: oldBookArt, state: { page: 1, lean: 0, tape: 3 }, h: 0.38, x: 0.42, z: 0.06, hidden: true });
+    const book = await d.add({ id: 'book', art: oldBookArt, state: { page: 1, lean: 0, tape: 3 }, h: 0.38, x: 0.42, z: -0.01, hidden: true });
     const sheet = await d.add({ id: 'sheet', parent: book, atArt: [58, -10], art: sheetArt, h: 0.19, depth: 0.012, hidden: true });
-    const kid = await d.add({ id: 'doorway', art: doorwayArt, state: {}, h: 0.5, x: 1.0, z: -0.3, hidden: true });
+    const kid = await d.add({ id: 'doorway', art: doorwayArt, state: {}, h: 0.5, x: 0.915, z: -0.3, hidden: true });
     kid.o.poke = async (p, d) => { d.sfx.tick(); await p.draw({ mouthing: !p.state.mouthing }); };
     await d.rise([chair, side, lamp, book, kid]);
     await d.bark('p11.gk.read', gk);
@@ -189,14 +189,14 @@ export const page12 = {
   id: 'p12', title: '12 · The Best Lie There Is', kind: 'page',
   async run(d) {
     await d.spread({ scene: 'living3', mood: 'golden', age: 0.7, cues: ['p12.intro', 'p12.lying', 'p12.glasses', 'p12.tell', 'p12.dont', 'p12.shout', 'p12.end'], preload: ['p12.gk', 'p12.kid.last', 'p12.kid.groan', 'p12.you.soft', 'p12.you.shout'] });
-    const win = await d.add({ id: 'window', art: windowArt12, h: 0.4, x: -0.62, z: -0.47, fall: 'forward', hidden: true });
-    const you = await d.add({ id: 'you', art: chairArt, state: {}, h: 0.52, x: -0.7, z: 0.04, hidden: true });
+    const win = await d.add({ id: 'window', art: windowArt12, h: 0.4, x: -0.62, z: -0.349, hidden: true });
+    const you = await d.add({ id: 'you', art: chairArt, state: {}, h: 0.52, x: -0.7, z: -0.115, hidden: true });
     const glasses = await d.add({ id: 'glasses', parent: you, atArt: [0, -107], art: glassesArt, pivot: 'center', h: 0.04, depth: 0.004 });
     const tell = await d.add({ id: 'tell', parent: you, atArt: [30, -150], art: tellArt, h: 0.2, depth: 0.02, hidden: true });
-    const sky = await d.add({ id: 'sky', art: skyArt, h: 0.5, x: 0.55, z: -0.46, fall: 'forward', hidden: true });
+    const sky = await d.add({ id: 'sky', art: skyArt, h: 0.5, x: 0.85, z: -0.39, hidden: true });
     const door = await d.add({ id: 'door', art: () => ({ inner: K.door(-26, -96, 52, 96, { open: false, fill: '#B9A27E' }), box: [-28, -98, 56, 100] }), h: 0.3, x: 0.14, z: -0.24, hidden: true, poke: (p, d) => d.sfx.creak(1.0, 0.9) });
-    const kid = await d.add({ id: 'kid', art: grownKidArt, state: {}, h: 0.7, x: 0.58, z: 0.12, ax: 0, hidden: true });
-    const gk = await d.add({ id: 'grandkid', parent: kid, atArt: [0, -112], art: gkUpArt, state: {}, h: 0.3, ax: 0, depth: 0.012, click: false });
+    const kid = await d.add({ id: 'kid', art: grownKidArt, state: {}, h: 0.6, x: 0.58, z: -0.23, ax: 0, hidden: true });
+    const gk = await d.add({ id: 'grandkid', parent: kid, atArt: [0, -112], art: gkUpArt, state: {}, h: 0.26, ax: 0, depth: 0.012, click: false });
     await d.rise([win, you, sky, door, kid]);
 
     const throwUp = async (height = 0.55) => { await gk.draw({ up: true }); await toss(d, gk, { height, up: 1.0, hang: 0.4, down: 0.8 }); await gk.draw({ up: false }); };
