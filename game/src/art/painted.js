@@ -47,6 +47,13 @@ function load(file) {
   return cache.get(file);
 }
 
+// Standalone authored art: not tied to an existing drawing or its silhouette.
+export async function paintedFile(file) {
+  if (OFF || !file) return null;
+  const img = await load(file);
+  return img ? { img } : null;
+}
+
 // The painted picture for a drawing's key, loaded, or null.
 export async function paintedArt(key) {
   const e = manifest.arts[key];
