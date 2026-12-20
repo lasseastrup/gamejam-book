@@ -44,7 +44,7 @@ You play it the way you'd play with a real movable book. It uses real paper engi
 - **Things stand up because the page opens.** Once a page has landed, nothing pops up, moves or changes by itself. Every change after that is something the player does to the paper.
 - **A picture never redraws itself.** If something has to change, a mechanism changes it the way it would in a real book: a wheel behind a window, a flap printed on both sides, or a little page that really turns.
 - **Paper has weight.** A flap falls back if you let go too soon. A tab with an elastic springs back. A wheel turns only as far as you turn it, and clicks into place.
-- **Paper never passes through paper.** When a page turns, everything folds down in layers the way a real book closes: no card goes through another card, the backdrop or a page, and nothing sticks out of the closed book. That's why tall things stand at the back.
+- **Paper never passes through paper.** When a page turns, everything folds down in layers the way a real book closes: no card goes through another card, the backdrop or a page, and nothing sticks out of the closed book. That's why tall things stand at the back. Not everything lines up with the back wall, though: figures turned toward each other make a room feel deep, as long as they still fold flat.
 - **You work the paper, not the people.** You move a character with the tab or strip that carries them, never by grabbing the character.
 - **You turn the pages yourself,** by dragging them.
 - **There are no words in the book,** except what would really be printed there. The spoken words float in the air above the book, a line or two at a time. They appear as they're spoken, fade away gracefully, and never cover the book.

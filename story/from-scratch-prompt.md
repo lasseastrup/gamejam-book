@@ -89,6 +89,7 @@ This is the heart of the game. Hold every spread to these rules.
 - A card stays on its own page, clear of the gutter and the outer edge. Anything that stands across the gutter is a V-fold.
 - What a card carries counts: a child held up in someone's hands makes the two of them one tall card, and it must still fit.
 - Only a low card at the very front, like a tuft of grass, may lean back instead, where nothing comes down on it.
+- Not everything lines up with the backdrop: a room where everything faces the front looks flat. A card standing on its own can only turn a few degrees, so to turn a figure toward someone, glue it to the wall by one upright edge, like a door or the side wall of a room, with its fold creased to stand open. The floor pushes it flat against the wall as soon as the spread starts to shut, and it springs open again as the page lands.
 - Shut, the cards lie in the order they stand, the one at the back on top. Whatever sets how high a card lies in the stack must never lift a card in front above one behind it, or the two swap places on the way down.
 - An open flap lies back against its card as the spread starts to shut, and never opens so far that it hangs past the page's edge. A leaf of a little book is pressed flat between the pages as they close.
 
@@ -732,6 +733,7 @@ An earlier attempt at this game made each of these mistakes, and each one had to
 
 - **Pop-ups appearing or popping up after the page had landed.** Everything rises with the page.
 - **Paper passing through paper as a page turned.** Each card had its own fold angle, so as the spread shut the cards swept through each other and the backdrop cut through them. Cards stood behind the backdrop, where nobody could see them, and tall figures at the front poked out of the closed book. Every card folds at the backdrop's angle, in front of it, far enough back to lie down inside the page.
+- **Everything lined up with the back wall.** Folding every card parallel with the backdrop stopped the clipping, but the rooms looked flat, and mum no longer turned toward her baby. A figure turned toward someone is glued to the wall like a door.
 - **Pictures that changed by themselves:** a face swapping expression, the little book's pictures swapping instead of its leaves really turning. Use mechanisms.
 - **Words flying up out of the fridge and the cuckoo clock.** That felt weird, and was cut: the words are just said.
 - **Tapping the fox to move him into the book.** Characters aren't handles; his tab moves him.

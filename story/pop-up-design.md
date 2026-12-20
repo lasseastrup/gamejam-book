@@ -40,6 +40,15 @@ through a page. That only works if each card fits where it stands:
   card on the crease itself folds down the middle with it.
 - Only a low card at the very front (a tuft of grass) may lean back instead,
   where nothing comes down on it.
+- Not everything has to line up with the wall: a room where everything faces
+  the front looks flat. A card standing on its own can only turn a few degrees
+  (turned in toward the gutter, it falls back into the wall; turned further out
+  than the wall, it leans slower than the wall, and the wall comes down on it).
+  To turn a card properly, glue it to the wall by one upright edge, like a door
+  or the side wall of a room (`door`, `swing`). Its fold is creased to stand
+  open. The floor pushes it flat against the wall as soon as the spread starts
+  to shut, and it springs open again as the page lands. Mum on Peekaboo stands
+  like this, turned toward the cot.
 - Shut, the cards lie in the order they stand, the one at the back on top. A
   card's `layer` (how high it lies in the stack) must never put a card in front
   above one behind it, or the two change places on the way down.
@@ -66,6 +75,7 @@ Research notes. The sources are listed at the end.
 |---|---|---|
 | **V-fold** | A card glued across the gutter at an angle. Opening the spread pushes it up and out; the angle of the glue lines sets how far it leans. | `mount: 'vfold'`: a card folded down the middle, straddling the gutter (dad, the act marks). The default, `mount: 'wing'`, is a card on its own small V-fold on one page. Every one folds at the backdrop's angle (100°), so they all lean forward together as the spread shuts and lie down in layers (see The rule). |
 | **Parallel fold (layer)** | A box scored parallel to the spine lifts a flat plane off the page. Several of them make layered scenery at different depths. | The backdrops: the sky or wall stands on the crease (`crease: true`), and the hills are a second layer just in front (`layer: 1`). Both rise with the page, and every other card on the spread folds parallel with them, in front of them. |
+| **Door / side wall** | A card glued to a wall or a standing card along one upright edge, its fold creased so it stands open at an angle, like a door ajar or the side wall of a room. The pages push it flat against its wall as the book shuts, and the crease opens it again. | `door: 'left'` or `'right'` (the edge that's glued) and `swing` (degrees) on a card with a `parent`. As the spread shuts, the floor pushes it flat against the wall (`_room`), and it springs back open as the page lands. Mum on Peekaboo is glued to the right-hand wall by her near edge, turned 60° toward the cot. |
 | **Pull-tab** | A paper strip in a slot. Pulling it slides, turns or changes something. Some have an elastic and spring back; some stay. | `d.tab({ edge, travel, spring, onMove })`: a strip out of the page's edge. `d.tab({ parent })`: a cord or chain hanging off a card. |
 | **Lift-the-flap** | A hinged paper door over a hidden picture, printed on both sides. It falls back when let go unless it is folded past upright; one with an elastic behind it springs back shut whichever way it hangs. | `d.flap({ hinge, tapTo, hold, max, spring })`. Gravity, a little stiffness, and a fall back to shut; `spring` is the elastic. The card's art can give a `back` drawing for its other side, drawn in line with the front (each point right behind the same point of the front). |
 | **Volvelle** | A paper wheel on a rivet. Turning it shows a new picture through a window, with notches to stop at. | `d.wheel({ stops })`: drag it round and it turns with the finger, only as far as the finger goes; let go and it clicks into the nearest notch. A tap only tugs it the way it turns (`tap: true` lets a tap turn it on a notch). A wheel under the page (`under: true`) is pushed along the rim that shows at the page's edge. |
@@ -83,8 +93,10 @@ Research notes. The sources are listed at the end.
   layers (the fox on his strip). `strip` adds clear acetate. Every card folds
   at the backdrop's angle; `_fitAlpha` checks that it fits in the shut book and
   lists it in `layoutIssues` if it doesn't. As a spread shuts, the gaps between
-  the layers close up with it (`squeeze`, `_press`), and an open flap or leaf
-  is pushed flat between the pages (`_room`).
+  the layers close up with it (`squeeze`, `_press`), and an open flap, a leaf
+  or a door is pushed flat between the pages (`_room`). `door` glues a child
+  card to its parent by one upright edge, standing open `swing` degrees; it
+  springs back open when there's room again.
 - `movables.js`: `PullTab`, `Flap` and `Wheel`. Each takes a drag. A tap does
   the whole move on a tab or a flap, and only tugs a wheel or a `tap: false`
   tab. Each reports `pulled`, `back`, `opened`, `closed`,
@@ -153,7 +165,9 @@ stands up as the cover opens. A pull-tab at the foot of the page (with an
 elastic) makes it jump, and you shout it.
 
 **1 · Peekaboo** (close-up, morning)
-- Right: mum as a big portrait bust, her face behind her hands. Her forearms
+- Right: mum as a big portrait bust, her face behind her hands. She's glued to
+  the wall by her near edge, like a door, and stands turned toward the cot; as
+  the spread shuts, the floor folds her flat against the wall. Her forearms
   and hands are a **flap** hinged at her elbows, with an elastic behind it.
   Fold them down and there she is (BOO), her arms out and her palms up (the
   palms are printed on the back of the flap). Let go and the elastic brings

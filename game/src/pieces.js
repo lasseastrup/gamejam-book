@@ -232,6 +232,8 @@ const PIVOT = {
   center: () => [0, 0],
   left: (w) => [w / 2, 0],
   right: (w) => [-w / 2, 0],
+  'bottom-left': (w, h) => [w / 2, h / 2],
+  'bottom-right': (w, h) => [-w / 2, h / 2],
 };
 
 // ------------------------------------------------------------------ the V-fold
@@ -257,7 +259,9 @@ export function vfoldAxes(alpha, delta, side, u, c) {
 // pass through another. That needs a card to lie flat inside the page in front
 // of it, so tall things stand at the back. Only a card marked to fall back
 // (a tuft of grass at the very front) leans back instead, and only where
-// nothing that leans forward comes down on it.
+// nothing that leans forward comes down on it. A card turned away from the
+// wall is glued to it by one edge, like a door (door, swing): the floor pushes
+// it flat against the wall as soon as the spread starts to shut.
 // Clear acetate: nearly invisible, with bright edges where it catches the light.
 let _acetate = null;
 function acetate() {
@@ -333,6 +337,10 @@ export class Piece {
   //      crease (stands at the spine: its inner edge on the crease), yaw (flat pieces),
   //      stand (a child that stands up off its parent, like the fox on his strip:
   //      it folds with the layers, not lying on its parent),
+  //      door ('left' or 'right': a child glued to its parent along that edge by
+  //      an upright fold, like a door or the side wall of a room) and swing (how
+  //      far it was creased to stand open, in degrees; the pages push it shut as
+  //      the spread closes, and it springs back open as the page lands),
   //      pivot, layer, click, poke, light, res, paint }
   // A standing card must fit inside the shut book: it lies down forward, so it
   // stands at least its own height (and a little) behind the page's front edge,
@@ -362,7 +370,10 @@ export class Piece {
     this.visible = true;
     this.lift = 0;                          // raise the card above its base
     this.tilt = 0;                          // extra rotation on the hinge (radians)
-    this.swing = 0;                         // rotation about the card's upright (radians)
+    // a door stands open as far as it was creased to, when there's room
+    this.door = o.door ? (o.door === 'left' ? -1 : 1) * (o.swing ?? 45) * DEG : 0;
+    this.swing = this.door;                 // rotation about the card's upright (radians)
+    this.swingV = 0;
     this.spin = 0;                          // rotation in its own plane (radians)
     this.slide = [0, 0];                    // offset in its own plane (world units)
     this.standoff = 0;                      // how far it sits off its hinge, out of its face (a leaf of a little book)
@@ -500,7 +511,8 @@ export class Piece {
     // The hinge sits at the bottom edge of the card, under the centre of the art box,
     // or at a named edge, or at a point given in art units. A card standing at the
     // spine has it at its inner bottom corner; a V-fold, at the foot of its crease.
-    const pivot = this.crease ? (this.side === 'R' ? [vb[0], vb[1] + vb[3]] : [vb[0] + vb[2], vb[1] + vb[3]]) : (this.o.pivot || 'bottom');
+    const pivot = this.crease ? (this.side === 'R' ? [vb[0], vb[1] + vb[3]] : [vb[0] + vb[2], vb[1] + vb[3]])
+      : (this.o.pivot || (this.o.door ? 'bottom-' + this.o.door : 'bottom'));
     let off;
     if (Array.isArray(pivot)) {
       const cx = (pivot[0] - vb[0]) * scale, cy = (vb[1] + vb[3] - pivot[1]) * scale;
@@ -765,6 +777,12 @@ export class Piece {
     // laid down, a standing card lies on its page, however far the page has folded
     const down = standing ? Math.max(0, this.flatAngle - Math.asin(leanSin(this.alpha ?? LAYER_ALPHA, this.spread.delta))) : this.flatAngle;
     const base = -f * down * lean + (this.mount === 'flat' ? 0 : wobble * (1 - f));
+    if (this.door && dt > 0) {
+      // the fold springs back toward the angle it was creased to
+      const k = Math.min(dt, 0.05);
+      this.swingV += ((this.door - this.swing) * 160 - this.swingV * 15) * k;
+      this.swing += this.swingV * k;
+    }
     this.hinge.rotation.set(base + this.tilt, this.swing, 0);
     if (this.split) {
       // folded down the middle with the V-fold it's on
@@ -772,7 +790,11 @@ export class Piece {
       this.halves[1].rotation.y = b;
       this.halves[0].rotation.y = -b;
     }
-    if ((this.tilt || this.swing) && (child || this.mount === 'flat')) this._room(base);
+    if ((this.tilt || this.swing) && (child || this.mount === 'flat')) {
+      const k = this._room(base);
+      // a door the pages pushed shut stays where they left it, and opens again from there
+      if (this.door && k < 1) { this.swing *= k; this.swingV = 0; }
+    }
     const em = this.hover && this.clickable ? 0.06 : 0;
     // a warm glow: set by a page (glow), or by the director while the piece is wanted (callGlow)
     const g = (this.glow || 0) + (this.callGlow || 0);
@@ -797,12 +819,13 @@ export class Piece {
     this.o.parent.body.getWorldQuaternion(_qb);
     this.root.quaternion.copy(_qb.invert().multiply(_qa).multiply(_q));
   }
-  // An open flap, or a leaf part way over, can't go through its page or the
-  // page coming down on it: as the spread shuts, the pages push it back flat
-  // (or, past upright, flat open the other way).
+  // An open flap, or a leaf part way over, or a door, can't go through its page
+  // or the page coming down on it: as the spread shuts, the pages push it back
+  // flat (or, past upright, flat open the other way). Returns how much of its
+  // turn it kept (1: all of it).
   _room(base) {
     const sp = this.spread, e = this.ext;
-    if (!e) return;
+    if (!e) return 1;
     const sd = Math.sin(sp.delta), cd = Math.cos(sp.delta);
     _pn.set(-sd, cd, 0); _ln.set(sd, cd, 0);       // the two pages' faces, in the gutter frame
     const gap = 0.0008 * squeeze(sp.delta);
@@ -822,10 +845,11 @@ export class Piece {
       }
       return true;
     };
-    if (fits(1)) return;
+    if (fits(1)) return 1;
     let lo = 0, hi = 1;
     for (let i = 0; i < 9; i++) { const mid = (lo + hi) / 2; if (fits(mid)) lo = mid; else hi = mid; }
     fits(lo);
+    return lo;
   }
 
   rise(dur = 0.75, delay = 0) {

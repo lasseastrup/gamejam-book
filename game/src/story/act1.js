@@ -233,12 +233,15 @@ export const page1 = {
       art: nurserySprite('quilt', blanketArt), h: 0.205, hinge: 'top', depth: 0.013,
       tapTo: 1.75, hold: 1.4, max: 2.4,
     });
-    // The fold passes through the elbows of the new portrait. In the closed
-    // pose the hand print overlaps her eyes; its return spring is unchanged.
-    // (She's tall, so she stands at the back: lying down as the spread shuts,
-    // she still fits inside the book.)
+    // Mum is glued to the wall by her near edge, like a door, and creased to
+    // stand turned toward the cot. As the spread shuts, the floor pushes her
+    // flat against the wall before it lies down; she springs open again as the
+    // page lands. The fold of her hands passes through her elbows: in the
+    // closed pose the hand print overlaps her eyes.
+    const wall = d.pieces.find(p => p.id === 'scenery-back-R' && p.spread === d.made);
     const mum = await d.add({
-      id: 'mumbust', art: nurserySprite('mum', mumBustArt), h: NURSERY.mumHeight, x: 0.50, z: -0.315, click: false,
+      id: 'mumbust', parent: wall, at: [0.27, 0], depth: 0.004, door: 'left', swing: 60,
+      art: nurserySprite('mum', mumBustArt), h: NURSERY.mumHeight, click: false,
     });
     const hands = await d.flap({
       id: 'hands', parent: mum, atArt: nurseryPoint('mum', NURSERY.elbows),
