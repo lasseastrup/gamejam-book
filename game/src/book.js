@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/RoundedBoxGeometry.js';
 import { paintPaper, clothCanvas, edgesCanvas, paperNormalCanvas, clothNormalCanvas, titleMask } from './paper.js';
 import { ease, clamp, lerp } from './stage.js';
+import { BOOK_CLOTH } from './cover-art.js';
 
 export const PW = 1.25, PD = 1.0;          // one page: width (x) and depth (z)
 export const BOARD = 0.022, BLOCK = 0.05;   // board and leaf-block thickness
@@ -18,7 +19,6 @@ const OVER = 0.03;                         // how far the boards overhang the pa
 export const TEX = { w: 1280, h: 1024 };   // page canvas size (1024 px per unit)
 export const SKIN = 0.0018;                // a page's face above the middle of its leaf
 const PI = Math.PI;
-const CLOTH = '#86302A';                   // red book cloth
 
 export function makeCanvas(w, h) {
   const c = document.createElement('canvas');
@@ -131,13 +131,13 @@ export class Book {
     const clothN = new THREE.CanvasTexture(clothNormalCanvas());
     clothN.wrapS = clothN.wrapT = THREE.RepeatWrapping;
     clothN.repeat.set(9, 9);
-    const cloth = new THREE.CanvasTexture(clothCanvas(512, 512, CLOTH));
+    const cloth = new THREE.CanvasTexture(clothCanvas(512, 512, BOOK_CLOTH));
     cloth.colorSpace = THREE.SRGBColorSpace;
-    const boardMat = new THREE.MeshPhysicalMaterial({ map: cloth, roughness: 0.82, normalMap: clothN, normalScale: new THREE.Vector2(0.55, 0.55), sheen: 0.35, sheenRoughness: 0.6, sheenColor: new THREE.Color(0xd9a28a) });
+    const boardMat = new THREE.MeshPhysicalMaterial({ map: cloth, roughness: 0.82, normalMap: clothN, normalScale: new THREE.Vector2(0.55, 0.55), sheen: 0.35, sheenRoughness: 0.6, sheenColor: new THREE.Color(0x9ca9aa) });
     this.boardMat = boardMat;
 
-    // the front cover: cloth, and the title stamped in gold leaf
-    const coverTex = new THREE.CanvasTexture(clothCanvas(1024, 820, CLOTH, { title: true }));
+    // the front cover: Delft book cloth, lettered and stamped with gold foil
+    const coverTex = new THREE.CanvasTexture(clothCanvas(1024, 820, BOOK_CLOTH, { title: true }));
     coverTex.colorSpace = THREE.SRGBColorSpace;
     coverTex.anisotropy = aniso;
     const gilt = new THREE.CanvasTexture(titleMask(1024, 820));
@@ -145,7 +145,7 @@ export class Book {
     const coverN = clothN.clone(); coverN.repeat.set(9, 9); coverN.needsUpdate = true;
     const coverMat = new THREE.MeshPhysicalMaterial({
       map: coverTex, metalnessMap: gilt, metalness: 1, roughness: 0.8, normalMap: coverN, normalScale: new THREE.Vector2(0.5, 0.5),
-      sheen: 0.35, sheenRoughness: 0.6, sheenColor: new THREE.Color(0xd9a28a),
+      sheen: 0.35, sheenRoughness: 0.6, sheenColor: new THREE.Color(0x9ca9aa),
     });
     // gold leaf is smooth where cloth is rough: roughness follows the gilt mask
     coverMat.onBeforeCompile = sh => {
@@ -154,7 +154,7 @@ export class Book {
     };
     this.coverTex = coverTex;
     this.refreshCover = () => {
-      coverTex.image = clothCanvas(1024, 820, CLOTH, { title: true }); coverTex.needsUpdate = true;
+      coverTex.image = clothCanvas(1024, 820, BOOK_CLOTH, { title: true }); coverTex.needsUpdate = true;
       gilt.image = titleMask(1024, 820); gilt.needsUpdate = true;
     };
 

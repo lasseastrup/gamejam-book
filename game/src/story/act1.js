@@ -43,13 +43,25 @@ export const cover = {
 };
 
 // ------------------------------------------------------------------ Act I card
+// The ribbon mark is its own printed cut-out. The vector remains available
+// for diagnostic builds; it is not the shape or registration of the artwork.
+function firstLightMark() {
+  const debug = markArt('!');
+  const width = 39.4;
+  return {
+    inner: `<g transform="scale(${width / 80} 1)">${debug.inner}</g>`,
+    box: [-width / 2, -118, width, 120],
+    painting: 'first-light/ribbon-mark.webp',
+    cut: { margin: 1.2, edgeW: 0.28 },
+  };
+}
 // The mark is a V-fold glued across the gutter, so it stands up as the cover
 // opens; a tab at the foot of the page makes it jump, and you shout.
 export const act1 = {
   id: 'act1', title: 'Act I — !', kind: 'act',
   async run(d) {
-    await d.spread({ mood: 'morning', age: 0, scene: 'card-dawn', preload: ['act1.card'], onTurn: () => actTitle(d, 'I', ['a demand.', 'a delight.']) });
-    const mark = await d.add({ id: 'actmark', art: () => markArt('!'), h: 0.6, mount: 'vfold', z: -0.13, click: false });
+    await d.spread({ mood: 'morning', age: 0, scene: 'card-first-light', preload: ['act1.card'], onTurn: () => actTitle(d, 'I', ['a demand.', 'a delight.']) });
+    const mark = await d.add({ id: 'actmark', art: firstLightMark, h: 0.63, mount: 'vfold', z: -0.10, click: false, strip: { len: 0.15, w: 0.035, top: 0.89 } });
     const shout = toyVoice(d);
     let ready = false;
     const tab = await d.tab({
@@ -333,26 +345,49 @@ function doorArt() { return { inner: K.door(-26, -96, 52, 96, { open: false }), 
 export const page2 = {
   id: 'p2', title: '2 · The Top of the World', kind: 'page',
   async run(d) {
-    await d.spread({ scene: 'kitchen', shot: 'wide', mood: 'morning', age: 0.03, cues: ['p2.words', 'p2.up', 'p2.lying1', 'p2.lying2', 'p2.capital', 'p2.end'], preload: ['p2.kid', 'p2.kid.small', 'p2.dad.last1', 'p2.dad.last2', 'p2.dad.really', 'p2.dad.groan'] });
+    const { kitchenPoint, kitchenSprite, KITCHEN } = await import('../art/top-of-the-world.js');
+    await d.spread({ scene: 'kitchen', shot: KITCHEN.shot, mood: 'morning', age: 0.03, cues: ['p2.words', 'p2.up', 'p2.lying1', 'p2.lying2', 'p2.capital', 'p2.end'], preload: ['p2.kid', 'p2.kid.small', 'p2.dad.last1', 'p2.dad.last2', 'p2.dad.really', 'p2.dad.groan'] });
     const wall = d.pieces.find(p => p.id === 'scenery-back-L' && p.spread === d.made);
-    // Toys to play with, nothing the story waits for: the fridge, its door
-    // opening on the milk and the eggs, and the cuckoo clock on the wall: pull
-    // its chain and the bird pops up over the roof and sings.
-    const fridge = await d.add({ id: 'fridge', art: fridgeArt, h: FRIDGE.h, x: -0.97, z: -0.12, click: false });
-    await d.flap({ id: 'fridgedoor', parent: fridge, atArt: [-58, -71], art: fridgeDoorArt, h: FRIDGE.h * 130 / FRIDGE.box[3], hinge: 'left', depth: 0.007, tapTo: 1.95, max: 2.5 });
-    const clock = await d.add({ id: 'clock', parent: wall, atArt: [40, -112], art: clockArt, h: CLOCK.h, depth: 0.006, click: false });
-    const bird = await d.add({ id: 'bird', parent: clock, atArt: [0, -40], art: birdArt, h: 0.032, depth: -0.003, click: false });
+    // The enamel cabinet and its lower door are independent stocks. The
+    // opening exposes the printed shelves instead of swapping the sprite.
+    const fridge = await d.add({
+      id: 'fridge', art: kitchenSprite('fridge', fridgeArt), h: KITCHEN.fridgeHeight, x: -0.94, z: 0.01, click: false,
+    });
+    await d.flap({
+      id: 'fridgedoor', parent: fridge, atArt: kitchenPoint('fridge', KITCHEN.lowerHinge),
+      art: kitchenSprite('door', fridgeDoorArt), h: KITCHEN.doorHeight, hinge: 'left', depth: 0.011, tapTo: 1.95, max: 2.5,
+    });
+    // Pulling the chain physically slides the bird out above the carved clock.
+    const clock = await d.add({
+      id: 'clock', parent: wall, atArt: [53, -137], art: kitchenSprite('clock', clockArt),
+      h: 0.26, depth: 0.01, click: false,
+    });
+    const bird = await d.add({
+      id: 'bird', parent: clock, atArt: kitchenPoint('clock', KITCHEN.birdDock),
+      art: kitchenSprite('bird', birdArt), h: 0.083, depth: -0.003, click: false,
+    });
     await d.tab({
-      id: 'chain', parent: clock, atArt: [14, -3], art: chainArt, h: 0.1, travel: 0.05,
+      id: 'chain', parent: clock, atArt: kitchenPoint('clock', KITCHEN.chainEye),
+      art: kitchenSprite('chain', chainArt), h: 0.13, depth: 0.014, travel: 0.055,
       onMove: s => { bird.slide = [0, smooth(s) * 0.18]; },
       on: kind => { if (kind === 'pulled') d.sfx.cuckoo(); },
     });
-    await d.add({ id: 'door', art: doorArt, h: 0.3, x: -0.25, z: -0.26 });
-    await d.add({ id: 'lamp', art: lampArt, h: 0.5, x: 1.0, z: -0.08 });
-    // dad, on a V-fold across the gutter, and you in his hands
-    const dad = await d.add({ id: 'dad', art: dadArt, state: {}, h: 0.64, mount: 'vfold', z: -0.17 });
-    // (behind his hands, on a clear strip that runs down behind him)
-    const kid = await d.add({ id: 'kid', parent: dad, atArt: [0, -112], art: kidArt, state: {}, h: 0.3, ax: 0, depth: -0.006, strip: { len: 0.42, top: 0.4 }, poke: (p, d) => d.sfx.laughTiny() });
+    await d.add({ id: 'door', art: kitchenSprite('pantry', doorArt), h: 0.47, x: -0.37, z: -0.33 });
+    await d.add({
+      id: 'lamp', art: kitchenSprite('lamp', lampArt), h: 0.48, x: 0.87, z: 0.00,
+      ax: kitchenPoint('lamp', [0.23, 1])[0],
+    });
+    // The seated pose is registered to Dad's new cupped hands. The same
+    // independent acetate strip now carries the tucked-knee print at the top.
+    const dad = await d.add({
+      id: 'dad', art: kitchenSprite('dad', dadArt, s => s.groan ? 'dad-groan' : 'dad'),
+      state: {}, h: 0.64, mount: 'vfold', z: -0.12,
+    });
+    const kid = await d.add({
+      id: 'kid', parent: dad, atArt: kitchenPoint('dad', KITCHEN.dadGrip),
+      art: kitchenSprite('kid', kidArt, s => s.up ? 'kid-up' : 'kid'), state: {}, h: 0.245, depth: -0.006,
+      strip: { len: 0.42, top: 0.4 }, poke: (p, d) => d.sfx.laughTiny(),
+    });
     // the tab that throws you: pull it and up you go; let go and there are his hands
     let H = 0.26;
     const up = await d.tab({
@@ -402,11 +437,13 @@ export const page2 = {
     const cap = d.say('p2.capital');
     await d.pull(up);
     await cap;
-    d.stage.moveCamera(d.POSE.wide, 1.8);
+    d.stage.moveCamera(KITCHEN.shot, 1.8);
     await d.say('p2.end');
     await d.pageEnd();
   },
 };
+
+import { bedtimePoint, bedtimeSprite, bedtimePainting, bedtimeWindowDebug, bedtimeWheel, bedtimeCord, preloadBedtime } from '../art/bedtime.js';
 
 // ------------------------------------------------------------------ Page 3 · The Fox on Page Four
 // What the fox says on page four: a burst with a bang in it, or (when somebody
@@ -434,7 +471,7 @@ export function pagePips(x, y, n) {
 // side and page four's right side are printed on the stand's book, under the
 // leaves, and the rest on both sides of the leaves. On page four: HELLO AGAIN,
 // and the fox's den, which he jumps up out of (it's empty: he's run off).
-const SB = { h: 0.32, box: [-79, -90, 158, 92], hinge: [0, -43], gap: 0.0025 };
+const SB = { h: 0.405, box: [-86, -102, 172, 111], hinge: [0, -51], gap: 0.0025 };
 const PAGE_L = 'M0 -80 L-75 -86 L-75 -6 L0 0 Z', PAGE_R = 'M0 -80 L75 -86 L75 -6 L0 0 Z';
 const flipX = s => `<g transform="scale(-1 1)">${s}</g>`;
 // what's printed on page n (0..3), on its left or right side, in the open book's coordinates
@@ -455,16 +492,16 @@ function printed(n, side) {
 function storyBookArt() {
   let inner = K.L(-30, 0, 0, -12, { sw: 3, stroke: C.wood }) + K.L(30, 0, 0, -12, { sw: 3, stroke: C.wood });
   inner += K.P(PAGE_L, { fill: C.paper, sw: 1.5 }) + K.P(PAGE_R, { fill: C.paper, sw: 1.5 });
-  return { inner: inner + printed(0, 'L') + printed(3, 'R'), box: SB.box };
+  return bedtimePainting({ inner: inner + printed(0, 'L') + printed(3, 'R'), box: SB.box }, 'storybook');
 }
 // Leaf i (1..3): the right side of page i, and on its back the left side of
 // page i + 1, printed mirrored, so it reads true once the leaf has gone over.
 function leafArt(i) {
-  return () => ({
+  return () => bedtimePainting({
     inner: K.P(PAGE_R, { fill: C.paper, sw: 1.5 }) + printed(i - 1, 'R'),
     back: flipX(K.P(PAGE_L, { fill: C.paper, sw: 1.5 }) + printed(i, 'L')),
-    box: [0, SB.box[1], SB.box[0] + SB.box[2], SB.box[3]],
-  });
+    box: [0, SB.box[1], SB.box[2] / 2, SB.box[3]],
+  }, 'leaf-' + i + '-front', 'leaf-' + i + '-back');
 }
 function mumSitArt(s) {
   const f = figure({ body: C.mum, hair: 'long', hairColor: '#6B4A34', legs: 'sit', arms: [55, 55], eyes: s.tired ? 'closed' : 'open', mouth: 'smile' });
@@ -483,20 +520,7 @@ const PAGE_STOPS = [0, -0.85, -1.7, -2.55];
 const BOOK = { x: -0.9, z: 0.02 };
 const FOX = { z: 0.13, home: -0.49, hide: -0.13 };
 // close on the left page while the reader works the little book and the fox
-const P3_LEFT = { pos: [-0.62, 1.4, 2.55], look: [-0.68, 0.2, 0] };
-function pageWheelArt() {
-  let s = `<circle cx="0" cy="0" r="50" fill="#E9D7B4" stroke="${C.ink}" stroke-width="1.6"/>`;
-  for (let i = 0; i < 48; i++) { const a = i * Math.PI / 24; s += K.L(Math.cos(a) * 46, Math.sin(a) * 46, Math.cos(a) * 50, Math.sin(a) * 50, { sw: 1.1, stroke: '#9C8668' }); }
-  s += `<circle cx="0" cy="0" r="40" fill="#F6EBD3" stroke="#9C8668" stroke-width="1"/>`;
-  for (let k = 0; k < 4; k++) {
-    const a0 = k * Math.PI / 2 + 0.25, a1 = a0 + 1.05, r = 32;
-    s += K.PL(`M${(Math.cos(a0) * r).toFixed(1)} ${(Math.sin(a0) * r).toFixed(1)} A${r} ${r} 0 0 1 ${(Math.cos(a1) * r).toFixed(1)} ${(Math.sin(a1) * r).toFixed(1)}`, { sw: 4, stroke: C.red });
-    const hx = Math.cos(a1) * r, hy = Math.sin(a1) * r, tx = -Math.sin(a1), ty = Math.cos(a1);
-    s += `<path d="M${(hx + tx * 7).toFixed(1)} ${(hy + ty * 7).toFixed(1)} L${(hx - ty * 6).toFixed(1)} ${(hy + tx * 6).toFixed(1)} L${(hx + ty * 6).toFixed(1)} ${(hy - tx * 6).toFixed(1)} Z" fill="${C.red}"/>`;
-  }
-  s += `<circle cx="0" cy="0" r="5" fill="#C9A35A" stroke="${C.ink}" stroke-width="1"/>`;
-  return { inner: s, box: [-52, -52, 104, 104] };
-}
+const P3_LEFT = { pos: [-0.54, 1.47, 2.72], look: [-0.59, 0.27, 0] };
 // You in bed: the bed with the covers over your legs, and you from the waist
 // up, on a pivot at your hips. A tab at the edge of the page sits you up.
 function bedArt() {
@@ -521,9 +545,6 @@ function kidUpArt(s) {
 function lamp3Art() {
   return { inner: K.L(0, -70, 0, 0, { sw: 2.4 }) + K.R(-12, -2, 24, 4, { fill: C.ink, sw: 1 }) + K.P('M-8 -70 L8 -70 L16 -54 L-16 -54 Z', { fill: C.yellow, sw: 1.4 }), box: [-18, -72, 36, 76] };
 }
-function cordArt() {
-  return { inner: K.L(0, -48, 0, -9, { sw: 1.2, stroke: '#7E6A52' }) + K.O(0, -5, 4.5, { fill: '#C98F5A', sw: 1.1 }), box: [-6, -50, 12, 51] };
-}
 // the slot the fox's strip runs in, printed on the left page
 function foxSlot(ctx, { xy }) {
   const [x0, y] = xy(FOX.home - 0.07, FOX.z), [x1] = xy(FOX.hide + 0.05, FOX.z);
@@ -539,10 +560,13 @@ function foxSlot(ctx, { xy }) {
 export const page3 = {
   id: 'p3', title: '3 · The Fox on Page Four', kind: 'page',
   async run(d) {
-    await d.spread({ scene: 'bedroom', shot: P3_LEFT, mood: 'lamp', age: 0.06, left: { draw: foxSlot }, cues: ['p3.intro', 'p3.fox', 'p3.again', 'p3.words', 'p3.sleep', 'p3.end'], preload: ['p3.mum.read', 'p3.mum.empty', 'p3.mum.there', 'p3.mum.cat', 'p3.mum.sleepy', 'p3.mum.end', 'p3.kid', 'p3.kid.again', 'p3.kid.fox', 'p3.kid.sleepy'] });
+    preloadBedtime();
+    await d.spread({ scene: 'fox-bedtime', shot: P3_LEFT, mood: 'lamp', age: 0.06, left: { draw: foxSlot }, cues: ['p3.intro', 'p3.fox', 'p3.again', 'p3.words', 'p3.sleep', 'p3.end'], preload: ['p3.mum.read', 'p3.mum.empty', 'p3.mum.there', 'p3.mum.cat', 'p3.mum.sleepy', 'p3.mum.end', 'p3.kid', 'p3.kid.again', 'p3.kid.fox', 'p3.kid.sleepy'] });
     // left: mum in her chair, the little book on its stand beside her, the
     // wheel that turns its pages, and the toy box
-    const mum = await d.add({ id: 'mum', art: mumSitArt, state: {}, h: 0.56, x: -0.46, z: -0.2, ax: 0 });
+    const mum = await d.add({ id: 'mum',
+      art: bedtimeSprite('mum', mumSitArt, s => s.tired ? 'mum-tired' : 'mum'),
+      state: {}, h: 0.59, x: -0.43, z: -0.24, ax: 0 });
     const book = await d.add({ id: 'storybook', art: storyBookArt, h: SB.h, x: BOOK.x, z: BOOK.z });
     // its leaves turn on one line, the spine: the first lies on top on the
     // right, the last on top once they're all over on the left
@@ -570,23 +594,29 @@ export const page3 = {
         over[i] = { side: th > Math.PI / 2, t };
       });
     };
-    const pages = await d.wheel({ id: 'pagewheel', art: pageWheelArt, h: 0.21, x: BOOK.x, z: PD / 2 - 0.035, under: true, stops: PAGE_STOPS, onMove: turnLeaves });
+    const pages = await d.wheel({ id: 'pagewheel', art: bedtimeWheel, h: 0.21, x: BOOK.x, z: PD / 2 - 0.035, under: true, stops: PAGE_STOPS, onMove: turnLeaves });
     turnLeaves(pages.movable.a);
-    await d.add({ id: 'toybox', art: toyboxArt, h: 0.15, x: -0.17, z: 0.22, poke: (p, d) => d.sfx.poke() });
+    await d.add({ id: 'toybox', art: bedtimeSprite('toybox', toyboxArt), h: 0.144, x: -0.17, z: 0.22, poke: (p, d) => d.sfx.poke() });
     // the fox, hiding behind the toy box (his tail gives him away), stands on a
     // strip in a slot; its tab sticks out of the left edge of the page. Only
     // the tab moves him: he's not a handle, and a tap just tugs the strip.
     const LEN = 760, out = 0.09;
     const strip = await d.tab({ id: 'foxtab', edge: 'left', z: FOX.z, out, head: 0.075, art: () => tabArt({ icon: 'arrow', len: LEN }), travel: FOX.hide - FOX.home, spring: false, detent: true, tap: false });
-    await d.add({ id: 'fox', parent: strip, atArt: [0, -(PW + out + FOX.hide) / (0.075 / 46)], art: foxArt, h: 0.11, stand: true, yaw: Math.PI / 2, depth: 0, click: false, handle: false });
+    await d.add({ id: 'fox', parent: strip, atArt: [0, -(PW + out + FOX.hide) / (0.075 / 46)], art: bedtimeSprite('fox', foxArt), h: 0.166, stand: true, yaw: Math.PI / 2, depth: 0, click: false, handle: false });
     // right: you in bed, the tab that sits you up, the lamp and its cord
-    const bed = await d.add({ id: 'bed', art: bedArt, h: 0.3, x: 0.6, z: 0.04, click: false });
-    await d.add({ id: 'pillow', parent: bed, atArt: [-50, -27], art: pillowArt, h: 0.05, depth: -0.009, click: false });
-    const kid = await d.add({ id: 'kid', parent: bed, atArt: [-14, -30], art: kidUpArt, state: { eyes: 'open' }, h: 0.21, depth: -0.005 });
+    await d.add({ id: 'bedroom-window', art: bedtimeSprite('window', bedtimeWindowDebug),
+      h: 0.62, x: 0.77, z: -0.22, click: false, light: 0.35 });
+    const bed = await d.add({ id: 'bed', art: bedtimeSprite('bed', bedArt), h: 0.31, x: 0.64, z: 0.135, click: false });
+    await d.add({ id: 'pillow', parent: bed, atArt: bedtimePoint('bed', [0.255, 0.555]),
+      art: bedtimeSprite('pillow', pillowArt), h: 0.058, depth: 0.004, click: false });
+    const kid = await d.add({ id: 'kid', parent: bed, atArt: bedtimePoint('bed', [0.48, 0.40]),
+      art: bedtimeSprite('kid', kidUpArt, s => s.eyes === 'closed' ? 'kid-asleep' : 'kid'),
+      state: { eyes: 'open' }, h: 0.215, depth: -0.007 });
     kid.spin = Math.PI / 2;
     const sit = await d.tab({ id: 'sittab', edge: 'right', z: 0.12, icon: 'arrow', spring: true, travel: 0.09, onMove: s => { kid.spin = Math.PI / 2 * (1 - smooth(s)); } });
-    const lamp = await d.add({ id: 'lamp', art: lamp3Art, h: 0.3, x: 0.16, z: -0.22 });
-    const cord = await d.tab({ id: 'cord', parent: lamp, atArt: [12, -55], art: cordArt, h: 0.085, travel: 0.035 });
+    const lamp = await d.add({ id: 'lamp', art: bedtimeSprite('lamp', lamp3Art), h: 0.46, x: 0.19, z: -0.105 });
+    const cord = await d.tab({ id: 'cord', parent: lamp, atArt: bedtimePoint('lamp', [0.67, 0.4]),
+      art: bedtimeCord, h: 0.10, travel: 0.035 });
 
     await d.say('p3.intro');
     // 1. Find the fox: turn the wheel, and the little book's leaves go over,
