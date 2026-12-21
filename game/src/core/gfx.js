@@ -121,6 +121,16 @@ void main() {
   gl_FragColor = vec4(sum / ws, max(smoothstep(0.5, 1.8, abs(c0)), clamp(near * 3.0 / float(TAPS), 0.0, 1.0)));
 }`;
 
+// the world as tired eyes see it: every point a disc, and every bright point a coin
+const FAR_FRAG = /* glsl */`
+${COMMON}
+uniform highp sampler2D uTex; uniform vec2 uPx; uniform float uR; varying vec2 vUv;
+void main() {
+  vec3 s = vec3(0.0); float w = 0.0, rot = ign(gl_FragCoord.xy) * 6.2831853;
+  for (int i = 0; i < TAPS; i++) { vec3 t = texture(uTex, vUv + vogel(i, float(TAPS), rot) * uR * uPx).rgb; float l = luma(t), k = 1.0 + l * l * 0.9; s += t * k; w += k; }
+  gl_FragColor = vec4(s / w, 1.0);
+}`;
+
 // evens out the grain that a small number of samples leaves in the blur
 const TENT_FRAG = /* glsl */`
 uniform highp sampler2D uTex; uniform vec2 uPx; varying vec2 vUv;
@@ -133,17 +143,33 @@ void main() {
 const FINAL_FRAG = /* glsl */`
 ${COMMON}
 uniform highp sampler2D uTex, uBloom, uDof; uniform vec4 uGrade; uniform vec3 uShadowTint, uHighTint; uniform vec2 uRes; uniform float uTime, uExpo, uLid, uFade, uBloomK, uSoft, uDream;
+uniform highp sampler2D uFar; uniform vec4 uSpecs, uEyes;     // how far down, how big, how tilted, how far apart; how much there is of them, how bad the eyes are without, wet eyes
 varying vec2 vUv;
+float rbox(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
+float lens(vec2 p) { float a = uSpecs.w; return rbox(vec2(abs(p.x) - mix(0.385, 0.445, a), p.y), vec2(mix(0.478, 0.372, a), mix(0.452, 0.335, a)), mix(0.37, 0.30, a)); }
 vec3 neutral(vec3 c) {                    // keeps the dyed papers their own colour, and lets white go softly
   float s = 0.66; float p = max(c.r, max(c.g, c.b)); if (p < s) return c;
   float d = 1.0 - s, np = 1.0 - d * d / (p + d - s); c *= np / p;
   float g = 1.0 - 1.0 / (0.10 * (p - np) + 1.0); return mix(c, vec3(np), g);
 }
 void main() {
-  vec4 df = texture(uDof, vUv);
-  vec3 c = mix(dec(texture(uTex, vUv).rgb), df.rgb, clamp(df.a + uSoft, 0.0, 1.0));
+  vec2 uv = vUv; float gone = 0.0, rim = 0.0; vec3 rimc = vec3(0.0);
+  if (uEyes.x > 0.001) {                  // your glasses: sharp through them, soft past them
+    vec2 p = (vUv - 0.5) * vec2(1.7778, 1.0); p.y -= uSpecs.x; float cr = cos(uSpecs.z), sr = sin(uSpecs.z), a = uSpecs.w; p = vec2(cr * p.x + sr * p.y, cr * p.y - sr * p.x) / uSpecs.y;
+    float d = lens(p), e = 0.004, w = mix(0.024, 0.0155, a), s = mix(0.030, 0.007, a); vec2 g = vec2(lens(p + vec2(e, 0.0)) - d, lens(p + vec2(0.0, e)) - d); g /= max(length(g), 1e-5);
+    float b = abs(length(p - vec2(0.0, 0.010)) - 0.086); b = max(b, 0.045 - p.y); vec2 gb = normalize(p - vec2(0.0, 0.010) + 1e-5) * sign(length(p - vec2(0.0, 0.010)) - 0.086);
+    float db = mix(9.0, b, step(0.5, a)); gone = smoothstep(-s * 0.6, s * 0.6, d); uv -= g * smoothstep(-0.16, 0.0, d) * (1.0 - gone) * 0.012 * uSpecs.y * mix(smoothstep(0.0, 0.16, abs(p.x)), 1.0, a);
+    float q = abs(d); if (db < q) { q = db; d = db; g = gb; }
+    rim = smoothstep(w + s, w - s, q) * uEyes.x; float k = clamp(d / w, -1.0, 1.0); vec3 n = vec3(g * k, sqrt(max(0.0, 1.0 - k * k))), L = normalize(vec3(-0.55, 0.75, 0.45));
+    rimc = vec3(0.17, 0.018, 0.013) * (0.22 + 1.5 * max(dot(n, L), 0.0)) + vec3(1.0, 0.78, 0.55) * pow(max(dot(reflect(-L, n), vec3(0.0, 0.0, 1.0)), 0.0), 18.0) * mix(0.10, 0.5, a);
+    gone *= uEyes.y;
+  }
+  vec4 df = texture(uDof, uv);
+  vec3 c = mix(dec(texture(uTex, uv).rgb), df.rgb, clamp(df.a + uSoft, 0.0, 1.0));
+  float fz = max(gone, uEyes.z); if (fz > 0.001) c = mix(c, texture(uFar, vUv).rgb, fz);
   vec3 bl = texture(uBloom, vUv).rgb;
   c = mix(c, bl, uBloomK) + bl * uDream;
+  c = mix(c, rimc, rim);
   c *= uExpo;
   vec2 q = vUv - 0.5; q.x *= 1.12;
   float vg = 1.0 - smoothstep(0.32, 0.98, length(q)) * uGrade.w; c *= vg;
@@ -218,7 +244,7 @@ export class Gfx {
     this.lampCam = new THREE.PerspectiveCamera(100, 1, 0.12, 7); this.lampCam.layers.set(CASTS);
     this.sunAt = new THREE.Vector3(0, 0.3, 0); this.sunWide = 2.15; this.lampAim = new THREE.Vector3(0, 0, 0);
     this.focus = 3; this.aperture = 0; this.time = 0;
-    this.look = { expo: 1, sat: 1.04, contrast: 0.22, grain: 0.035, vig: 0.42, bloom: 0.055, shadow: new THREE.Color(0.97, 1.0, 1.05), high: new THREE.Color(1.02, 1.0, 0.97), lid: 0, fade: 0, soft: 0, dream: 0, bleed: 1.15, radius: 0.5 };
+    this.look = { expo: 1, sat: 1.04, contrast: 0.22, grain: 0.035, vig: 0.42, bloom: 0.055, shadow: new THREE.Color(0.97, 1.0, 1.05), high: new THREE.Color(1.02, 1.0, 0.97), lid: 0, fade: 0, soft: 0, dream: 0, specs: null, wet: 0, bleed: 1.15, radius: 0.5 };
     this.list = []; this.quadScene = new THREE.Scene(); this.quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false; this.quadScene.add(this.quad);
     const q = (frag, u, defines = {}) => new THREE.ShaderMaterial({ vertexShader: FULL_VERT, fragmentShader: frag, defines, depthTest: false, depthWrite: false, blending: THREE.NoBlending,
@@ -230,8 +256,9 @@ export class Gfx {
       down: q(DOWN_FRAG, { uTex: null, uPx: V2(), uFirst: 0 }),
       up: q(UP_FRAG, { uTex: null, uAdd: null, uPx: V2(), uK: 0.6 }),
       dof: q(DOF_FRAG, { uTex: null, uPre: null, uPx: V2(), uLens: V4() }, { TAPS: 24 }),
+      far: q(FAR_FRAG, { uTex: null, uPx: V2(), uR: 12 }, { TAPS: 40 }),
       tent: q(TENT_FRAG, { uTex: null, uPx: V2() }),
-      final: q(FINAL_FRAG, { uTex: null, uBloom: null, uDof: null, uGrade: V4(), uShadowTint: new THREE.Color(), uHighTint: new THREE.Color(), uRes: V2(), uTime: 0, uExpo: 1, uLid: 0, uFade: 0, uBloomK: 0.05, uSoft: 0, uDream: 0 }),
+      final: q(FINAL_FRAG, { uTex: null, uBloom: null, uDof: null, uGrade: V4(), uShadowTint: new THREE.Color(), uHighTint: new THREE.Color(), uRes: V2(), uTime: 0, uExpo: 1, uLid: 0, uFade: 0, uBloomK: 0.05, uSoft: 0, uDream: 0, uFar: null, uSpecs: new THREE.Vector4(0, 1, 0, 0), uEyes: V4() }),
       peek: q(PEEK_FRAG, { uTex: null, uExpo: 1 }),
       fiber: q(FIBER_FRAG, {}),
     };
@@ -274,12 +301,12 @@ export class Gfx {
     if (!force && W === this.W && H === this.H) return;
     this.W = W; this.H = H; const hw = this.hw = W >> 1, hh = this.hh = H >> 1;
     this.r.setSize(W, H, false);
-    for (const t of [this.main, this.pre, this.gi1, this.gi2, this.dof, this.dof2, ...(this.mips || []), ...(this.ups || [])]) t?.dispose();
+    for (const t of [this.main, this.pre, this.gi1, this.gi2, this.dof, this.dof2, this.far1, this.far2, ...(this.mips || []), ...(this.ups || [])]) t?.dispose();
     const rt = (w, h, o = {}) => new THREE.WebGLRenderTarget(w, h, { type: HALF, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, generateMipmaps: false, ...o });
     this.main = rt(W, H, { depthBuffer: true, samples: this.t.msaa });
     this.pre = rt(hw, hh, { depthBuffer: true, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
     this.gi1 = rt(hw, hh); this.gi2 = rt(hw, hh); this.dof = rt(hw, hh); this.dof2 = rt(hw, hh);
-    this.mips = []; this.ups = [];
+    this.far1 = rt(hw >> 1, hh >> 1); this.far2 = rt(hw >> 1, hh >> 1); this.mips = []; this.ups = [];
     for (let i = 0, a = hw, b = hh; i < 6 && b >= 4; i++, a >>= 1, b >>= 1) { this.mips.push(rt(a, b)); this.ups.push(rt(a, b)); }
     this.fresh = true;
     U.uScreen.value.set(W, H, hw, hh);
@@ -335,6 +362,8 @@ export class Gfx {
     const T = M.tent.uniforms; T.uTex.value = this.dof.texture; T.uPx.value.set(1 / this.hw, 1 / this.hh); this.pass(M.tent, this.dof2);
     const F = M.final.uniforms; F.uTex.value = this.main.texture; F.uBloom.value = up.texture; F.uDof.value = this.dof2.texture; F.uGrade.value.set(L.sat, L.contrast, L.grain, L.vig);
     F.uShadowTint.value.copy(L.shadow); F.uHighTint.value.copy(L.high); F.uTime.value = this.time; F.uExpo.value = L.expo; F.uLid.value = L.lid; F.uFade.value = L.fade; F.uBloomK.value = L.bloom; F.uSoft.value = L.soft; F.uDream.value = L.dream;
+    const G = L.specs, k = G?.k ?? 0; F.uEyes.value.set(k, G?.blur ?? 1, L.wet, 0); if (k > 0) F.uSpecs.value.set(G.y, G.z, G.roll, G.apart); F.uFar.value = this.far2.texture;
+    if (k > 0.001 || L.wet > 0.001) { const W = this.far1.width, H = this.far1.height, E = M.far.uniforms; E.uTex.value = this.mips[1].texture; E.uPx.value.set(1 / W, 1 / H); E.uR.value = H * 0.046 * (G?.far ?? 1); this.pass(M.far, this.far1); T.uTex.value = this.far1.texture; T.uPx.value.set(1 / W, 1 / H); this.pass(M.tent, this.far2); }
     this.pass(M.final, null);
     if (!this.peeking && (this.peekAt = (this.peekAt ?? 0) - Math.max(dt, 0.016)) <= 0) this.peek();
     this.fresh = false;

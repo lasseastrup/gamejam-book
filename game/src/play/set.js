@@ -47,7 +47,7 @@ export class Set3 {
   // .g moves it about, .turn looks round, .lean is how far up it stands (radians). h: how tall it is, w: how far it reaches towards the gutter
   prop(side, { x, y, h, w = 0.1, lean = 1.45, turn = 0, z = 0.004 }) {
     const page = side > 0 ? this.R.g : this.L.g, g = new THREE.Group(), up = new THREE.Group(); g.name = 'prop'; g.position.set(x, y, z); g.add(up); page.add(g); Object.assign(g, { up, lean, turn, parts: [], k: 1 });
-    g.set = () => { const th = this.j.th ?? 0, room = th > 1.5 ? 9 : Math.max(0.0, (Math.abs(g.position.x) - w) * Math.tan(th) - 0.03), a = Math.min(g.lean, Math.asin(Math.min(1, room / h)) * 0.86 + 0.012); g.k = a / g.lean; up.rotation.x = a; g.rotation.z = g.turn; for (const f of g.parts) f.scale.z = Math.max(0.04, Math.min(1, th / 1.2)); };
+    g.set = () => { const th = this.j.th ?? 0, room = th > 1.5 ? 9 : Math.max(0.0, (Math.abs(g.position.x) - w) * Math.tan(th) - 0.03), a = Math.min(g.lean, Math.asin(Math.min(1, room / h)) * 0.86 + 0.012 + 0.22 * clamp((th - 1.5) / 0.9)); g.k = a / g.lean; up.rotation.x = a; g.rotation.z = g.turn; for (const f of g.parts) f.scale.z = Math.max(0.04, Math.min(1, th / 1.2)) * (g.slim ?? 1); };
     this.press.push({ press: () => g.set() }); return g;
   }
   // on the crease of a V: two leaves (.L and .R) that lie in one plane while the book is open, so the pair can turn, slide
