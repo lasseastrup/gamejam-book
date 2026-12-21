@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { cut, put, circ, poly, ring, ink, rr, rnd, reseed, piece, blob, rect } from '../paper/sheet.js';
 import { honey, ballProfile, fern, sheet, stroke, curve, lerp, at } from '../paper/kit.js';
-import { clamp01 } from '../core/light.js';
+import { clamp01, smooth } from '../core/light.js';
+import { Ribbon } from '../paper/ribbon.js';
 const { sin, cos, PI, max, min, abs } = Math;
 
 // A pleated fan that springs from the gutter: glued to both pages, folds up
@@ -50,5 +51,21 @@ export const act2 = {
     } };
   },
 };
-export const act3 = blankAct(8), act4 = blankAct(9), act5 = blankAct(19);
+// ---- from here on every mark is one strip of red paper, standing on its edge
+// Act III: an empty white page, and the question from before. Wind it up, and it's a full stop
+const HOOK = (() => { const p = [[0, 0]]; let x = 0, y = 0; const N = 120, L = 1.34; for (let i = 1; i <= N; i++) { const t = i / N, u = max(0, (t - 0.28) / 0.72), a = t < 0.13 ? PI / 2 : u <= 0 ? lerp(PI / 2, 0.62, smooth(min(1, (t - 0.13) / 0.15))) : 0.62 + (PI + 0.62) * u; x += cos(a) * L / N; y += sin(a) * L / N; p.push([x, y]); } return p; })();
+export const act3 = {
+  hour: 8, light: { az: -70, el: 40, leaf: 0, sun: [0.42, 0.44, 0.48], sky: [0.66, 0.68, 0.73], room: [0.42, 0.44, 0.49], expo: 1.02, bloom: 0.03, vig: 0.36, sat: 0.95 },
+  shot: { p: [0.42, 1.22, 2.45], t: [0.0, 0.42, 0], fov: 32, ap: 0.016 },
+  build(S) {
+    const g = S.pin({ z: 0, y: 0.006, w: 0.26, low: 0.10, R: 0.11 }), r = new Ribbon(HOOK, { deep: 0.16, foot: 0.052, pitch: 0.0145 }); g.add(r.g); g.parts.push(r.g); S.press.push(r); 
+    let k = 0, sw = 0, sv = 0, roll = 0; const wind = S.grab({ min: 0, max: 1, reach: 0.26, wide: 1.4, weight: 0.14, rest: (t, v) => t + v * 0.25 > 0.62 ? 1 : 0, stiff: 14, damp: 7, at: t => { const u = 1 - t, q = r.at(r.L * u); return S.w(g, q[0], q[1] + 0.06, 0); }, set: (t, d) => { k = t; sv += d * 1.2; if (Math.floor(t * 26) !== Math.floor((t - d) * 26)) S.st.sfx('ratchet', { vol: 0.2 }); } });
+    S.every.push((dt, t) => { sv += (-sw * 60 - sv * 5) * dt; sw += sv * dt; const q = clamp01(k), e = q * q * (3 - 2 * q); if (abs(sw) > 1e-4 || e !== r.k) r.draw(e, (sw + sin(t * 0.9) * 0.006) * (1 - q)); roll *= Math.exp(-dt * 1.6); r.g.rotation.z = 0; r.g.position.x = lerp(0, r.R, smooth(clamp01((e - 0.8) / 0.2))) + sin(t * 5) * roll * 0.02; });
+    return { wind, r, states: { rolled: () => { wind.move(1); r.draw(1); } }, async play(st) {
+      st.voice.ready('act3.*', 'p7.*'); st.shot(act3.shot, 3.0); await st.wait(1.8); await st.say('act3.change'); await st.wait(0.2); await st.reach(wind, 1, { d: 2.4 }); wind.on = false; st.hands.drop(); wind.goal = 1; await st.until(() => wind.t > 0.985, { auto: () => {} }); roll = 1; st.sfx('settle', { vol: 0.4 }); st.shot({ p: [0.16, 0.66, 1.75], t: [0.0, 0.17, 0], f: [0, 0.08, 0.05], fov: 31, ap: 0.022 }, 4.5); await st.wait(1.6); st.words.clear();
+      await st.yours.say({ mark: '.', actor: 'act3.card' }); await st.wait(1.4);
+    } };
+  },
+};
+export const act4 = blankAct(9), act5 = blankAct(19);
 void [put, circ, ring, curve, clamp01];

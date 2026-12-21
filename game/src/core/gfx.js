@@ -166,6 +166,11 @@ void main() {
   gl_FragColor = vec4(c, 1.0);
 }`;
 
+// a postage stamp of the picture, to read back: how bright is it behind the words?
+const PEEK_FRAG = /* glsl */`
+uniform highp sampler2D uTex; uniform float uExpo; varying vec2 vUv;
+void main() { vec3 c = texture(uTex, vUv).rgb * uExpo; float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); gl_FragColor = vec4(vec3(pow(l / (l + 0.35) * 1.35, 0.4545)), 1.0); }`;
+
 const FIBER_FRAG = /* glsl */`
 varying vec2 vUv;
 float h21(vec2 p, float per) { p = mod(p, per); vec3 q = fract(vec3(p.xyx) * 0.1031 + 0.071); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -227,12 +232,14 @@ export class Gfx {
       dof: q(DOF_FRAG, { uTex: null, uPre: null, uPx: V2(), uLens: V4() }, { TAPS: 24 }),
       tent: q(TENT_FRAG, { uTex: null, uPx: V2() }),
       final: q(FINAL_FRAG, { uTex: null, uBloom: null, uDof: null, uGrade: V4(), uShadowTint: new THREE.Color(), uHighTint: new THREE.Color(), uRes: V2(), uTime: 0, uExpo: 1, uLid: 0, uFade: 0, uBloomK: 0.05, uSoft: 0, uDream: 0 }),
+      peek: q(PEEK_FRAG, { uTex: null, uExpo: 1 }),
       fiber: q(FIBER_FRAG, {}),
     };
     // the paper's grain, made once
     const f = new THREE.WebGLRenderTarget(512, 512, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping });
     f.texture.anisotropy = Math.min(8, r.capabilities.getMaxAnisotropy());
     this.pass(this.m.fiber, f); U.uFiber.value = f.texture;
+    this.stamp = new THREE.WebGLRenderTarget(16, 9, { depthBuffer: false, generateMipmaps: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); this.stampBuf = new Uint8Array(16 * 9 * 4); this.behind = null;
     // the room far behind everything
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(30, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false,
       uniforms: { uEnv: U.uEnv, uEnvTurn: U.uEnvTurn, uGain: { value: new THREE.Color(1, 1, 1) }, uBlur: { value: 1.2 }, uBall: U.uBall, uBallCol: U.uBallCol },
@@ -329,6 +336,12 @@ export class Gfx {
     const F = M.final.uniforms; F.uTex.value = this.main.texture; F.uBloom.value = up.texture; F.uDof.value = this.dof2.texture; F.uGrade.value.set(L.sat, L.contrast, L.grain, L.vig);
     F.uShadowTint.value.copy(L.shadow); F.uHighTint.value.copy(L.high); F.uTime.value = this.time; F.uExpo.value = L.expo; F.uLid.value = L.lid; F.uFade.value = L.fade; F.uBloomK.value = L.bloom; F.uSoft.value = L.soft; F.uDream.value = L.dream;
     this.pass(M.final, null);
+    if (!this.peeking && (this.peekAt = (this.peekAt ?? 0) - Math.max(dt, 0.016)) <= 0) this.peek();
     this.fresh = false;
+  }
+  // how bright it is where the words float (0..1), a few times a second and without ever waiting for the graphics card
+  peek() {
+    this.peekAt = 0.22; const m = this.m.peek.uniforms, r = this.r; m.uTex.value = this.mips[Math.min(4, this.mips.length - 1)].texture; m.uExpo.value = this.look.expo * (1 - this.look.fade) * (1 - this.look.lid); this.pass(this.m.peek, this.stamp); r.setRenderTarget(null);
+    this.peeking = true; r.readRenderTargetPixelsAsync(this.stamp, 0, 0, 16, 9, this.stampBuf).then(b => { let s = 0, n = 0; for (let y = 6; y < 9; y++) for (let x = 4; x < 12; x++) { s += b[(y * 16 + x) * 4]; n++; } this.behind = s / n / 255; }).catch(() => { this.noPeek = true; }).finally(() => { this.peeking = !!this.noPeek; });
   }
 }

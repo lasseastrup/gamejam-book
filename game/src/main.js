@@ -16,8 +16,8 @@ await Promise.all([document.fonts.load('600 60px Fraunces'), document.fonts.load
 await st.load(spreads, coverFoil(st.reads)); load(0.8); st.foley = new Foley(st); st.score = new Score(st); st.onWake = () => { st.foley.start(); st.score.start(); };
 st.saveAt = i => { store.set('at', i); };
 
-// what the sky does to the ink of the words
-let dark = null; st.dark = () => { const l = st.light.now, e = (l.sky.g * 1.6 + l.sun.g * 0.5 + l.lamp * 0.05) * (st.gfx.look.expo || 1), d = st.inkDark ?? e < 0.55; if (d !== dark) { dark = d; document.body.classList.toggle('night', d); } };
+// the ink of the words goes by how bright it is behind them
+let dark = null; st.dark = () => { const l = st.light.now, B = st.gfx.behind, e = B ?? (l.sky.g * 1.6 + l.sun.g * 0.5 + l.lamp * 0.05) * (st.gfx.look.expo || 1), d = st.inkDark ?? (dark === null ? e < 0.5 : dark ? e < 0.57 : e < 0.45); if (d !== dark) { dark = d; document.body.classList.toggle('night', d); } };
 
 // quality follows the machine: slower than 27 frames a second for a while, one step down
 let slow = 0, fast = 0, last = 0, warm = 0; const loop = t => {
