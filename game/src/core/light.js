@@ -54,6 +54,9 @@ export function lightFor(hour, own) {
   return l;
 }
 
+// between two of a page's own lights
+export const between = (a, b, t) => { const o = {}; for (const k in a) { const q = b[k] ?? a[k]; o[k] = Array.isArray(a[k]) ? a[k].map((x, i) => lerp(x, q[i], t)) : lerp(a[k], q, t); } return o; };
+
 export async function loadRoom(url) {
   const img = new Image(); img.decoding = 'async'; img.src = url; await img.decode();
   const w = img.width, h = img.height, cv = document.createElement('canvas'); cv.width = w; cv.height = h;

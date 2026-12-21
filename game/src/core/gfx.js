@@ -3,7 +3,7 @@
 // and then the lens: focus, glow, grade, eyelids.
 import * as THREE from 'three';
 import { U, setTaps } from './material.js';
-import { COMMON, FULL_VERT } from './glsl.js';
+import { BALL, COMMON, FULL_VERT } from './glsl.js';
 
 const HALF = THREE.HalfFloatType;
 export const SOLID = 0, CASTS = 1, CLEAR = 2;          // what a mesh takes part in
@@ -193,10 +193,12 @@ void main() {
 
 const SKY_FRAG = /* glsl */`
 ${COMMON}
+${BALL}
 uniform sampler2D uEnv; uniform float uEnvTurn; uniform vec3 uGain; uniform float uBlur; varying vec3 vD;
 void main() {
   vec3 d = normalize(vD); float u = atan(d.z, d.x) / (2.0 * PI) + 0.5 + uEnvTurn, v = asin(clamp(d.y, -1.0, 1.0)) / PI + 0.5;
-  gl_FragColor = vec4(enc(min(textureLod(uEnv, vec2(u, v), uBlur).rgb, vec3(14.0)) * uGain), 1.0);
+  float b = dot(cameraPosition, d), t = -b + sqrt(max(b * b - dot(cameraPosition, cameraPosition) + 11.5, 0.0)); vec3 P = cameraPosition + d * t;   // the walls, about as far as walls are
+  gl_FragColor = vec4(enc(min(textureLod(uEnv, vec2(u, v), uBlur).rgb, vec3(14.0)) * uGain + ballLight(P, -normalize(P)) * vec3(1.9, 1.7, 1.5)), 1.0);
 }`;
 
 export class Gfx {
@@ -233,7 +235,7 @@ export class Gfx {
     this.pass(this.m.fiber, f); U.uFiber.value = f.texture;
     // the room far behind everything
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(30, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false,
-      uniforms: { uEnv: U.uEnv, uEnvTurn: U.uEnvTurn, uGain: { value: new THREE.Color(1, 1, 1) }, uBlur: { value: 1.2 } },
+      uniforms: { uEnv: U.uEnv, uEnvTurn: U.uEnvTurn, uGain: { value: new THREE.Color(1, 1, 1) }, uBlur: { value: 1.2 }, uBall: U.uBall, uBallCol: U.uBallCol },
       vertexShader: 'varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * viewMatrix * vec4(position + cameraPosition, 1.0); }', fragmentShader: SKY_FRAG }));
     this.sky.frustumCulled = false; this.sky.renderOrder = 100; this.sky.layers.set(CLEAR); this.scene.add(this.sky);
     this.setTier(tier);

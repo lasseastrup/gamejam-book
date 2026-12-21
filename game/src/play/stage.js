@@ -61,6 +61,7 @@ export class Stage {
   // small lights belong to the spread they're on; four can burn at once
   glowing() {
     let n = 0; for (const S of this.sets) { if (!S || !S.j.g.visible) continue; for (const g of S.glows) { if (n > 3) break; const k = g.k * S.open; if (k < 0.004) continue; g.obj.getWorldPosition(gv); U.uGlowPos.value[n].set(gv.x, gv.y, gv.z, g.R); U.uGlowColor.value[n].setRGB(g.col[0] * k, g.col[1] * k, g.col[2] * k); n++; } } for (; n < 4; n++) U.uGlowColor.value[n].setRGB(0, 0, 0);
+    U.uBall.value.w = 0; for (const S of this.sets) if (S?.ball && S.j.g.visible) { const b = S.ball; b.obj.getWorldPosition(gv); U.uBall.value.set(gv.x, gv.y, gv.z, b.k * Math.max(0, S.open * 2 - 1)); U.uBallCol.value.set(...(b.col ?? [1, 0.93, 0.8]), b.turn ?? 0); }
   }
   draw(dt) { this.gfx.render(dt); this.lure(dt); }
   // the hint: a ring that starts where to take hold and goes where it wants to go

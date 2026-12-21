@@ -19,6 +19,7 @@ export const U = {
   uBounce: { value: new THREE.Color(0.2, 0.19, 0.17) },
   uGI: { value: null }, uPre: { value: null }, uScreen: { value: new THREE.Vector4(1, 1, 1, 1) }, uGIOn: { value: 0 },
   uCookie: { value: new THREE.Vector3(0, 1, 0) }, uWin: { value: new THREE.Vector4(2.3, 1.75, 0.05, 1) },
+  uBall: { value: new THREE.Vector4(0, 1, 0, 0) }, uBallCol: { value: new THREE.Vector4(1, 0.95, 0.85, 0) },
   uTime: { value: 0 },
   uFiber: { value: null },
   uEnv: { value: null }, uEnvGain: { value: 1 }, uEnvTurn: { value: 0 },
@@ -95,7 +96,7 @@ uniform vec3 uTint;
 uniform float uThin, uRough, uAge, uLift, uGrain;
 uniform vec3 uGlowIn;       // light from inside, behind the paper
 #ifdef HOLE
-uniform vec4 uHole;         // middle and radii of an oval cut out of the sheet
+uniform vec4 uHole;         // middle and radii of an oval cut out of the sheet (below 0: only the oval is left; w 0: only a stretch of it, x +- z)
 #endif
 #ifdef RELIEF
 uniform sampler2D uArt, uArtN;
@@ -115,7 +116,7 @@ varying vec2 vU;
 
 void main() {
 #ifdef HOLE
-  { vec2 h = (vU - uHole.xy) / uHole.zw; float q = dot(h, h); if (uHole.z > 0.0 ? q < 1.0 : q > 1.0) discard; }
+  if (uHole.w == 0.0) { if (abs(vU.x - uHole.x) > uHole.z) discard; } else { vec2 h = (vU - uHole.xy) / uHole.zw; float q = dot(h, h); if (uHole.z > 0.0 ? q < 1.0 : q > 1.0) discard; }
 #endif
   vec3 Ng = normalize(vN);
   if (!gl_FrontFacing) Ng = -Ng;
@@ -185,6 +186,7 @@ void main() {
   float low = exp(-max(vP.y - 0.05, 0.0) * 1.5);
   vec3 bounce = uBounce * (0.5 - 0.5 * N.y) * (0.35 + 0.65 * low);
   lit += (sky + bounce) * alb * mb + gi.rgb * alb;
+  lit += ballLight(vP, N) * alb;
   lit += uGlowIn * alb;
   // the faint sheen of paper seen edge-on
   float fr = pow(1.0 - max(dot(N, V), 0.0), 4.0);
@@ -280,7 +282,7 @@ void main() {
   vec4 gi = gather(dot(vP - cameraPosition, vFwd()), normalize((viewMatrix * vec4(Ng, 0.0)).xyz));
   float nv = max(dot(N, V), 0.0);
   vec3 F = F0 + (max(vec3(1.0 - rough), F0) - F0) * pow(1.0 - nv, 5.0);
-  lit += (skyLight(N) * gi.a + gi.rgb) * dif;
+  lit += (skyLight(N) * gi.a + gi.rgb + ballLight(vP, N)) * dif;
   spec += env(reflect(-V, N), rough) * mix(1.0, gi.a, 0.8);
   vec3 c = lit + spec * F + uSheen * pow(1.0 - nv, 3.0) * skyLight(N) * alb;
   gl_FragColor = vec4(enc(c + emit), 1.0);
@@ -308,7 +310,7 @@ void main() {
 const CUT = /* glsl */`
 #ifdef HOLE
 varying vec2 vU; uniform vec4 uHole;
-void cutHole() { vec2 h = (vU - uHole.xy) / uHole.zw; float q = dot(h, h); if (uHole.z > 0.0 ? q < 1.0 : q > 1.0) discard; }
+void cutHole() { if (uHole.w == 0.0) { if (abs(vU.x - uHole.x) > uHole.z) discard; return; } vec2 h = (vU - uHole.xy) / uHole.zw; float q = dot(h, h); if (uHole.z > 0.0 ? q < 1.0 : q > 1.0) discard; }
 #else
 void cutHole() {}
 #endif
@@ -321,7 +323,7 @@ void main() { cutHole(); vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; gl
 
 const shared = keys => Object.fromEntries(keys.map(k => [k, U[k]]));
 const LIGHTS = ['uSunDir', 'uSunColor', 'uSunVP', 'uSunMap', 'uSunDepth', 'uSunInfo', 'uSunOn', 'uLampPos', 'uLampColor', 'uLampVP', 'uLampMap', 'uLampDepth',
-  'uLampInfo', 'uLampOn', 'uLampSize', 'uGlowPos', 'uGlowColor', 'uSH', 'uBounce', 'uGI', 'uPre', 'uScreen', 'uGIOn', 'uCookie', 'uWin'];
+  'uLampInfo', 'uLampOn', 'uLampSize', 'uGlowPos', 'uGlowColor', 'uSH', 'uBounce', 'uGI', 'uPre', 'uScreen', 'uGIOn', 'uCookie', 'uWin', 'uBall', 'uBallCol'];
 
 export const ALL = new Set();                  // every material made, so quality changes reach them
 function make(frag, vert, uniforms, defines, opts = {}) {

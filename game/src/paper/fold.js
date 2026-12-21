@@ -41,7 +41,7 @@ export class VFold {
   constructor({ z = 0, a = 75, b = 90 } = {}) {
     Object.assign(this, { z, a: a * D, b: b * D });
     this.g = new THREE.Group(); this.right = new THREE.Group(); this.left = new THREE.Group(); this.g.add(this.right, this.left);
-    this.crease = new Joint('crease'); this.g.add(this.crease.g); this.c = V(0, 1, 0); const n = `V${z}/${a}`; this.right.name = n + 'R'; this.left.name = n + 'L';
+    this.crease = new Joint('crease'); this.g.add(this.crease.g); this.stem = new THREE.Group(); this.stem.name = 'stem'; this.g.add(this.stem); this.c = V(0, 1, 0); const n = `V${z}/${a}`; this.right.name = n + 'R'; this.left.name = n + 'L'; this.right.userData.fold = this.left.userData.fold = this; this.lift = 1;
   }
   pose(k) {
     const { a, b } = this, ca = cos(a), sa = sin(a), aR = V(k.R.x * sa, k.R.y * sa, ca), aL = V(-aR.x, aR.y, ca);
@@ -50,7 +50,9 @@ export class VFold {
     const p = sa * k.c, r = sqrt(p * p + ca * ca), ph = atan2(ca, p), d = acos(max(-1, min(1, cos(b) / r))), t = a <= PI / 2 ? ph - d : ph + d;
     const c = this.c.set(0, cos(t), sin(t)), o = V(0, 0, this.z);
     const across = q => q.clone().addScaledVector(c, -c.dot(q)).normalize(), inPaper = q => c.clone().addScaledVector(q, -c.dot(q)).normalize();
+    setFrame(this.stem, o, V(1, 0, 0), c.clone());                  // the crease itself: x to the right, y up along it
     setFrame(this.right, o, aR, inPaper(aR)); setFrame(this.left, o, aL.clone().negate(), inPaper(aL));
+    { const n = V().crossVectors(aR, inPaper(aR)), d = -n.x * k.c + n.y * k.s; this.lift = sqrt(max(0, 1 - d * d)); }      // how far off the page it stands: 0 lying, 1 upright
     // the crease as a joint, on the side the V opens to: z runs down it, y out of it
     const rp = across(aR), y = V(0, rp.y, rp.z), ln = y.length();
     if (ln > 1e-6) { y.multiplyScalar(1 / ln); const x = V().crossVectors(y, c).negate(); setFrame(this.crease.g, o, x, y); this.crease.pose(2 * atan2(Math.abs(rp.x), ln)); }
@@ -69,9 +71,9 @@ export class Floor {
     // floorR/floorL: local x right, y away from the reader. sideR/sideL: end walls. frontR/frontL: hang from the front edge
     this.hangs = []; this.floorR = G('floorR'); this.floorL = G('floorL'); this.sideR = G('sideR'); this.sideL = G('sideL'); this.spine = G('spine'); this.frontR = G('frontR'); this.frontL = G('frontL');
   }
-  // a layer hanging under the floor, straight across: .R and .L turn with their own page, and slide forward only when
-  // the book is nearly shut. Local x to the right, y = 0 on the page
-  hang(z, hs = this.h * 0.945) { const o = { z, hs, R: new THREE.Group(), L: new THREE.Group() }; o.R.name = `hang${z}R`; o.L.name = `hang${z}L`; this.g.add(o.R, o.L); this.hangs.push(o); return o; }
+  // a layer hanging under the floor, straight across: .R and .L turn with their own page, and slide forward (dir 1) or
+  // back (dir -1) only when the book is nearly shut. Local x to the right, y = 0 on the page
+  hang(z, hs = this.h * 0.945, dir = 1) { const o = { z, hs, dir, R: new THREE.Group(), L: new THREE.Group() }; o.R.name = `hang${z}R`; o.L.name = `hang${z}L`; this.g.add(o.R, o.L); this.hangs.push(o); return o; }
   pose(k) {
     const { h, l, r, z0, z1, hs } = this, up = V(0, 1, 0), o = V(0, h, 0), back = V(0, 0, -1);
     this.top.g.position.y = h; this.top.pose(k.th);
@@ -85,7 +87,7 @@ export class Floor {
     const pz = V(0, 0, z1);
     const dR = dn(nR), dL = dn(nL);
     setFrame(this.frontR, o.clone().add(pz), k.R, dR.clone().negate()); setFrame(this.frontL, o.clone().add(pz), k.L.clone().negate(), dL.clone().negate());
-    for (const q of this.hangs) { const f = acos(min(1, h * k.s / q.hs)), cf = cos(f), sf = sin(f), put = (g, n, ex) => { const d = V(-n.x * cf, -n.y * cf, sf); setFrame(g, V(0, h, q.z).addScaledVector(d, h), ex, d.clone().negate()); }; put(q.R, nR, k.R); put(q.L, nL, k.L.clone().negate()); }
+    for (const q of this.hangs) { const f = acos(min(1, h * k.s / q.hs)), cf = cos(f), sf = sin(f) * q.dir, put = (g, n, ex) => { const d = V(-n.x * cf, -n.y * cf, sf); setFrame(g, V(0, h, q.z).addScaledVector(d, h), ex, d.clone().negate()); }; put(q.R, nR, k.R); put(q.L, nL, k.L.clone().negate()); }
     void z0; this.k = k; this.then?.(k);
   }
 }

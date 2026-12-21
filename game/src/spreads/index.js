@@ -6,8 +6,9 @@ import { p2 } from './p2.js';
 import { p3 } from './p3.js';
 import { p4 } from './p4.js';
 import { p5 } from './p5.js';
+import { p6 } from './p6.js';
 
 const todo = hour => ({ hour, build: () => ({}), play: st => st.wait(0.5) });
-export const spreads = [act1, p1, p2, p3, act2, p4, p5, todo(26), act3, todo(27.5), todo(10), todo(11), todo(17), act4, todo(16.5), todo(17.5), act5, todo(21), todo(22)];
+export const spreads = [act1, p1, p2, p3, act2, p4, p5, p6, act3, todo(27.5), todo(10), todo(11), todo(17), act4, todo(16.5), todo(17.5), act5, todo(21), todo(22)];
 export const scripts = { title, cover, back };
 export const names = [['The cover', 'One more time'], ['Act I', '!'], ['Page 1', 'Peekaboo'], ['Page 2', 'The top of the world'], ['Page 3', 'The fox on page four'], ['Act II', '?'], ['Page 4', 'The pier'], ['Page 5', 'The bike shed'], ['Page 6', 'All of them'], ['Act III', '.'], ['Page 7', 'One more push'], ['Page 8', 'The bottom of the sky'], ['Page 9', 'Nobody rings a bell'], ['Page 10', 'Full stop'], ['Act IV', ','], ['Page 11', 'Read it again'], ['Page 12', 'The best lie there is'], ['Act V', '…'], ['Page 13', 'The last one'], ['Page 14', 'One more breath']];

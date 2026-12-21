@@ -12,7 +12,22 @@ vec3 enc(vec3 c) { c = max(c, vec3(0.0)); return c / (1.0 + max(c.r, max(c.g, c.
 vec3 dec(vec3 c) { return c / max(1.0 - max(c.r, max(c.g, c.b)), 0.004); }
 `;
 
+export const BALL = /* glsl */`
+uniform vec4 uBall, uBallCol;     // where it hangs and how bright; its colour and how far it has turned
+// a mirror ball: every little mirror sends its own soft spot of light out into the room
+vec3 ballLight(vec3 P, vec3 n) {
+  if (uBall.w < 0.002) return vec3(0.0);
+  vec3 d = P - uBall.xyz; float r = length(d); d /= max(r, 1e-4); float nl = -dot(n, d); if (nl <= 0.0) return vec3(0.0);
+  float v = (asin(clamp(d.y, -1.0, 1.0)) / PI + 0.5) * 19.0, row = floor(v), n0 = floor(38.0 * max(cos((row + 0.5) / 19.0 * PI - PI * 0.5), 0.1));
+  float a = fract(atan(d.z, d.x) / (2.0 * PI) + uBallCol.w + row * 0.137) * n0, i = floor(a); vec2 h = fract(sin(vec2(row * 12.9898 + i * 78.233, row * 39.346 + i * 11.135)) * 43758.5453);
+  vec2 f = vec2(fract(a), fract(v)) - 0.5 - (h - 0.5) * 0.46; float s = 0.15 + 0.10 * h.x, k = 1.0 - smoothstep(s * 0.62, s, length(f));
+  return uBallCol.rgb * uBall.w * k * nl * (0.35 + 0.9 * h.y) / (0.30 + r * r * 0.55);
+}
+
+`;
+
 export const LIGHT_PARS = /* glsl */`
+${BALL}
 vec3 vFwd() { return -vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]); }
 uniform vec3 uSunDir, uSunColor;
 uniform mat4 uSunVP;
