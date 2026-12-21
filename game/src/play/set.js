@@ -12,7 +12,7 @@ import { PW, PH } from '../book/book.js';
 const q = new THREE.Vector3(), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export class Set3 {
   constructor(st, j, i) {
-    Object.assign(this, { st, j, i, flat: [], press: [], grabs: [], glows: [], every: [], taps: [], figs: new Set(), ready: [], open: 0 });
+    Object.assign(this, { st, j, i, flat: [], press: [], grabs: [], glows: [], every: [], taps: [], figs: new Set(), ready: [], bin: [], open: 0 });
     this.R = j.add(new OnPage(1)); this.L = j.add(new OnPage(-1));
     j.items.push({ g: new THREE.Group(), pose: k => this.pose(k) });
   }
@@ -42,6 +42,13 @@ export class Set3 {
     const g = new THREE.Group(); g.name = 'pin'; g.position.set(0, y, z); g.turn = 0; g.parts = []; g.lim = 1; this.j.g.add(g);
     g.face = () => { const c = Math.max(-g.lim, Math.min(g.lim, Math.cos(g.turn))); g.rotation.y = g.lim >= 1 ? g.turn : (Math.sin(g.turn) >= 0 ? 1 : -1) * Math.acos(c); };
     this.press.push({ press: (s, k) => { g.lim = k.th > Math.PI - 0.02 ? 1 : Math.min(1, Math.tan(k.th / 2) * low / w); if (R) g.position.y = y + Math.min(0.5, R * (1 / Math.sin(Math.max(0.05, k.th / 2)) - 1)); for (const f of g.parts) f.scale.z = Math.max(0.04, Math.min(f.scale.z, g.lim * 1.4)); g.face(); } }); return g;
+  }
+  // stands by itself on one page, held up by a spring of paper, and is pushed flat by the page that comes down on it.
+  // .g moves it about, .turn looks round, .lean is how far up it stands (radians). h: how tall it is, w: how far it reaches towards the gutter
+  prop(side, { x, y, h, w = 0.1, lean = 1.45, turn = 0, z = 0.004 }) {
+    const page = side > 0 ? this.R.g : this.L.g, g = new THREE.Group(), up = new THREE.Group(); g.name = 'prop'; g.position.set(x, y, z); g.add(up); page.add(g); Object.assign(g, { up, lean, turn, parts: [], k: 1 });
+    g.set = () => { const th = this.j.th ?? 0, room = th > 1.5 ? 9 : Math.max(0.0, (Math.abs(g.position.x) - w) * Math.tan(th) - 0.03), a = Math.min(g.lean, Math.asin(Math.min(1, room / h)) * 0.86 + 0.012); g.k = a / g.lean; up.rotation.x = a; g.rotation.z = g.turn; for (const f of g.parts) f.scale.z = Math.max(0.04, Math.min(1, th / 1.2)); };
+    this.press.push({ press: () => g.set() }); return g;
   }
   // on the crease of a V: two leaves (.L and .R) that lie in one plane while the book is open, so the pair can turn, slide
   // and be thrown about like one sheet, and that fold down the middle with the V when it shuts
@@ -101,7 +108,7 @@ export class Set3 {
   step(dt, t) { for (const f of this.every) f(dt, t); }
   done() { this.pose({ th: this.j.th, open: this.j.th / Math.PI }); this.j.pose(this.j.th); }
   dispose() {
-    for (const g of this.grabs) this.st.hands.remove(g); const keep = new Set(this.st.sets.filter(s => s && s !== this).flatMap(s => [...s.figs]));
+    for (const f of this.bin) f(); for (const g of this.grabs) this.st.hands.remove(g); const keep = new Set(this.st.sets.filter(s => s && s !== this).flatMap(s => [...s.figs]));
     this.j.g.traverse(o => { if (o.isMesh && !o.userData.keep) { if (!o.material.userData.shared && o.material.uniforms?.uArt) o.material.dispose(); if (!o.parent?.userData.figure) o.geometry.dispose(); } }); this.j.g.clear(); this.j.items.length = 0; forget([...this.figs].filter(f => !keep.has(f)));
   }
 }

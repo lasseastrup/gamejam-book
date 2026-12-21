@@ -216,6 +216,9 @@ const SOLID_FRAG = /* glsl */`
 ${COMMON}
 ${LIGHT_PARS}
 uniform sampler2D uEnv; uniform float uEnvGain, uEnvTurn, uTime;
+#ifdef FILM
+uniform float uFilm;
+#endif
 uniform vec3 uColor, uEmit; uniform float uRough, uMetal, uSpec, uSheen, uNormalK;
 #ifdef MAP
 uniform sampler2D uMap;
@@ -294,7 +297,12 @@ void main() {
   lit += (skyLight(N) * gi.a + gi.rgb + ballLight(vP, N)) * dif;
   spec += env(reflect(-V, N), rough) * mix(1.0, gi.a, 0.8);
   vec3 c = lit + spec * F + uSheen * pow(1.0 - nv, 3.0) * skyLight(N) * alb;
+#ifdef FILM
+  // a film: a little of its own colour, all of its shine, and through it whatever lies behind
+  gl_FragColor = vec4(enc(lit * uFilm + spec * F), uFilm);
+#else
   gl_FragColor = vec4(enc(c + emit), 1.0);
+#endif
 }`;
 
 // depth only (shadows), and depth with normals (for the light between papers)
@@ -389,7 +397,9 @@ export function solid(o = {}) {
   if (o.nmap) { d.NMAP = ''; u.uNMap = { value: o.nmap }; }
   if (o.rmap) { d.RMAP = ''; u.uRMap = { value: o.rmap }; }
   if (o.foil) { d.FOIL = ''; u.uFoil = { value: o.foil }; u.uFoilColor = { value: new THREE.Color(o.foilColor ?? 0xf4d9a0) }; u.uFoilLit = { value: new THREE.Vector3() }; }
+  if (o.film) { d.FILM = ''; u.uFilm = { value: o.film }; }
   const m = make(SOLID_FRAG, SOLID_VERT, u, d, o);
+  if (o.film) Object.assign(m, { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor });
   m.userData.pair = depthPair({}, {});
   return m;
 }

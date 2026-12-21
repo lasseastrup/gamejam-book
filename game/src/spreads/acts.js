@@ -3,7 +3,10 @@ import * as THREE from 'three';
 import { cut, put, circ, poly, ring, ink, rr, rnd, reseed, piece, blob, rect } from '../paper/sheet.js';
 import { honey, ballProfile, fern, sheet, stroke, curve, lerp, at } from '../paper/kit.js';
 import { clamp01, smooth } from '../core/light.js';
-import { Ribbon } from '../paper/ribbon.js';
+import { Ribbon, Coil } from '../paper/ribbon.js';
+import { paper } from '../core/material.js';
+import { between } from '../core/light.js';
+import { Shade } from '../play/shade.js';
 const { sin, cos, PI, max, min, abs } = Math;
 
 // A pleated fan that springs from the gutter: glued to both pages, folds up
@@ -32,7 +35,6 @@ export const act1 = {
     } };
   },
 };
-const blankAct = hour => ({ hour, build: () => ({}), play: st => st.wait(0.4) });
 // ---- Act II: a wood of ferns, and one of them is a question
 export const act2 = {
   hour: 9.2, light: { az: -62, el: 27, leaf: 0.5, sun: [1.5, 1.22, 0.80], sky: [0.40, 0.46, 0.46], expo: 1.05 },
@@ -67,5 +69,49 @@ export const act3 = {
     } };
   },
 };
-export const act4 = blankAct(9), act5 = blankAct(19);
-void [put, circ, ring, curve, clamp01];
+
+// Act IV: the full stop, lying on an empty page. Somebody small takes the loose end of it and pulls
+const PALE = { az: -136, el: 33, leaf: 0, size: 0.030, sun: [0.92, 0.90, 0.86], sky: [0.50, 0.53, 0.59], room: [0.46, 0.47, 0.50], expo: 1.0, bloom: 0.03, vig: 0.38, sat: 0.96 };
+const MORN = { ...PALE, el: 27, leaf: 0.62, sun: [2.05, 1.62, 1.04], sky: [0.42, 0.47, 0.54], room: [0.74, 0.65, 0.52], bloom: 0.07, sat: 1.06 };
+export const act4 = {
+  hour: 9, light: PALE, shot: { p: [0.10, 0.92, 1.30], t: [0.60, 0.02, -0.20], fov: 33, ap: 0.018 },
+  build(S) {
+    const st = S.st, page = S.R.g, H = [0.72, 0.27], R = 0.235, tail = curve([[R, 0], [R * 0.99, -0.12], [0.175, -0.31], [0.045, -0.49], [-0.14, -0.61], [-0.30, -0.655]]), com = new Coil(tail, { R, pitch: 0.0215, deep: 0.125 });
+    // where it will lie is pressed into the paper already, white in white
+    S.put(page, [cut(circ(R + 0.045, H[0], H[1]), { t: 0.003, z: 0.002, seg: 60 }), cut(stroke(tail.map(([x, y]) => [x + H[0], y + H[1]]), 0.11, { w1: 0.05, round: true }), { t: 0.003, z: 0.002 })]);
+    const box = new THREE.Group(); box.position.set(H[0], H[1], 0.005); box.add(com.g); page.add(box); S.press.push(com); com.g.userData.noCheck = true;
+    // the one who does it
+    const h = 0.42, hand = [0.028, h * 0.515], kid = S.prop(1, { x: 0.9, y: 0, h, w: 0.24, lean: 1.22, turn: -0.10 }), f = S.person('grandkid-pull', h, { flip: true, tint: 0x7fb2d9, deep: 0.9 }); kid.up.add(f); f.traverse(o => { o.userData.noCheck = true; });
+    let k = 0.06, tug = 0, bob = 0, day = 0, wob = 0; const g = S.grab({ t: 0.06, min: 0.06, max: 1, reach: 0.24, wide: 1.3, weight: 0.17, stiff: 30, damp: 9, rest: 'stay', at: t => { const p = com.at(com.T * t); return page.localToWorld(new THREE.Vector3(H[0] + p[0], H[1] + p[1], 0.19)); }, set: (t, d) => { if (Math.floor(t * 22) !== Math.floor((t - d) * 22)) st.sfx('ratchet', { vol: 0.16 }); tug = min(1, tug + abs(d) * 9); k = t; } });
+    const place = () => { const a = kid.up.rotation.x, q = kid.turn, sz = com.g.scale.z, hy = hand[1] * cos(a); com.draw(k, max(0.02, hand[1] * sin(a) / max(0.05, sz)), wob); const [x, y] = com.tip; kid.position.set(H[0] + x - (cos(q) * hand[0] - sin(q) * hy), H[1] + y - (sin(q) * hand[0] + cos(q) * hy), 0.006 + abs(bob) * 0.10); };
+    S.press.push({ press: place }); S.every.push((dt, t) => { tug *= Math.exp(-dt * 3.2); bob *= Math.exp(-dt * 2.4); const open = S.open > 0.99 ? 1 : 0; kid.lean = lerp(1.24, 1.02, smooth(clamp01(k * 1.4 - 0.4))) - 0.18 * tug - 0.03 * sin(t * 2.1) * (1 - k) * open; kid.turn = lerp(-0.16, 0.20, k) + 0.05 * sin(t * 9) * tug; kid.set(); wob = 0.006 * tug * sin(t * 23); if (open) place(); S.own = day > 0 ? between(PALE, MORN, smooth(day)) : PALE; });
+    const shade = new Shade(S, 'buns');
+    return { g, com, shade, states: { out: () => { g.min = 0; g.move(1); } }, stand: q => { g.move(q); day = q > 0.9 ? 1 : 0; }, async play(st) {
+      st.voice.ready('act4.*', 'p11.*'); st.shot(act4.shot, 2.6); await st.wait(1.5); await st.say('act4.comma', { lines: [0, 2] }); await st.wait(0.5);
+      shade.come([-0.16, 0.42], 2.6); st.wait(1.3).then(() => { st.sfx('bump', { vol: 0.7 }); st.eyes.shake = 0.55; }); st.shot({ p: [0.24, 1.42, 1.72], t: [0.52, 0.0, 0.02], fov: 37, ap: 0.010 }, 3.4); await st.say('act4.comma', { lines: [2, 3] });
+      const s = st.say('act4.comma', { lines: [3, 5] }); await st.wait(1.2); await st.reach(g, 1, { d: 3.0 }); g.on = false; g.goal = null; g.move(1); st.hands.drop(); bob = 1; st.sfx('catch', { vol: 0.6 }); st.tween(3.2, p => { day = p; }); await s;
+      st.shot({ p: [0.50, 2.30, 1.16], t: [0.53, 0, 0.13], fov: 38, ap: 0.006 }, 3.4); await st.wait(0.5); await st.say('act4.comma', { lines: [5, 6] }); await st.wait(1.1); st.words.clear();
+      const r = await st.yours.say({ mark: ',', actor: 'act4.card', each: l => { bob = max(bob, l * 0.6); } }); if (r.mine) await st.say('act4.card', { quiet: true }); st.shot({ p: [0.12, 1.20, 1.90], t: [0.46, 0.06, 0.02], fov: 36, ap: 0.012 }, 4); await st.wait(0.3); await st.say('act4.comma', { lines: [6, 8] }); shade.away(); await st.wait(1.0);
+    } };
+  },
+};
+// Act V: three full stops in a row. The sun goes down as slowly as you say it, and they light up, one for every word
+const LATE = { az: -76, el: 21, leaf: 0, size: 0.030, sun: [2.1, 1.30, 0.62], sky: [0.30, 0.29, 0.35], room: [0.60, 0.42, 0.30], expo: 1.0, bloom: 0.08, vig: 0.42, sat: 1.05 };
+const LOW5 = { ...LATE, el: 8, sun: [1.35, 0.52, 0.20], sky: [0.20, 0.19, 0.28], room: [0.32, 0.20, 0.18] };
+const DUSK = { ...LATE, el: 6, sun: [0.03, 0.02, 0.03], sky: [0.070, 0.088, 0.165], room: [0.055, 0.065, 0.12], bloom: 0.16, vig: 0.50 };
+export const act5 = {
+  hour: 19, light: LATE, shot: { p: [0.0, 0.92, 2.55], t: [0.0, 0.20, 0.0], fov: 33, ap: 0.016 },
+  build(S) {
+    const st = S.st, lamps = [], R = 0.135, len = PI * R * R / 0.0145; [-0.62, 0, 0.62].forEach((x, i) => {
+      const r = new Ribbon([[0, 0], [0, len]], { deep: 0.17, pitch: 0.0145, n: 420, t: 0.0055, mat: paper({ thin: 0.85 }) }); r.draw(1); const rr0 = r.R, o = new THREE.Group(); o.add(r.g); r.g.position.x = -r.end[0]; let host;
+      if (x) { const p = S.prop(x > 0 ? 1 : -1, { x, y: -0.04 + i * 0.0, h: 2 * rr0, lean: PI / 2, z: 0.004 }); p.up.add(o); host = p; } else { const p = S.pin({ z: 0.04, y: 0.004, w: rr0, low: 0.06, R: rr0 }); p.add(o); p.parts.push(o); host = p; } if (x) S.press.push({ press: s => { o.scale.z = max(0.05, s); } });
+      const heart = new THREE.Group(); heart.position.set(0, rr0, 0.10); o.add(heart); const gl = S.glow(heart, [0, 0, 0], 1.15); lamps.push({ r, o, gl, host, k: 0, goal: 0 });
+    });
+    let day = 0, dg = 0; S.every.push((dt, t) => { day += (dg - day) * min(1, dt * 1.5); S.own = day < 0.5 ? between(LATE, LOW5, smooth(day * 2)) : between(LOW5, DUSK, smooth(day * 2 - 1)); lamps.forEach((l, i) => { l.k += (l.goal - l.k) * min(1, dt * 2.2); const f = l.k * (1 + 0.05 * sin(t * 3.1 + i * 2) + 0.03 * sin(t * 7.7 + i)); l.r.g.material.uniforms.uGlowIn.value.setRGB(1.9 * f, 9.5 * f, 3.2 * f); l.gl.col[0] = 1.05 * f; l.gl.col[1] = 0.42 * f; l.gl.col[2] = 0.17 * f; }); });
+    return { lamps, stand: (a, b) => { dg = day = a; lamps.forEach((l, i) => { l.k = l.goal = clamp01(b * 3 - i); }); }, async play(st) {
+      st.voice.ready('act5.*', 'p13.*'); st.shot(act5.shot, 3.0); await st.wait(1.8); await st.say('act5.say'); await st.wait(0.4); st.words.clear(); st.shot({ p: [0.0, 0.52, 2.35], t: [0.0, 0.17, 0.0], fov: 32, ap: 0.018 }, 9);
+      let was = 0; await st.yours.say({ mark: '…', words: ['one…', 'more…', 'time'], slow: 2.6, keep: 'slow', actor: 'act5.card', each: (l, p) => { dg = max(dg, p); lamps.forEach((q, i) => { if (p > (i + 0.5) / 3) { if (!q.goal) { q.goal = 1; st.score?.box?.([69, 71, 69][i], 0.5, { wet: 0.7 }); } } }); was = p; } }); void was; dg = 1; for (const [i, q] of lamps.entries()) if (!q.goal) { q.goal = 1; st.score?.box?.([69, 71, 69][i], 0.5, { wet: 0.7 }); await st.wait(0.9); } await st.wait(3.2);
+    } };
+  },
+};
+void [put, ring, clamp01];
