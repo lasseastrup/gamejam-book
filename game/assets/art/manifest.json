@@ -21,14 +21,77 @@
   "5c062a80": {
    "file": "act1-scenery-tuft-1-1.webp"
   },
+  "93b6c1b5": {
+   "file": "act2-scenery-back-L-1.webp"
+  },
+  "17e7cc76": {
+   "file": "act2-scenery-back-R-1.webp"
+  },
+  "7806c410": {
+   "file": "act3-scenery-back-L-1.webp"
+  },
+  "daf1aea1": {
+   "file": "act3-scenery-back-R-1.webp"
+  },
+  "401e0a2d": {
+   "file": "act4-scenery-back-L-1.webp"
+  },
+  "c8969242": {
+   "file": "act4-scenery-back-R-1.webp"
+  },
+  "f10e25d6": {
+   "file": "act5-scenery-back-L-1.webp"
+  },
+  "adc096d3": {
+   "file": "act5-scenery-back-R-1.webp"
+  },
+  "d34edfcc": {
+   "file": "back-fox-1.webp"
+  },
+  "71fa76eb": {
+   "file": "back-fox-2.webp"
+  },
+  "6ba74dc9": {
+   "file": "back-fox-3.webp"
+  },
+  "add7cbcb": {
+   "file": "back-scenery-back-L-1.webp"
+  },
+  "8e28e115": {
+   "file": "back-scenery-back-R-1.webp"
+  },
   "481dedfa": {
    "file": "p01-baby-2.webp"
+  },
+  "5da9918d": {
+   "file": "p01-blanket-1.webp"
+  },
+  "c9566ae6": {
+   "file": "p01-cloud-1.webp"
+  },
+  "c472591d": {
+   "file": "p01-crib-1.webp"
+  },
+  "b0dea43f": {
+   "file": "p01-hands-1.webp"
+  },
+  "6b1f45f4": {
+   "file": "p01-hands-2.webp"
+  },
+  "39d70086": {
+   "file": "p01-mobile-1.webp"
   },
   "4173a218": {
    "file": "p01-mum-1.webp"
   },
   "ca8e8e1e": {
    "file": "p01-mum-2.webp"
+  },
+  "7d648cbb": {
+   "file": "p01-mumbust-1.webp"
+  },
+  "5b88ad62": {
+   "file": "p01-nightsky-1.webp"
   },
   "ba26b903": {
    "file": "p01-scenery-back-L-1.webp"
@@ -38,6 +101,12 @@
   },
   "202fa11d": {
    "file": "p02-bird-1.webp"
+  },
+  "fd8c0b21": {
+   "file": "p02-chain-1.webp"
+  },
+  "63fa3113": {
+   "file": "p02-clock-1.webp"
   },
   "d6740ccf": {
    "file": "p02-dad-1.webp"
@@ -50,6 +119,12 @@
   },
   "7686bcac": {
    "file": "p02-fridge-1.webp"
+  },
+  "f94e0eb0": {
+   "file": "p02-fridgebody-1.webp"
+  },
+  "0f86934c": {
+   "file": "p02-fridgedoor-1.webp"
   },
   "899c83fb": {
    "file": "p02-kid-1.webp"
@@ -72,8 +147,20 @@
   "d26563f7": {
    "file": "p02-sky-1.webp"
   },
+  "17691842": {
+   "file": "p03-bed-1.webp"
+  },
+  "dd705e67": {
+   "file": "p03-cord-1.webp"
+  },
   "a9b19ed9": {
    "file": "p03-fox-1.webp"
+  },
+  "c5ef27b1": {
+   "file": "p03-kid-1.webp"
+  },
+  "d890a2d7": {
+   "file": "p03-kid-2.webp"
   },
   "fd378b22": {
    "file": "p03-lamp-1.webp"
@@ -102,6 +189,12 @@
   "0634469a": {
    "file": "p03-mum-2.webp"
   },
+  "3d557cd9": {
+   "file": "p03-pagewheel-1.webp"
+  },
+  "8cbc8b38": {
+   "file": "p03-pillow-1.webp"
+  },
   "5d0f9d88": {
    "file": "p03-scenery-back-L-1.webp"
   },
@@ -113,6 +206,249 @@
   },
   "a4da6fd4": {
    "file": "p03-toybox-1.webp"
+  },
+  "13324357": {
+   "file": "p04-friends-1.webp"
+  },
+  "7eb3ad49": {
+   "file": "p04-friends-2.webp"
+  },
+  "89b25dd7": {
+   "file": "p04-friends-3.webp"
+  },
+  "ee137d53": {
+   "file": "p04-friends-4.webp"
+  },
+  "ab210253": {
+   "file": "p04-friends-5.webp"
+  },
+  "99ba2021": {
+   "file": "p04-gull-1.webp"
+  },
+  "cd1c0736": {
+   "file": "p04-scenery-back-L-1.webp"
+  },
+  "704d5354": {
+   "file": "p04-scenery-back-R-1.webp"
+  },
+  "81c943ac": {
+   "file": "p04-you-1.webp"
+  },
+  "e5af787a": {
+   "file": "p04-you-2.webp"
+  },
+  "01606ac7": {
+   "file": "p04-you-3.webp"
+  },
+  "1a97f47a": {
+   "file": "p05-scenery-back-L-1.webp"
+  },
+  "275a3054": {
+   "file": "p05-scenery-back-R-1.webp"
+  },
+  "664ff4e6": {
+   "file": "p05-them-1.webp"
+  },
+  "b1b863fd": {
+   "file": "p05-them-2.webp"
+  },
+  "92b34540": {
+   "file": "p05-them-3.webp"
+  },
+  "44ddee7b": {
+   "file": "p05-them-4.webp"
+  },
+  "bac73969": {
+   "file": "p05-them-5.webp"
+  },
+  "34c3d862": {
+   "file": "p05-them-6.webp"
+  },
+  "e72f4d95": {
+   "file": "p05-you-1.webp"
+  },
+  "83725a96": {
+   "file": "p05-you-2.webp"
+  },
+  "2c195da0": {
+   "file": "p05-you-3.webp"
+  },
+  "8a82c5d2": {
+   "file": "p05-you-4.webp"
+  },
+  "5d888b14": {
+   "file": "p06-couple-1.webp"
+  },
+  "8dca8520": {
+   "file": "p06-couple-2.webp"
+  },
+  "2e5beb4e": {
+   "file": "p06-scenery-back-L-1.webp"
+  },
+  "6822f05f": {
+   "file": "p06-scenery-back-R-1.webp"
+  },
+  "bfb585a1": {
+   "file": "p06-staff-1.webp"
+  },
+  "8385a171": {
+   "file": "p06-staff-2.webp"
+  },
+  "09fb025f": {
+   "file": "p06-uncles-1.webp"
+  },
+  "31925204": {
+   "file": "p07-baby-1.webp"
+  },
+  "c7bfdfb5": {
+   "file": "p07-bed-1.webp"
+  },
+  "529fe41f": {
+   "file": "p07-bed-2.webp"
+  },
+  "2b5c33e0": {
+   "file": "p07-bed-3.webp"
+  },
+  "a31d7545": {
+   "file": "p07-hand-1.webp"
+  },
+  "2d1cbfc3": {
+   "file": "p07-hand-2.webp"
+  },
+  "394bda81": {
+   "file": "p07-midwife-1.webp"
+  },
+  "cc0f4f10": {
+   "file": "p07-midwife-2.webp"
+  },
+  "2d53e7c7": {
+   "file": "p07-midwife-3.webp"
+  },
+  "2da8299f": {
+   "file": "p07-scenery-back-L-1.webp"
+  },
+  "de530bb5": {
+   "file": "p07-scenery-back-R-1.webp"
+  },
+  "2b1b4b1b": {
+   "file": "p07-you-1.webp"
+  },
+  "28fafc2f": {
+   "file": "p07-you-2.webp"
+  },
+  "facb666b": {
+   "file": "p08-kid-1.webp"
+  },
+  "e32a37a3": {
+   "file": "p08-kid-2.webp"
+  },
+  "9f4dc989": {
+   "file": "p08-scenery-back-L-1.webp"
+  },
+  "9fb485b7": {
+   "file": "p08-scenery-back-R-1.webp"
+  },
+  "6682cb0b": {
+   "file": "p08-you-1.webp"
+  },
+  "dd77667b": {
+   "file": "p08-you-2.webp"
+  },
+  "e4370dd7": {
+   "file": "p09-scenery-back-R-1.webp"
+  },
+  "e235a44e": {
+   "file": "p09-seat-1.webp"
+  },
+  "5196dd51": {
+   "file": "p10-fold-scene-1.webp"
+  },
+  "04be0179": {
+   "file": "p10-scenery-back-L-1.webp"
+  },
+  "8a625cc0": {
+   "file": "p10-scenery-back-R-1.webp"
+  },
+  "502fe464": {
+   "file": "p10-you-1.webp"
+  },
+  "6874da69": {
+   "file": "p10-you-2.webp"
+  },
+  "468fb9ee": {
+   "file": "p10-you-3.webp"
+  },
+  "981871f5": {
+   "file": "p11-grandkid-1.webp"
+  },
+  "cc9a1252": {
+   "file": "p11-grandkid-2.webp"
+  },
+  "a1c0a0c1": {
+   "file": "p11-grandkid-3.webp"
+  },
+  "f050dbdf": {
+   "file": "p11-grandkid-4.webp"
+  },
+  "ebd89b67": {
+   "file": "p11-scenery-back-L-1.webp"
+  },
+  "98f5c514": {
+   "file": "p11-scenery-back-R-1.webp"
+  },
+  "519a1e5e": {
+   "file": "p11-you-1.webp"
+  },
+  "73789cee": {
+   "file": "p12-grandkid-1.webp"
+  },
+  "bbc292b0": {
+   "file": "p12-grandkid-2.webp"
+  },
+  "7d0e3a44": {
+   "file": "p12-kid-1.webp"
+  },
+  "037de564": {
+   "file": "p12-kid-2.webp"
+  },
+  "07f6d2ff": {
+   "file": "p12-scenery-back-L-1.webp"
+  },
+  "d6d3e0a6": {
+   "file": "p12-scenery-back-R-1.webp"
+  },
+  "92f87901": {
+   "file": "p12-you-1.webp"
+  },
+  "b6941511": {
+   "file": "p12-you-2.webp"
+  },
+  "818ffbaf": {
+   "file": "p13-bed-1.webp"
+  },
+  "7bf4ae09": {
+   "file": "p13-bed-2.webp"
+  },
+  "5a4291a3": {
+   "file": "p13-bed-3.webp"
+  },
+  "69dbdff7": {
+   "file": "p13-scenery-back-L-1.webp"
+  },
+  "2f81d1df": {
+   "file": "p13-scenery-back-R-1.webp"
+  },
+  "66e03500": {
+   "file": "p14-bed-1.webp"
+  },
+  "b3ff873e": {
+   "file": "p14-lamp-1.webp"
+  },
+  "71815355": {
+   "file": "p14-mem-fox-1.webp"
+  },
+  "f91cd385": {
+   "file": "p14-mem-sea-1.webp"
   }
  },
  "grounds": {
@@ -121,6 +457,30 @@
   },
   "34fe28cd": {
    "file": "act1-ground-R.webp"
+  },
+  "a80b75f3": {
+   "file": "act2-ground-L.webp"
+  },
+  "c60ba52d": {
+   "file": "act2-ground-R.webp"
+  },
+  "f6442ab7": {
+   "file": "act3-ground-L.webp"
+  },
+  "fc443429": {
+   "file": "act3-ground-R.webp"
+  },
+  "1edc6504": {
+   "file": "act4-ground-L.webp"
+  },
+  "24dc6e76": {
+   "file": "act4-ground-R.webp"
+  },
+  "9db85eb6": {
+   "file": "act5-ground-L.webp"
+  },
+  "97b85544": {
+   "file": "act5-ground-R.webp"
   },
   "7cc8167b": {
    "file": "p01-ground-L.webp"
@@ -139,6 +499,60 @@
   },
   "047e20de": {
    "file": "p03-ground-R.webp"
+  },
+  "ce07504b": {
+   "file": "p04-ground-L.webp"
+  },
+  "dc076655": {
+   "file": "p04-ground-R.webp"
+  },
+  "231df7cd": {
+   "file": "p05-ground-L.webp"
+  },
+  "051dc893": {
+   "file": "p05-ground-R.webp"
+  },
+  "9370aaaf": {
+   "file": "p06-ground-L.webp"
+  },
+  "89709af1": {
+   "file": "p06-ground-R.webp"
+  },
+  "144adb32": {
+   "file": "p07-ground-L.webp"
+  },
+  "264af788": {
+   "file": "p07-ground-R.webp"
+  },
+  "a82f61e0": {
+   "file": "p08-ground-L.webp"
+  },
+  "c62f911a": {
+   "file": "p08-ground-R.webp"
+  },
+  "03392ffc": {
+   "file": "p10-ground-L.webp"
+  },
+  "f939203e": {
+   "file": "p10-ground-R.webp"
+  },
+  "48808f0a": {
+   "file": "p11-ground-L.webp"
+  },
+  "4a809230": {
+   "file": "p11-ground-R.webp"
+  },
+  "62c45d77": {
+   "file": "p12-ground-L.webp"
+  },
+  "68c466e9": {
+   "file": "p12-ground-R.webp"
+  },
+  "3c6ce55e": {
+   "file": "p13-ground-L.webp"
+  },
+  "466cf51c": {
+   "file": "p13-ground-R.webp"
   }
  }
 }
