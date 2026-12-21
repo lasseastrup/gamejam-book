@@ -37,7 +37,8 @@ export function pen(d, k = 0.01) {
       case 'V': y = oy + n(); p.lineTo(x * k, y * k); break;
       case 'C': { const a = [n(), n(), n(), n(), n(), n()].map((v, j) => (v + (j % 2 ? oy : ox)) * k); p.bezierCurveTo(...a); x = a[4] / k; y = a[5] / k; break; }
       case 'Q': { const a = [n(), n(), n(), n()].map((v, j) => (v + (j % 2 ? oy : ox)) * k); p.quadraticCurveTo(...a); x = a[2] / k; y = a[3] / k; break; }
-      default: break;
+      case 'Z': break;
+      default: throw new Error('pen: ' + c);
     }
   }
   const pts = subs.map(s => s.getPoints(8)), inside = (q, r) => { let o = false; for (let a = 0, b = r.length - 1; a < r.length; b = a++) if ((r[a].y > q.y) !== (r[b].y > q.y) && q.x < (r[b].x - r[a].x) * (q.y - r[a].y) / (r[b].y - r[a].y) + r[a].x) o = !o; return o; };

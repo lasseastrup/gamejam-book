@@ -42,6 +42,11 @@ function build(f, h, { flip = false, deep = 1, back = ink.white, t = 0.006 } = {
   g.setAttribute('aArt', new THREE.Float32BufferAttribute(A, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 4)); g.setAttribute('aEdge', new THREE.Float32BufferAttribute(E, 1)); g.setIndex(I); g.computeBoundingSphere(); return g;
 }
 
+// the outline of a figure, to cut it out of something else: [[x, y], ...] with its feet in the middle at 0, 0
+export async function outline(id, h, { flip = false, step = 1 } = {}) {
+  const { d } = await loadFigure(id), q = u16(d.p), w = h * d.w, sx = flip ? -1 : 1, X = i => (q[i * 3] / 65535 - 0.5) * w * sx, Yy = i => q[i * 3 + 1] / 65535 * h, area = ([s, len]) => { let a = 0; for (let i = 0; i < len; i++) { const u = s + i, v = s + (i + 1) % len; a += X(u) * Yy(v) - X(v) * Yy(u); } return Math.abs(a); };
+  const [s, len] = [...d.rings].sort((a, b) => area(b) - area(a))[0], out = []; for (let i = 0; i < len; i += step) out.push([X(s + i), Yy(s + i)]); return out;
+}
 // drop the triangles well outside an oval
 function keepNear(g, [x, y, rx, ry]) { const P = g.attributes.position, I = g.index.array, k = [], near = i => ((P.getX(i) - x) / rx) ** 2 + ((P.getY(i) - y) / ry) ** 2 < 1.7; for (let i = 0; i < I.length; i += 3) if (near(I[i]) || near(I[i + 1]) || near(I[i + 2])) k.push(I[i], I[i + 1], I[i + 2]); g.setIndex(k); }
 
@@ -54,8 +59,8 @@ export function figure(id, h, o = {}) {
     // pictures made alike line up. only: [rx, ry] keeps an oval round that point
     let at = null, hole = o.hole; if (o.pic) { const b = f.d.box ?? [0, 0, 1, 1], P = h; h = P * (b[3] - b[1]); at = [((o.pic[0] - b[0]) / (b[2] - b[0]) - 0.5) * h * f.d.w * (o.flip ? -1 : 1), (1 - (o.pic[1] - b[1]) / (b[3] - b[1])) * h]; if (o.only) hole = [at[0], at[1], -o.only[0], -o.only[1]]; if (o.cutout) hole = [at[0], at[1], ...o.cutout]; }
     const key = `${h}|${!!o.flip}|${o.deep ?? 1}|${o.half ?? 0}|${o.only ?? ''}`; if (!f.geos.has(key)) { let q = build(f, h, o); if (o.only) keepNear(q, hole); if (o.half) { const [l, r] = halves(q); q = o.half < 0 ? l : r; q.computeBoundingSphere(); } f.geos.set(key, q); }
-    const mat = paper({ art: f.art, artN: f.nrm, thin: o.thin ?? 0.16, grain: 0.8, flip: o.flip, hole }), m = new THREE.Mesh(f.geos.get(key), mat); m.layers.mask = (1 << SOLID) | (1 << CASTS); m.name = id; g.mesh = m; g.w = h * f.d.w; g.h = h; if (at) m.position.set(-at[0], -at[1], 0); g.add(m); g.onReady?.(m); return g;
-  }).catch(e => { console.warn(String(e)); const w = h * (o.w ?? 0.62), r = Math.min(w, h) * 0.24, m = piece([cut(poly([[-w * 0.3, 0], [w * 0.3, 0], [w * 0.24, h - r * 1.9], [-w * 0.24, h - r * 1.9]]), { color: o.tint ?? 0xbfb8ae }), cut(circ(r, 0, h - r), { color: ink.white, z: 0.01 })]); g.mesh = m; g.w = w; g.add(m); g.onReady?.(m); return g; });
+    const mat = paper({ art: f.art, artN: f.nrm, thin: o.thin ?? 0.16, grain: 0.8, flip: o.flip, hole, pale: o.pale }), m = new THREE.Mesh(f.geos.get(key), mat); m.layers.mask = (1 << SOLID) | (1 << CASTS); m.name = id; g.mesh = m; g.w = h * f.d.w; g.h = h; if (at) m.position.set(-at[0], -at[1], 0); g.add(m); g.onReady?.(m); return g;
+  }).catch(e => { console.warn(String(e)); const w = h * (o.w ?? 0.62), r = Math.min(w, h) * 0.24, m = piece([cut(poly([[-w * 0.3, 0], [w * 0.3, 0], [w * 0.24, h - r * 1.9], [-w * 0.24, h - r * 1.9]]), { color: o.tint ?? 0xbfb8ae }), cut(circ(r, 0, h - r), { color: ink.white, z: 0.01 })], { mat: paper({}) }); g.mesh = m; g.w = w; g.add(m); g.onReady?.(m); return g; });
   // paper settles flat as the book closes
   g.press = open => { g.scale.z = Math.max(0.04, Math.min(1, open)); };
   return g;

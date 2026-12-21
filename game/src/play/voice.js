@@ -27,7 +27,7 @@ export class Voice {
   async say(id, { on = {}, quiet = false, vol = 1, rate = 1, lines = null, pan = 0, show = false } = {}) {
     const st = this.st, c = this.cues[id]; if (!c) { console.warn('no cue', id); on.end?.(); return; }
     const L = lines ? c.lines.slice(lines[0], lines[1]) : c.lines, k0 = lines ? lines[0] : 0, t0 = k0 > 0 ? Math.max(0, (c.lines[k0 - 1].end + L[0].start) / 2) : 0, t1 = lines && lines[1] < c.lines.length ? (L[L.length - 1].end + c.lines[lines[1]].start) / 2 : c.duration;
-    const b = await this.get(id), words = (c.speaker === 'narrator' || show) && !quiet, seen = {}, ev = [];
+    let live = null; const b = await this.get(id), words = (c.speaker === 'narrator' || show) && !quiet, seen = {}, ev = [];
     L.forEach((l, i) => {
       ev.push([l.start - 0.08, () => { if (!words) return; if (i && l.stanza !== L[i - 1].stanza) st.words.clear(); l.el = st.words.line(l.words, l.words.length < 4 && l.words.some(w => /b/.test(w[1]) || /^[“"]?[A-Z]{2,}[^a-z]*$/.test(w[0]))); }]);
       l.words.forEach((w, k) => { const s = strip(w[0]); seen[s] = (seen[s] ?? 0) + 1; const f = on[s + '#' + seen[s]] ?? (seen[s] === 1 ? on[s] : null); ev.push([w[2] - 0.04, () => { if (words) l.el?.spans[k].classList.add('on'); f?.(); }]); });
@@ -35,10 +35,12 @@ export class Voice {
     if (on.end) ev.push([t1 - 0.02, on.end]); ev.sort((a, b2) => a[0] - b2[0]);
     if (b && st.ac.state === 'running' && !st.fast) {
       const src = st.ac.createBufferSource(), g = st.ac.createGain(), now = st.ac.currentTime; src.buffer = b; src.playbackRate.value = rate; g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(vol, now + (t0 ? 0.03 : 0.002)); const len = (t1 - t0) / rate; g.gain.setValueAtTime(vol, now + Math.max(0.03, len - 0.04)); g.gain.linearRampToValueAtTime(t1 < c.duration ? 0 : vol, now + len);
-      let out = g; if (pan && st.ac.createStereoPanner) { out = st.ac.createStereoPanner(); out.pan.value = pan; g.connect(out); } src.connect(g); out.connect(st.bus.voice); src.start(now, t0); src.stop(now + len + 0.05);
+      live = { src, g }; let out = g; if (pan && st.ac.createStereoPanner) { out = st.ac.createStereoPanner(); out.pan.value = pan; g.connect(out); } src.connect(g); out.connect(st.bus.voice); src.start(now, t0); src.stop(now + len + 0.05);
     }
-    const me = { t: 0, ev: ev.map(e => [(e[0] - t0) / rate, e[1]]), dur: (t1 - t0) / rate, nar: c.speaker === 'narrator' }; this.now.add(me); st.talking = true;
+    const me = { t: 0, id, ev: ev.map(e => [(e[0] - t0) / rate, e[1]]), dur: (t1 - t0) / rate, nar: c.speaker === 'narrator', live }; this.now.add(me); st.talking = true;
     await new Promise(done => { me.done = done; }); this.now.delete(me); if (!this.now.size) { st.talking = false; st.hush = 0; }
   }
+  // the reader went on before it was over: let it fall silent
+  hush(d = 0.35) { for (const m of [...this.now]) { m.ev.length = 0; if (m.live) { const t = this.st.ac.currentTime, p = m.live.g.gain; p.cancelScheduledValues(t); p.setTargetAtTime(0, t, d / 3); m.live.src.stop(t + d * 2); } m.done(); } this.st.words.clear(); }
   tick(dt) { for (const m of [...this.now]) { m.t += dt; while (m.ev.length && m.ev[0][0] <= m.t) m.ev.shift()[1](); if (m.t >= m.dur) m.done(); } }
 }

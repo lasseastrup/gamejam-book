@@ -59,16 +59,18 @@ vec3 skyLight(vec3 n) {
   return max(r, vec3(0.0)) / PI;
 }
 
-float pcss(highp sampler2DShadow map, highp sampler2D dep, vec3 p, float texel, float searchR, float perUnit, float bias, float rot) {
+// slope is how the paper itself tilts away from the sun, so a sheet the light only grazes is never mistaken for its own shadow
+float pcss(highp sampler2DShadow map, highp sampler2D dep, vec3 p, vec2 slope, float texel, float searchR, float perUnit, float bias, float rot) {
   float sum = 0.0, n = 0.0;
   for (int i = 0; i < BLOCK_TAPS; i++) {
-    float d = texture(dep, p.xy + vogel(i, float(BLOCK_TAPS), rot) * searchR).r;
-    if (d < p.z - bias * 1.5) { sum += d; n += 1.0; }
+    vec2 o = vogel(i, float(BLOCK_TAPS), rot) * searchR;
+    float d = texture(dep, p.xy + o).r, z = p.z + dot(o, slope);
+    if (d < z - bias * 1.5) { sum += d - z; n += 1.0; }
   }
   if (n < 0.5) return 1.0;
-  float pen = clamp((p.z - sum / n) * perUnit, 1.1 * texel, searchR);
+  float pen = clamp(-sum / n * perUnit, 1.1 * texel, searchR);
   float s = 0.0;
-  for (int i = 0; i < SOFT_TAPS; i++) s += texture(map, vec3(p.xy + vogel(i, float(SOFT_TAPS), rot) * pen, p.z - bias));
+  for (int i = 0; i < SOFT_TAPS; i++) { vec2 o = vogel(i, float(SOFT_TAPS), rot) * pen; s += texture(map, vec3(p.xy + o, p.z + dot(o, slope) - bias)); }
   return s / float(SOFT_TAPS);
 }
 
@@ -82,7 +84,10 @@ float sunShadow(vec3 P, vec3 n, float ndl) {
   if (p.x < 0.0 || p.y < 0.0 || p.x > 1.0 || p.y > 1.0 || p.z > 1.0) return 1.0;
   float size = uSunInfo.w;
   float edge = smoothstep(0.0, 0.04, min(min(p.x, 1.0 - p.x), min(p.y, 1.0 - p.y)));
-  float sh = pcss(uSunMap, uSunDepth, p, uSunInfo.x, size * 0.5 / uSunInfo.y, size * uSunInfo.z / uSunInfo.y, 0.0012 / uSunInfo.z, ign(gl_FragCoord.xy) * 6.2831853);
+  vec3 rt = normalize(vec3(uSunVP[0][0], uSunVP[1][0], uSunVP[2][0])), up = normalize(vec3(uSunVP[0][1], uSunVP[1][1], uSunVP[2][1]));
+  float k = dot(n, uSunDir); k = (k < 0.0 ? -1.0 : 1.0) * max(abs(k), 0.10);
+  vec2 slope = vec2(dot(n, rt), dot(n, up)) * uSunInfo.y / (uSunInfo.z * k);
+  float sh = pcss(uSunMap, uSunDepth, p, slope, uSunInfo.x, size * 0.5 / uSunInfo.y, size * uSunInfo.z / uSunInfo.y, 0.0012 / uSunInfo.z, ign(gl_FragCoord.xy) * 6.2831853);
   return mix(1.0, sh, edge);
 }
 

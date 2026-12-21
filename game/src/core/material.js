@@ -56,6 +56,10 @@ void bendSheet(inout vec3 p, inout vec3 n) {
 }
 `;
 
+// how a normal turns with paper that is pressed flat or slanted, not only moved
+const TURN = /* glsl */`
+vec3 turnN(vec3 n) { mat3 m = mat3(modelMatrix); vec3 a = cross(m[1], m[2]); return (n.x * a + n.y * cross(m[2], m[0]) + n.z * cross(m[0], m[1])) * (dot(m[0], a) < 0.0 ? -1.0 : 1.0); }
+`;
 const PAPER_VERT = /* glsl */`
 attribute vec4 color;         // a: how thin the paper is there
 #ifdef EDGE
@@ -70,13 +74,13 @@ varying vec3 vT;
 varying vec3 vP, vN;
 varying vec4 vC;
 varying vec2 vU;
-${BEND}
+${BEND}${TURN}
 void main() {
   vec3 p = position, n = normal;
   bendSheet(p, n);
   vec4 w = modelMatrix * vec4(p, 1.0);
   vP = w.xyz;
-  vN = mat3(modelMatrix) * n;
+  vN = turnN(n);
   vC = color;
   vU = uv;
 #ifdef EDGE
@@ -100,7 +104,7 @@ uniform vec4 uHole;         // middle and radii of an oval cut out of the sheet 
 #endif
 #ifdef RELIEF
 uniform sampler2D uArt, uArtN;
-uniform float uFlip;
+uniform float uFlip, uPale;  // pale: people who are only paper to you
 varying vec2 vArt;
 varying vec3 vT;
 #endif
@@ -126,7 +130,7 @@ void main() {
   float cav = 1.0;
 #ifdef RELIEF
   if (vArt.x >= 0.0) {
-    alb *= texture(uArt, vArt).rgb;
+    vec3 pa = texture(uArt, vArt).rgb; alb *= mix(pa, vec3(0.92, 0.885, 0.83) * (0.50 + 0.52 * dot(pa, vec3(0.30, 0.59, 0.11))), uPale);
     vec3 tn = texture(uArtN, vArt).xyz * 2.0 - 1.0; tn.x *= uFlip;
     vec3 T = normalize(vT), B = cross(Ng, T);
     N = normalize(T * tn.x + B * tn.y + Ng * max(tn.z, 0.05));
@@ -197,9 +201,10 @@ void main() {
 const SOLID_VERT = /* glsl */`
 varying vec3 vP, vN, vT;
 varying vec2 vU;
+${TURN}
 void main() {
   vec4 w = modelMatrix * vec4(position, 1.0);
-  vP = w.xyz; vN = mat3(modelMatrix) * normal; vU = uv;
+  vP = w.xyz; vN = turnN(normal); vU = uv;
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 
@@ -297,14 +302,14 @@ varying vec3 vN; varying float vZ;
 #ifdef HOLE
 varying vec2 vU;
 #endif
-${BEND}
+${BEND}${TURN}
 void main() {
 #ifdef HOLE
   vU = uv;
 #endif
   vec3 p = position, n = normal; bendSheet(p, n);
   vec4 mv = viewMatrix * modelMatrix * vec4(p, 1.0);
-  vN = mat3(viewMatrix) * mat3(modelMatrix) * n; vZ = -mv.z;
+  vN = mat3(viewMatrix) * turnN(n); vZ = -mv.z;
   gl_Position = projectionMatrix * mv;
 }`;
 const CUT = /* glsl */`
@@ -357,7 +362,7 @@ export function paper(o = {}) {
   };
   const d = {};
   if (o.bend) { d.BEND = ''; u.uBend = { value: new THREE.Vector4(o.bend.dir ?? Math.PI / 2, o.bend.k ?? 0, o.bend.from ?? 0, 0) }; }
-  if (o.art) { d.RELIEF = ''; u.uArt = { value: o.art }; u.uArtN = { value: o.artN }; u.uFlip = { value: o.flip ? -1 : 1 }; }
+  if (o.art) { d.RELIEF = ''; u.uArt = { value: o.art }; u.uArtN = { value: o.artN }; u.uFlip = { value: o.flip ? -1 : 1 }; u.uPale = { value: o.pale ?? 0 }; }
   if (o.hole) { d.HOLE = ''; u.uHole = { value: new THREE.Vector4(...o.hole) }; }
   if (o.print) { d.PRINT = ''; u.uPrint = { value: o.print }; }
   if (o.edge !== false) d.EDGE = '';
