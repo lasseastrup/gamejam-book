@@ -23,7 +23,7 @@ export class Joint {
 // Something loose on one of the halves, lying in the page itself.
 // side: 1 right, -1 left. Local x to the right, local y away from the reader, z up off the page
 export class OnPage {
-  constructor(side) { this.side = side; this.g = new THREE.Group(); }
+  constructor(side) { this.side = side; this.g = new THREE.Group(); this.g.name = side > 0 ? 'pageR' : 'pageL'; }
   add(...o) { this.g.add(...o); return o[0]; }
   pose(k) { const ex = this.side > 0 ? k.R.clone() : k.L.clone().negate(); setFrame(this.g, V(), ex, V(0, 0, -1)); this.k = k; this.then?.(k); }
 }
@@ -41,7 +41,7 @@ export class VFold {
   constructor({ z = 0, a = 75, b = 90 } = {}) {
     Object.assign(this, { z, a: a * D, b: b * D });
     this.g = new THREE.Group(); this.right = new THREE.Group(); this.left = new THREE.Group(); this.g.add(this.right, this.left);
-    this.crease = new Joint('crease'); this.g.add(this.crease.g); this.c = V(0, 1, 0);
+    this.crease = new Joint('crease'); this.g.add(this.crease.g); this.c = V(0, 1, 0); const n = `V${z}/${a}`; this.right.name = n + 'R'; this.left.name = n + 'L';
   }
   pose(k) {
     const { a, b } = this, ca = cos(a), sa = sin(a), aR = V(k.R.x * sa, k.R.y * sa, ca), aL = V(-aR.x, aR.y, ca);
@@ -67,8 +67,11 @@ export class Floor {
     this.g = new THREE.Group(); this.top = new Joint('floor'); this.g.add(this.top.g);
     const G = n => { const o = new THREE.Group(); o.name = n; this.g.add(o); return o; };
     // floorR/floorL: local x right, y away from the reader. sideR/sideL: end walls. frontR/frontL: hang from the front edge
-    this.floorR = G('floorR'); this.floorL = G('floorL'); this.sideR = G('sideR'); this.sideL = G('sideL'); this.spine = G('spine'); this.frontR = G('frontR'); this.frontL = G('frontL');
+    this.hangs = []; this.floorR = G('floorR'); this.floorL = G('floorL'); this.sideR = G('sideR'); this.sideL = G('sideL'); this.spine = G('spine'); this.frontR = G('frontR'); this.frontL = G('frontL');
   }
+  // a layer hanging under the floor, straight across: .R and .L turn with their own page, and slide forward only when
+  // the book is nearly shut. Local x to the right, y = 0 on the page
+  hang(z, hs = this.h * 0.945) { const o = { z, hs, R: new THREE.Group(), L: new THREE.Group() }; o.R.name = `hang${z}R`; o.L.name = `hang${z}L`; this.g.add(o.R, o.L); this.hangs.push(o); return o; }
   pose(k) {
     const { h, l, r, z0, z1, hs } = this, up = V(0, 1, 0), o = V(0, h, 0), back = V(0, 0, -1);
     this.top.g.position.y = h; this.top.pose(k.th);
@@ -82,6 +85,7 @@ export class Floor {
     const pz = V(0, 0, z1);
     const dR = dn(nR), dL = dn(nL);
     setFrame(this.frontR, o.clone().add(pz), k.R, dR.clone().negate()); setFrame(this.frontL, o.clone().add(pz), k.L.clone().negate(), dL.clone().negate());
+    for (const q of this.hangs) { const f = acos(min(1, h * k.s / q.hs)), cf = cos(f), sf = sin(f), put = (g, n, ex) => { const d = V(-n.x * cf, -n.y * cf, sf); setFrame(g, V(0, h, q.z).addScaledVector(d, h), ex, d.clone().negate()); }; put(q.R, nR, k.R); put(q.L, nL, k.L.clone().negate()); }
     void z0; this.k = k; this.then?.(k);
   }
 }
@@ -91,7 +95,7 @@ export class Floor {
 export class Tent {
   constructor({ l = 0.3, r = 0.3, pl, pr, h, z0 = -0.2, z1 = 0.2 } = {}) {
     if (h !== undefined) { pl = sqrt(l * l + h * h); pr = sqrt(r * r + h * h); }
-    Object.assign(this, { l, r, pl, pr, z0, z1 }); this.g = new THREE.Group(); this.right = new THREE.Group(); this.left = new THREE.Group(); this.g.add(this.right, this.left); this.ridge = V();
+    Object.assign(this, { l, r, pl, pr, z0, z1 }); this.g = new THREE.Group(); this.right = new THREE.Group(); this.left = new THREE.Group(); this.g.add(this.right, this.left); this.ridge = V(); this.right.name = `tent${z0}R`; this.left.name = `tent${z0}L`;
   }
   pose(k) {
     const A = k.L.clone().multiplyScalar(this.l), B = k.R.clone().multiplyScalar(this.r), ab = B.clone().sub(A), d = max(ab.length(), 1e-5), u = ab.multiplyScalar(1 / d);

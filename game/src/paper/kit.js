@@ -136,12 +136,14 @@ export function bunting(a, b, sag, n, colors, { s = 0.09, seed = 5, string = ink
 
 // ---- paper that folds round an axis: honeycomb balls, bells, lanterns, sliced
 // marks. One mesh; press(open) spreads its leaves from flat (0) to round (1)
-export function honey(profile, { n = 26, color = ink.white, thin = 1.5, t = 0.0022, mat, round = 1, seg = 1, both = false } = {}) {
+export function honey(profile, { n = 26, color = ink.white, thin = 1.5, t = 0.0022, mat, round = 1, seg = 1 } = {}) {
   const y0 = profile[0][1], y1 = profile[profile.length - 1][1], leaf = cut(poly([[0, y0], ...profile, [0, y1]]), { t, color, thin, seg }), base = [], P0 = leaf.attributes.position, N0 = leaf.attributes.normal, one = P0.count, list = Array.from({ length: n }, () => leaf.clone()), g = glue(list), P = g.attributes.position, N = g.attributes.normal;
   for (let i = 0; i < one; i++) base.push([P0.getX(i), P0.getY(i), P0.getZ(i), N0.getX(i), N0.getY(i), N0.getZ(i)]);
   const m = piece(g, { mat: mat ?? card() }); let last = -1; m.frustumCulled = false;
-  m.press = open => { open = min(1, max(0, open)); if (abs(open - last) < 2e-3) return; last = open; const full = PI * 2 * round; for (let l = 0; l < n; l++) { const a = both ? full * open * (l / n) + (l % 2 ? 0 : 0) : lerp(l % 2 ? 0 : PI, full * l / n - (l / n > 0.5 ? 0 : 0), open), c = cos(a), s = sin(a); for (let i = 0; i < one; i++) { const [x, y, z, nx, ny, nz] = base[i], k = l * one + i; P.setXYZ(k, x * c - z * s, y, x * s + z * c); N.setXYZ(k, nx * c - nz * s, ny, nx * s + nz * c); } } P.needsUpdate = N.needsUpdate = true; };
-  m.press(1); g.computeBoundingSphere(); return m;
+  // half the leaves lie one way and half the other; opening fans each half out to a right angle on both sides
+  const way = Array.from({ length: n }, (_, l) => { const h = l % 2, c = h ? Math.floor(n / 2) : Math.ceil(n / 2); return [h ? 0 : PI, ((Math.floor(l / 2) + 0.5) / c - 0.5) * PI * round]; });
+  m.press = open => { open = min(1, max(0, open)); if (abs(open - last) < 2e-3) return; last = open; for (let l = 0; l < n; l++) { const a = way[l][0] + way[l][1] * open, c = cos(a), s = sin(a); for (let i = 0; i < one; i++) { const [x, y, z, nx, ny, nz] = base[i], k = l * one + i; P.setXYZ(k, x * c - z * s, y, x * s + z * c); N.setXYZ(k, nx * c - nz * s, ny, nx * s + nz * c); } } P.needsUpdate = N.needsUpdate = true; };
+  m.slim = min(...profile.filter(p => p[0] > 0.01).map(p => p[1] / p[0])); m.press(1); g.computeBoundingSphere(); return m;      // slim: the least height for its width, which says how far it may open in a gutter
 }
 export const ballProfile = (r, y = 0, n = 16) => Array.from({ length: n + 1 }, (_, i) => { const a = -PI / 2 + PI * i / n; return [cos(a) * r + 0.0005, y + r + sin(a) * r]; });
 export { at, T };

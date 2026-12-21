@@ -5,9 +5,9 @@ import { cut, put, circ, rect, poly, blob, ring, ink, reseed, rr, hole } from '.
 import { windowFrame, curtain, shelf, panelled, tiles, thing, plate, cloud, stroke, curve, at, pen } from '../paper/kit.js';
 const { PI, sin, cos } = Math;
 
-export const KA = 63, KW = 1.02, KH = 0.86;
+export const KA = 63, KW = 1.0, KH = 0.86;
 // one storey of paper walls, with a strip of roof tiles along the top
-const eaves = (s, w, y, color) => Array.from({ length: 15 }, (_, i) => cut(blob([[-0.036, 0.02], [0.036, 0.02], [0.034, -0.022], [0, -0.046], [-0.034, -0.022]]), { color, t: 0.006 })).map((g, i) => at(g, s * (0.035 + i * 0.0685), y, 0.014 + (i % 2) * 0.004));
+const eaves = (s, w, y, color) => Array.from({ length: 14 }, (_, i) => cut(blob([[-0.036, 0.02], [0.036, 0.02], [0.034, -0.022], [0, -0.046], [-0.034, -0.022]]), { color, t: 0.006 })).map((g, i) => at(g, s * (0.040 + i * 0.0705), y, 0.014 + (i % 2) * 0.004));
 
 export function kitchen(S, { z = -0.12, year = 0, tissue = 0xfff3dc, lampLit = 0.0, view = null, floor = true } = {}) {
   reseed(61 + year); const v = S.v({ z, a: KA }), wx = -0.55, wy = 0.37, ww = 0.40, wh = 0.36, win = windowFrame(ww, wh, { bars: [1, 1] }), L = rect(KW, KH, -KW / 2, 0), R = rect(KW, KH, KW / 2, 0); L.holes = [hole(rect(ww, wh, wx, wy))];

@@ -24,14 +24,14 @@ export class Mini {
     this.sets = spreads.map((f, i) => { const s = S.sub(this.joints[i]); s.api = f(s, i) ?? {}; s.done(); return s; });
   }
   pose(K) {
-    this.K = K; const { n, tt, bt, over } = this, aR = PI / 2 - K.th / 2, aL = PI / 2 + K.th / 2, ang = [], o = V(0, 0, this.z), ey = V(0, 0, -1), all = (n - 1) * tt; this.g.position.set(0, 0, 0);
-    const lay = (g, a, d) => { const ex = V(Math.cos(a), Math.sin(a), 0), nn = V(-Math.sin(a), Math.cos(a), 0); setFrame(g, o.clone().addScaledVector(nn, d), ex, ey); };
+    this.K = K; const { n, tt, bt, over } = this, aR = PI / 2 - K.th / 2, aL = PI / 2 + K.th / 2, ang = [], o = V(0, 0, this.z), ey = V(0, 0, -1), sq = this.sq = Math.max(0.05, clamp01((K.th - 0.06) / 1.9)); this.g.position.set(0, 0, 0); for (const b of this.boards) b.children.forEach((m, i) => { m.scale.z = m.geometry.type === 'RoundedBoxGeometry' ? sq : 1; if (i) m.position.z = Math.sign(m.position.z) * (bt / 2 * sq + 0.001); });
+    const lay = (g, a, d) => { d *= sq; const ex = V(Math.cos(a), Math.sin(a), 0), nn = V(-Math.sin(a), Math.cos(a), 0); setFrame(g, o.clone().addScaledVector(nn, d), ex, ey); };
     // lifted off what it lies on by its boards, and piled up on both sides
-    const up = this.y + bt / 2; let left = 0, right = 0; for (let i = 0; i < n; i++) (over[i] > 0.5 ? left++ : right++);
+    const up = this.y + bt / 2;
     for (let i = 0; i < n; i++) { const p = over[i], a = ang[i] = aR + (aL - aR) * p, R = up + bt / 2 + (n - 1 - i) * tt + (i ? tt / 2 : bt / 2), L = i ? up + bt / 2 + (i - 0.5) * tt : up; lay(i ? this.leaves[i - 1] : this.boards[0], a, R + (-L - R) * smooth(p)); }
     lay(this.boards[1], aR, up); ang[n] = aR;
-    for (let i = 0; i < n; i++) { const q = this.joints[i], th = Math.max(0, Math.min(PI, ang[i] - ang[i + 1])), on = th > 0.02; q.g.visible = on; if (!on) continue; const mid = (ang[i] + ang[i + 1]) / 2, hR = up + bt / 2 + (n - 1 - i) * tt, hL = up + bt / 2 + i * tt, s = Math.max(0.3, Math.sin(th / 2)), d = (hR * (1 - over[i + 1 < n ? i + 1 : i] * 0) + hL) / 2 / s; q.g.position.set(-Math.sin(mid - PI / 2) * d, Math.cos(mid - PI / 2) * d, this.z); q.g.rotation.z = mid - PI / 2; q.pose(th); }
-    void all; void left; void right; void clamp01;
+    for (let i = 0; i < n; i++) { const q = this.joints[i], th = Math.max(0, Math.min(PI, ang[i] - ang[i + 1])), on = th > 0.02; q.g.visible = on; if (!on) continue; const mid = (ang[i] + ang[i + 1]) / 2, hR = up + bt / 2 + (n - 1 - i) * tt, hL = up + bt / 2 + i * tt, s = Math.max(0.3, Math.sin(th / 2)), d = (hR + hL) / 2 / s * sq; q.g.position.set(-Math.sin(mid - PI / 2) * d, Math.cos(mid - PI / 2) * d, this.z); q.g.rotation.z = mid - PI / 2; q.pose(th); }
+   
   }
   set(over) { for (let i = 0; i < this.n; i++) this.over[i] = over[i]; if (this.K) this.pose(this.K); }
   // one leaf after the other: t = 0 shut, 1 the first spread, 2 the second ...

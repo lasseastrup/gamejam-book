@@ -33,6 +33,8 @@ export class Set3 {
   card(side, o, what, m) { const v = (o.on ?? this.j).add(new VFold(o)), p = side > 0 ? v.right : v.left; p.fold = v; if (what) this.put(p, what, m); return p; }
   floor(o) { return (o.on ?? this.j).add(new Floor(o)); }
   tent(o) { return (o.on ?? this.j).add(new Tent(o)); }
+  // a honeycomb standing in the gutter: its leaves lie in the gutter's own plane, and fan out only as far as the two pages let them
+  round(m, { z = 0, y = 0, on } = {}) { const o = new THREE.Group(); o.rotation.y = Math.PI / 2; o.position.set(0, y, z); o.add(m); (on ?? this.j).g.add(o); const q = m.slim ?? 1; this.press.push({ press: (s, k) => m.press(Math.min(1, Math.asin(Math.min(1, (q + y * (m.lean ?? 0)) * Math.tan(k.th / 2))) / (Math.PI / 2))) }); return m; }
   person(id, h, o = {}) { const f = figure(id, h, o); this.figs.add(id); this.ready.push(f.ready); this.press.push(f); return f; }
 
   // ---- things to take hold of

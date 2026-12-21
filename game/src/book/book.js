@@ -91,9 +91,17 @@ export class Book {
       const j = this.joints[i], aL = ang[i], aR = ang[i + 1], th = Math.max(0, Math.min(PI, aL - aR)), on = th > 0.012 && !j.off; j.g.visible = on; if (!on) continue;
       j.g.position.y = G; j.g.rotation.z = (aL + aR) / 2 - PI / 2; j.pose(th);
     }
-    this.k = k; this.p = p; this.psi = psi;
+    this.k = k; this.p = p; this.psi = psi; if (this.sq > 1e-4) this.fold(ang);
+  }
+  // Close the open book a little, both halves at once, the way two hands do it. e: how far each side comes up
+  squeeze(e) { this.sq = Math.max(0, e); this.set(this.at); }
+  fold(ang) {
+    const e = this.sq, g = this.gut, up = (o, right) => { const a = right ? e : -e, s = Math.sin(a), c = Math.cos(a), x = o.position.x, y = o.position.y - g; o.position.x = x * c - y * s; o.position.y = g + x * s + y * c; o.quaternion.premultiply(Q1.setFromAxisAngle(AX, a)); };
+    this.leaves.forEach((m, j) => up(m, j > this.k)); up(this.front, false); up(this.back, true); const sp = this.spine; sp.visible = true; sp.scale.x = 2 * g * Math.sin(e) / (this.total + BOARD * 2); sp.rotation.z = 0; sp.position.set(-g * Math.sin(e), 0.012, 0);
+    const i = this.k, j = this.joints[i], th = Math.max(0, ang[i] - ang[i + 1] - 2 * e); j.pose(th);
   }
 }
+const Q1 = new THREE.Quaternion();
 // a leaf: thick, dead flat where the pop-ups stand, dipping into the gutter at its inner edge
 function leafGeo() {
   const xs = [0, 0.006, 0.014, 0.024, 0.036, 0.052, 0.075], strips = xs.map((x, i) => { const q = xs[i + 1]; return q === undefined ? null : cut(rect(q - x, PH, (x + q) / 2, -PH / 2), { t: LEAF }); }).filter(Boolean), body = cut(rect(PW - 0.075, PH, 0.075 + (PW - 0.075) / 2, -PH / 2, 0), { t: LEAF, seg: 4 });

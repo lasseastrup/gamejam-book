@@ -5,7 +5,7 @@ import { cut, put, circ, rect, poly, blob, ring, star, ink, piece, reseed, rr, h
 import { windowFrame, curtain, shelf, moon, cloud, hills, tree, pine, grass, stroke, curve, thing, panelled, at, lerp, sheet, belly } from '../paper/kit.js';
 import { Mini } from '../paper/mini.js';
 import { clamp01, smooth } from '../core/light.js';
-const { sin, cos, PI, max, min, abs } = Math, A = 78, W = 1.22, H = 0.76;
+const { sin, cos, PI, max, min, abs } = Math, A = 78, W = 1.15, H = 0.76;
 
 // ---- the bedroom. Built twice: once for you, and once, small, on the first page of your book
 export function bedroom(S, { j, small = false, asleep = false } = {}) {
@@ -19,11 +19,11 @@ export function bedroom(S, { j, small = false, asleep = false } = {}) {
   // bunting over the bed
   if (!small) S.put(v.right, Array.from({ length: 7 }, (_, i) => { const t = (i + 0.5) / 7; return at(cut(poly([[-0.030, 0], [0.030, 0], [0, -0.062]]), { t: 0.004 }), 0.06 + t * 0.52, 0.70 - 0.10 * t * (1 - t) * 4, 0.012, (t - 0.5) * 0.5); }));
   // ---- the bed: a raised floor, a headboard, a quilt
-  const F = S.floor({ on, h: 0.15, l: 0.52, r: 0.66, z0: 0.05, z1: 0.86 }), D = 0.81, q = (w, s) => { const g = [cut(rect(w, D, s * w / 2, -0.86, 0.006), { t: 0.010 })]; if (!small) { const n = Math.round(w / 0.10), dx = w / n; for (let i = 0; i < n; i++) for (let k = 0; k < 7; k++) g.push(cut(rect(dx * 0.86, 0.088, s * dx * (i + 0.5), -0.845 + k * 0.103, 0.014), { z: 0.007 + ((i + k) % 2) * 0.003, t: 0.007, seg: 3 })); } return g; };
+  const F = S.floor({ on, h: 0.15, l: 0.52, r: 0.66, z0: 0.05, z1: 0.735 }), D = 0.62, q = (w, s) => { const g = [cut(rect(w, D, s * w / 2, -0.735, 0.006), { t: 0.010 })]; if (!small) { const n = Math.round(w / 0.10), dx = w / n; for (let i = 0; i < n; i++) for (let k = 0; k < 6; k++) g.push(cut(rect(dx * 0.86, 0.086, s * dx * (i + 0.5), -0.722 + k * 0.101, 0.014), { z: 0.007 + ((i + k) % 2) * 0.003, t: 0.007, seg: 3 })); } return g; };
   S.put(F.floorR, q(0.66, 1)); S.put(F.floorL, q(0.52, -1));
-  const hang = (w, s) => [cut(poly([[0, 0.004], [s * w, 0.004], ...Array.from({ length: 9 }, (_, i) => [s * w * (1 - i / 8), -0.118 - (i % 2 ? 0.026 : 0)])]), { t: 0.007 })]; S.put(F.frontR, hang(0.66, 1)); S.put(F.frontL, hang(0.52, -1)); S.put(F.sideR, cut(rect(D, 0.145, -(0.05 - 0.86) / 2 - 0.86 + 0.0, 0))); S.put(F.sideL, cut(rect(D, 0.145, 0.05 + D / 2, 0)));
-  const hb = S.card(1, { on: F.top, z: 0.075, a: A }); S.put(hb, [cut(blob([[0.02, 0], [0.64, 0], [0.655, 0.24], [0.60, 0.31], [0.46, 0.33], [0.34, 0.385], [0.22, 0.33], [0.08, 0.31], [0.015, 0.24]]), { t: 0.016 }), cut(star(0.036, 0.016, 5, 0.34, 0.325), { z: 0.012 })]);
-  const kc = S.card(1, { on: F.top, z: 0.125, a: A }), kid = {}; for (const id of small ? ['kid-awake'] : ['kid-awake', 'kid-asleep']) { kid[id] = S.put(kc, S.person(id, 0.44, { tint: ink.red, w: 0.9 }), { x: 0.335, y: -0.004 }); } if (!small) kid['kid-asleep'].visible = asleep;
+  const hang = (w, s) => [cut(poly([[0, 0.004], [s * w, 0.004], ...Array.from({ length: 9 }, (_, i) => [s * w * (1 - i / 8), -0.118 - (i % 2 ? 0.026 : 0)])]), { t: 0.007 })]; S.put(F.frontR, hang(0.66, 1)); S.put(F.frontL, hang(0.52, -1)); S.put(F.sideR, cut(rect(D, 0.145, D / 2 - 0.735, 0))); S.put(F.sideL, cut(rect(D, 0.145, 0.735 - D / 2, 0)));
+  const hb = S.card(1, { on: F.top, z: 0.0, a: A }); S.put(hb, [cut(blob([[0.02, 0], [0.64, 0], [0.655, 0.24], [0.60, 0.31], [0.46, 0.33], [0.34, 0.385], [0.22, 0.33], [0.08, 0.31], [0.015, 0.24]]), { t: 0.016 }), cut(star(0.036, 0.016, 5, 0.34, 0.325), { z: 0.012 })]);
+  const kc = S.card(1, { on: F.top, z: 0.082, a: A }), kid = {}; for (const id of small ? ['kid-awake'] : ['kid-awake', 'kid-asleep']) { kid[id] = S.put(kc, S.person(id, 0.44, { tint: ink.red, w: 0.9 }), { x: 0.335, y: -0.004 }); } if (!small) kid['kid-asleep'].visible = asleep;
   // ---- your mother, on her stool
   const mc = S.card(-1, { on, z: 0.30, a: A }), mum = S.put(mc, S.person('mum-read', 0.62, { tint: ink.rose }), { x: -0.74 });
   // ---- a lamp of paper on a small table, on her other side
@@ -43,11 +43,11 @@ export const p3 = {
   build(S) {
     const B = bedroom(S), st = S.st; let foxV = 0, foxT = 0, hop = 0; S.glow(B.shade, [0.85, 0.50, 0.20], 0.62);
     // ---- the little book: the first page holds this very room
-    const tiny = s => { const b = bedroom(s, { small: true }); const g = [cut(rect(0.44, 0.60, 0.225, -0.77, 0.01), { t: 0.02 }), cut(rect(0.44, 0.60, -0.225, -0.77, 0.01), { t: 0.02 })]; s.put(b.F.floorR, [cut(rect(0.47, 0.64, 0.236, -0.80, 0.012), { color: ink.red, t: 0.016, z: 0.018 }), g[0].translate(0, 0, 0.034)]); s.put(b.F.floorL, [cut(rect(0.47, 0.64, -0.236, -0.80, 0.012), { color: ink.red, t: 0.016, z: 0.018 }), g[1].translate(0, 0, 0.034)]); return b; };
-    const mini = new Mini(S, B.F.top, { z: 0.50, y: 0.022, spreads: [tiny, WOOD, HILL, s => den(s, true), FOXY] }), fx = mini.sets[4].api, gl = S.glow(mini.sets[0].api.shade, [0.5, 0.3, 0.12], 0.2);
+    const tiny = s => { const b = bedroom(s, { small: true }); const g = [cut(rect(0.38, 0.51, 0.195, -0.705, 0.01), { t: 0.02 }), cut(rect(0.38, 0.51, -0.195, -0.705, 0.01), { t: 0.02 })]; s.put(b.F.floorR, [cut(rect(0.41, 0.55, 0.206, -0.725, 0.012), { color: ink.red, t: 0.016, z: 0.018 }), g[0].translate(0, 0, 0.034)]); s.put(b.F.floorL, [cut(rect(0.41, 0.55, -0.206, -0.725, 0.012), { color: ink.red, t: 0.016, z: 0.018 }), g[1].translate(0, 0, 0.034)]); return b; };
+    const mini = new Mini(S, B.F.top, { z: 0.445, y: 0.022, k: 0.31, spreads: [tiny, WOOD, HILL, s => den(s, true), FOXY] }), fx = mini.sets[4].api, gl = S.glow(mini.sets[0].api.shade, [0.5, 0.3, 0.12], 0.2);
     let mode = 'leaf', u = 0; const M = 5;
-    const leaf = S.grab({ reach: 0.20, wide: 1.25, stiff: 60, damp: 12, weight: 0.07, max: M, at: t => { const k = min(M - 1, Math.floor(leaf ? base : 0)); return mini.edge(clamp01(t - k), 0.16); }, spots: () => [0.24, 0.05, -0.16].map(z => mini.edge(clamp01(leaf.t - base), z)), rest: (t, v) => clamp01(t - base) + v * 0.2 > 0.35 ? base + 1 : base, set: t => { if (mode === 'leaf') mini.leaf(t); } }); let base = 0;
-    const block = S.grab({ reach: 0.20, wide: 1.25, stiff: 46, damp: 11, weight: 0.08, at: t => mini.edge(t, 0.16), spots: () => [0.24, 0.05, -0.16].map(z => mini.edge(block.t, z)), rest: (t, v) => t + v * 0.2 > 0.5 ? 1 : 0, set: t => { if (mode === 'block') { u = t; mini.block(t); } } });
+    const leaf = S.grab({ reach: 0.20, wide: 1.25, stiff: 60, damp: 12, weight: 0.07, max: M, at: t => { const k = min(M - 1, Math.floor(leaf ? base : 0)); return mini.edge(clamp01(t - k), 0.14); }, spots: () => [0.21, 0.04, -0.14].map(z => mini.edge(clamp01(leaf.t - base), z)), rest: (t, v) => clamp01(t - base) + v * 0.2 > 0.35 ? base + 1 : base, set: t => { if (mode === 'leaf') mini.leaf(t); } }); let base = 0;
+    const block = S.grab({ reach: 0.20, wide: 1.25, stiff: 46, damp: 11, weight: 0.08, at: t => mini.edge(t, 0.14), spots: () => [0.21, 0.04, -0.14].map(z => mini.edge(block.t, z)), rest: (t, v) => t + v * 0.2 > 0.5 ? 1 : 0, set: t => { if (mode === 'block') { u = t; mini.block(t); } } });
     S.every.push((dt, t) => {
       const open = mode === 'leaf' ? clamp01(leaf.t - 4) : u, goal = open > 0.6 ? 1 : 0; foxV += ((goal - foxT) * 190 - foxV * 9.5) * dt; foxT += foxV * dt; if (goal && !hop) { hop = 1; st.sfx('fox'); } if (!goal) hop = 0;
       fx.fox.scale.set(1 + (1 - foxT) * 0.10, max(0.05, foxT), 1); fx.fox.rotation.z = sin(t * 2.2) * 0.02 + foxV * 0.012; B.mum.rotation.z = sin(t * 0.7) * 0.008; void gl;
