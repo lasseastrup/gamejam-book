@@ -43,6 +43,15 @@ export class Set3 {
     g.face = () => { const c = Math.max(-g.lim, Math.min(g.lim, Math.cos(g.turn))); g.rotation.y = g.lim >= 1 ? g.turn : (Math.sin(g.turn) >= 0 ? 1 : -1) * Math.acos(c); };
     this.press.push({ press: (s, k) => { g.lim = k.th > Math.PI - 0.02 ? 1 : Math.min(1, Math.tan(k.th / 2) * low / w); if (R) g.position.y = y + Math.min(0.5, R * (1 / Math.sin(Math.max(0.05, k.th / 2)) - 1)); for (const f of g.parts) f.scale.z = Math.max(0.04, Math.min(f.scale.z, g.lim * 1.4)); g.face(); } }); return g;
   }
+  // on the crease of a V: two leaves (.L and .R) that lie in one plane while the book is open, so the pair can turn, slide
+  // and be thrown about like one sheet, and that fold down the middle with the V when it shuts
+  bent(v, { y = 0, z = 0 } = {}) {
+    const g = new THREE.Group(); g.name = 'bent'; g.position.set(0, y, z); v.stem.add(g); g.L = new THREE.Group(); g.R = new THREE.Group(); g.add(g.L, g.R); g.parts = []; const c = new THREE.Vector3(), a = new THREE.Vector3(), zz = new THREE.Vector3();
+    const old = v.then; v.then = k => {
+      old?.(k); const e = v.right.matrix.elements; a.set(e[0], e[1], e[2]); c.copy(v.c); a.addScaledVector(c, -c.dot(a)).normalize(); zz.set(0, -c.z, c.y); const f = Math.atan2(-a.dot(zz), a.x) * clamp((Math.PI - k.th - 0.004) / 0.12); g.R.rotation.y = f; g.L.rotation.y = -f;
+      const q = k.th > Math.PI - 0.004 ? 1 : Math.max(0.03, Math.min(1, k.th / 1.5, 1.25 * v.lift)); for (const o of g.parts) o.scale.z = q;
+    }; return g;
+  }
   person(id, h, o = {}) { const f = figure(id, h, o); this.figs.add(id); this.ready.push(f.ready); this.press.push(f); return f; }
 
   // ---- things to take hold of
