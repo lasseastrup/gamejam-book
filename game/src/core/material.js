@@ -161,7 +161,11 @@ void main() {
   float thin = uThin * vC.a;
   vec3 through = pow(alb, vec3(1.5)) * thin;
   if (luma(uSunColor) > 0.001) {
-    sh = sunShadow(vP, Ng, ngl) * ck;
+#ifdef EDGE
+    sh = sunShadow(vP, Ng, ngl, step(0.5, vEdge)) * ck;
+#else
+    sh = sunShadow(vP, Ng, ngl, 0.0) * ck;
+#endif
     float wrap = max((ndl + 0.10) / 1.10, 0.0);
     float face = smoothstep(-0.02, 0.10, ngl);
     lit += uSunColor * sh * mix(through * max(-ngl, 0.0) * 1.0, alb * wrap, face);
@@ -269,7 +273,7 @@ void main() {
   vec3 lit = vec3(0.0), spec = vec3(0.0);
   float ngl = dot(Ng, uSunDir), nl = max(dot(N, uSunDir), 0.0);
   if (luma(uSunColor) > 0.001 && ngl > 0.0) {
-    float sh = sunShadow(vP, Ng, ngl) * cookie(vP);
+    float sh = sunShadow(vP, Ng, ngl, 0.0) * cookie(vP);
     lit += uSunColor * sh * nl * dif;
     spec += uSunColor * sh * ggx(N, V, uSunDir, a) * PI * 0.6;
   }

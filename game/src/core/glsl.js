@@ -74,11 +74,12 @@ float pcss(highp sampler2DShadow map, highp sampler2D dep, vec3 p, vec2 slope, f
   return s / float(SOFT_TAPS);
 }
 
-// how much of the sun reaches a point; n is the true face of the paper there
-float sunShadow(vec3 P, vec3 n, float ndl) {
+// how much of the sun reaches a point; n is the true face of the paper there. cutEdge: 1 on the narrow side of a sheet,
+// which ends long before the light's softness does, so it can not be taken for a plane that goes on
+float sunShadow(vec3 P, vec3 n, float ndl, float cutEdge) {
   if (uSunOn < 0.5) return 1.0;
   float w = uSunInfo.y * uSunInfo.x;
-  vec3 q = P + n * sign(ndl) * w * (1.2 + 1.6 * (1.0 - abs(ndl)));
+  vec3 q = P + n * sign(ndl) * w * (1.2 + 1.6 * (1.0 - abs(ndl))) * (1.0 - 0.6 * cutEdge);
   vec4 s = uSunVP * vec4(q, 1.0);
   vec3 p = s.xyz * 0.5 + 0.5;
   if (p.x < 0.0 || p.y < 0.0 || p.x > 1.0 || p.y > 1.0 || p.z > 1.0) return 1.0;
@@ -86,7 +87,7 @@ float sunShadow(vec3 P, vec3 n, float ndl) {
   float edge = smoothstep(0.0, 0.04, min(min(p.x, 1.0 - p.x), min(p.y, 1.0 - p.y)));
   vec3 rt = normalize(vec3(uSunVP[0][0], uSunVP[1][0], uSunVP[2][0])), up = normalize(vec3(uSunVP[0][1], uSunVP[1][1], uSunVP[2][1]));
   float k = dot(n, uSunDir); k = (k < 0.0 ? -1.0 : 1.0) * max(abs(k), 0.10);
-  vec2 slope = vec2(dot(n, rt), dot(n, up)) * uSunInfo.y / (uSunInfo.z * k);
+  vec2 slope = vec2(dot(n, rt), dot(n, up)) * uSunInfo.y / (uSunInfo.z * k) * (1.0 - cutEdge);
   float sh = pcss(uSunMap, uSunDepth, p, slope, uSunInfo.x, size * 0.5 / uSunInfo.y, size * uSunInfo.z / uSunInfo.y, 0.0012 / uSunInfo.z, ign(gl_FragCoord.xy) * 6.2831853);
   return mix(1.0, sh, edge);
 }

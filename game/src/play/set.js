@@ -76,13 +76,22 @@ export class Set3 {
     const p = new THREE.Group(); p.position.set(...at); (to.userData.soft ?? to).add(p); const c = () => p.getWorldPosition(new THREE.Vector3());
     p.grab = this.grab({ free: true, gear: 1 / (2 * Math.PI), sense, reach: r, centre: c, at: () => c(), spots: () => [c()], ...o, set: (t, d) => { p.rotation.z = -sense * t * 2 * Math.PI; also?.(t, d); } }); return p;
   }
+  // the same with a round end on a thin neck. Pushed all the way in, only the round end is left: a full stop
+  stop(side, { x, y, dir = -Math.PI / 2, len = 0.38, r = 0.075, color = ink.red, also, ...o }) {
+    const page = side > 0 ? this.R.g : this.L.g, G = new THREE.Group(); G.position.set(x, y, 0.004); G.rotation.z = dir; this.put(page, G); const p = new THREE.Group(), w = r * 0.62, x0 = r + 0.010;
+    const s = new THREE.Shape(), a = Math.asin(w / 2 / r); s.absarc(0, 0, r, 0, 2 * Math.PI, false); void a; const m = piece(cut(s, { color, t: 0.009, seg: 30 })); m.position.z = 0.002; p.add(m); G.add(p); p.strip = m;
+    G.add(piece(cut(rect(0.028, w * 2.1, -0.014, -w * 1.05, 0.004), { t: 0.004, z: 0.010 })));
+    const neck = this.neck(G, w, color, 0.007); neck(x0 + (o.t ?? 0) * len); p.position.x = x0 + (o.t ?? 0) * len; p.grab = this.grab({ reach: r * 1.9, ...o, at: t => G.localToWorld(q.set(x0 + t * len, 0, 0).clone()), set: (t, d) => { p.position.x = x0 + t * len; neck(t < 0.004 ? 0 : x0 + t * len); also?.(t, d); } }); return p;
+  }
   // a paper tab that comes out of a slot in the page. red ones are yours
   tab(side, { x, y, dir = -Math.PI / 2, len = 0.3, w = 0.17, color = ink.red, out = 0.1, also, ...o }) {
     const page = side > 0 ? this.R.g : this.L.g, G = new THREE.Group(); G.position.set(x, y, 0.004); G.rotation.z = dir; this.put(page, G);
-    const s = new THREE.Shape(); s.moveTo(-0.5, -w * 0.32); s.lineTo(0, -w * 0.32); s.quadraticCurveTo(0.015, -w / 2, 0.04, -w / 2); s.lineTo(out - 0.03, -w / 2); s.absarc(out - 0.03, 0, w / 2, -Math.PI / 2, Math.PI / 2); s.lineTo(0.04, w / 2); s.quadraticCurveTo(0.015, w / 2, 0, w * 0.32); s.lineTo(-0.5, w * 0.32); const g = new THREE.Path(); g.absarc(out - 0.022, 0, w * 0.2, 0, Math.PI * 2, true); s.holes = [g];
-    const st = piece(cut(s, { color, t: 0.007 })), p = new THREE.Group(); p.add(st); st.position.x = 0.0; G.add(p); const cover = piece(cut(rect(0.03, w * 1.5, -0.015, -w * 0.75, 0.004), { t: 0.004, z: 0.007 })); G.add(cover); st.scale.x = 1;
-    p.strip = st; p.grab = this.grab({ reach: w * 0.75, ...o, at: t => G.localToWorld(q.set(out * 0.7 + t * len, 0, 0).clone()), set: (t, d) => { p.position.x = t * len; also?.(t, d); } }); return p;
+    const s = new THREE.Shape(); s.moveTo(-0.004, -w * 0.32); s.lineTo(0, -w * 0.32); s.quadraticCurveTo(0.015, -w / 2, 0.04, -w / 2); s.lineTo(out - 0.03, -w / 2); s.absarc(out - 0.03, 0, w / 2, -Math.PI / 2, Math.PI / 2); s.lineTo(0.04, w / 2); s.quadraticCurveTo(0.015, w / 2, 0, w * 0.32); s.lineTo(-0.004, w * 0.32); const g = new THREE.Path(); g.absarc(out - 0.022, 0, w * 0.2, 0, Math.PI * 2, true); s.holes = [g];
+    const st = piece(cut(s, { color, t: 0.007 })), p = new THREE.Group(), neck = this.neck(G, w * 0.64, color, 0.007); neck(0); p.add(st); st.position.x = 0.0; G.add(p); const cover = piece(cut(rect(0.03, w * 1.5, -0.015, -w * 0.75, 0.004), { t: 0.004, z: 0.007 })); G.add(cover); st.scale.x = 1;
+    p.strip = st; p.grab = this.grab({ reach: w * 0.75, ...o, at: t => G.localToWorld(q.set(out * 0.7 + t * len, 0, 0).clone()), set: (t, d) => { p.position.x = t * len; neck(t * len); also?.(t, d); } }); return p;
   }
+  // the part of a strip between its slot and its end
+  neck(G, w, color, t) { const m = piece(cut(rect(1, w, 0.5, -w / 2), { color, t })); G.add(m); return x => { m.visible = x > 0.001; m.scale.x = Math.max(0.001, x); }; }
   // tap on something. r: its size
   tap(obj, r, fn, up = 0) { this.taps.push({ obj, r, fn, up }); }
   // light coming off a thing. col: [r, g, b], R: how far it reaches

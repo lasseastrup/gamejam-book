@@ -94,6 +94,7 @@ export class Stage {
     if (!this.light || !this.book) return; const at = this.book.at, k = Math.floor(at + 1e-6), p = at - k, a = this.lookOf(k); let L;
     if (p < 1e-4) L = Object.assign(this.lit, lightFor(a.hour + (this.hourShift ?? 0), a.own));
     else { const b = this.lookOf(k + 1); let h1 = b.hour; while (h1 < a.hour + 1) h1 += 24; if (h1 - a.hour > 30) h1 -= 24; const h = a.hour + (h1 - a.hour) * p, A = lightFor(h, null), wa = smooth(clamp01(1 - p * 3)), wb = smooth(clamp01(p * 3 - 2)); L = A; if (wa > 0 && a.own) L = mixLight(L, lightFor(h, a.own), wa); if (wb > 0 && b.own) L = mixLight(L, lightFor(h, b.own), wb); }
+    if (this.over?.k > 0.001) L = mixLight(L, lightFor(9, this.over.own), smooth(clamp01(this.over.k)));      // a light of its own laid over all of it
     this.bend?.(L); this.light.apply(L);
   }
 

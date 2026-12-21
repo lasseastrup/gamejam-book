@@ -50,6 +50,9 @@ export async function outline(id, h, { flip = false, step = 1 } = {}) {
 // drop the triangles well outside an oval
 function keepNear(g, [x, y, rx, ry]) { const P = g.attributes.position, I = g.index.array, k = [], near = i => ((P.getX(i) - x) / rx) ** 2 + ((P.getY(i) - y) / ry) ** 2 < 1.7; for (let i = 0; i < I.length; i += 3) if (near(I[i]) || near(I[i + 1]) || near(I[i + 2])) k.push(I[i], I[i + 1], I[i + 2]); g.setIndex(k); }
 
+// towards a fold the paper lies flatter, so the two halves of somebody meet along it instead of tearing open
+function sink(g, w) { const P = g.attributes.position, N = g.attributes.normal; for (let i = 0; i < P.count; i++) { const k = Math.min(1, Math.abs(P.getX(i)) / w), f = k * k * (3 - 2 * k), z = P.getZ(i); P.setZ(i, z * f); N.setXYZ(i, N.getX(i) * f, N.getY(i) * f, N.getZ(i) * f + (1 - f) * (N.getZ(i) < 0 ? -1 : 1)); } }
+
 // A place for a figure. It is there at once, and its paper arrives when it has
 // loaded. Local origin: the middle of its bottom edge.
 export function figure(id, h, o = {}) {
@@ -58,7 +61,7 @@ export function figure(id, h, o = {}) {
     // pic: h is the size of the whole picture and [x, y] the point of it that comes to the origin, so
     // pictures made alike line up. only: [rx, ry] keeps an oval round that point
     let at = null, hole = o.hole; if (o.pic) { const b = f.d.box ?? [0, 0, 1, 1], P = h; h = P * (b[3] - b[1]); at = [((o.pic[0] - b[0]) / (b[2] - b[0]) - 0.5) * h * f.d.w * (o.flip ? -1 : 1), (1 - (o.pic[1] - b[1]) / (b[3] - b[1])) * h]; if (o.only) hole = [at[0], at[1], -o.only[0], -o.only[1]]; if (o.cutout) hole = [at[0], at[1], ...o.cutout]; }
-    const key = `${h}|${!!o.flip}|${o.deep ?? 1}|${o.half ?? 0}|${o.only ?? ''}`; if (!f.geos.has(key)) { let q = build(f, h, o); if (o.only) keepNear(q, hole); if (o.half) { const [l, r] = halves(q); q = o.half < 0 ? l : r; q.computeBoundingSphere(); } f.geos.set(key, q); }
+    const key = `${h}|${!!o.flip}|${o.deep ?? 1}|${o.half ?? 0}|${o.fold ?? 0}|${o.only ?? ''}`; if (!f.geos.has(key)) { let q = build(f, h, o); if (o.only) keepNear(q, hole); if (o.half) { const [l, r] = halves(q); q = o.half < 0 ? l : r; if (o.fold) sink(q, o.fold); q.computeBoundingSphere(); } f.geos.set(key, q); }
     const mat = paper({ art: f.art, artN: f.nrm, thin: o.thin ?? 0.16, grain: 0.8, flip: o.flip, hole, pale: o.pale }), m = new THREE.Mesh(f.geos.get(key), mat); m.layers.mask = (1 << SOLID) | (1 << CASTS); m.name = id; g.mesh = m; g.w = h * f.d.w; g.h = h; if (at) m.position.set(-at[0], -at[1], 0); g.add(m); g.onReady?.(m); return g;
   }).catch(e => { console.warn(String(e)); const w = h * (o.w ?? 0.62), r = Math.min(w, h) * 0.24, m = piece([cut(poly([[-w * 0.3, 0], [w * 0.3, 0], [w * 0.24, h - r * 1.9], [-w * 0.24, h - r * 1.9]]), { color: o.tint ?? 0xbfb8ae }), cut(circ(r, 0, h - r), { color: ink.white, z: 0.01 })], { mat: paper({}) }); g.mesh = m; g.w = w; g.add(m); g.onReady?.(m); return g; });
   // paper settles flat as the book closes
