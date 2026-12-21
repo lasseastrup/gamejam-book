@@ -19,6 +19,8 @@ export class Set3 {
   pose(k) {
     this.open = k.open; const f = clamp((k.th - 0.06) / 1.5); const s = Math.max(0.03, f * (2 - f)); for (const g of this.flat) g.scale.z = s; for (const o of this.press) o.press(s, k);
   }
+  // a bench for a spread inside the spread (a book in the book): its own folds, one set of hands
+  sub(j) { const s = new Set3(this.st, j, this.i); for (const k of ['grabs', 'glows', 'every', 'taps', 'figs', 'ready']) s[k] = this[k]; return s; }
   // glue something onto a panel or a page. what: cut pieces, or any object
   put(to, what, o = {}) {
     let p = to; if (to.isGroup && !o.stiff) { p = to.userData.soft; if (!p || !p.parent) { p = to.userData.soft = new THREE.Group(); to.add(p); this.flat.push(p); } }
@@ -63,7 +65,7 @@ export class Set3 {
     p.strip = st; p.grab = this.grab({ reach: w * 0.75, ...o, at: t => G.localToWorld(q.set(out * 0.7 + t * len, 0, 0).clone()), set: (t, d) => { p.position.x = t * len; also?.(t, d); } }); return p;
   }
   // tap on something. r: its size
-  tap(obj, r, fn) { this.taps.push({ obj, r, fn }); }
+  tap(obj, r, fn, up = 0) { this.taps.push({ obj, r, fn, up }); }
   // light coming off a thing. col: [r, g, b], R: how far it reaches
   glow(obj, col, R = 0.6) { const g = { obj, col, R, k: 1 }; this.glows.push(g); return g; }
   w(obj, x = 0, y = 0, z = 0) { return obj.localToWorld(new THREE.Vector3(x, y, z)); }

@@ -115,7 +115,7 @@ varying vec2 vU;
 
 void main() {
 #ifdef HOLE
-  { vec2 h = (vU - uHole.xy) / uHole.zw; if (dot(h, h) < 1.0) discard; }
+  { vec2 h = (vU - uHole.xy) / uHole.zw; float q = dot(h, h); if (uHole.z > 0.0 ? q < 1.0 : q > 1.0) discard; }
 #endif
   vec3 Ng = normalize(vN);
   if (!gl_FrontFacing) Ng = -Ng;
@@ -308,7 +308,7 @@ void main() {
 const CUT = /* glsl */`
 #ifdef HOLE
 varying vec2 vU; uniform vec4 uHole;
-void cutHole() { vec2 h = (vU - uHole.xy) / uHole.zw; if (dot(h, h) < 1.0) discard; }
+void cutHole() { vec2 h = (vU - uHole.xy) / uHole.zw; float q = dot(h, h); if (uHole.z > 0.0 ? q < 1.0 : q > 1.0) discard; }
 #else
 void cutHole() {}
 #endif

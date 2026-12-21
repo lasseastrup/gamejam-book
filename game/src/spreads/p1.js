@@ -4,23 +4,10 @@ import * as THREE from 'three';
 import { cut, put, circ, rect, poly, blob, ring, star, ink, piece, rr, reseed, hole } from '../paper/sheet.js';
 import { windowFrame, curtain, shelf, moon, cloud, stroke, curve, thing, at, sheet, lerp } from '../paper/kit.js';
 import { figure } from '../paper/figure.js';
-const { sin, cos, PI, max, min, abs } = Math, A = 64, INK = 0x3b2926, LIP = 0xb93238;
+const { sin, cos, PI, max, min, abs } = Math, A = 64;
 
-// one of her faces, drawn with scissors. k: the size of half a face
-function face(kind, k) {
-  const g = [], add = (s, c, z = 0.004, t = 0.004) => g.push(cut(s, { color: c, z, t, seg: 9 })), P = a => a.map(([x, y]) => [x * k, y * k]), arc = (x, y, r, up, w = 0.1) => add(stroke(Array.from({ length: 9 }, (_, i) => { const a = PI * (0.12 + 0.76 * i / 8); return [(x + cos(a) * r) * k, (y + sin(a) * r * up) * k]; }), w * k, { w1: w * k * 0.7 }), INK);
-  if (kind === 'none') return g;
-  for (const s of [-1, 1]) add(circ(0.215 * k, s * 0.74 * k, -0.08 * k), ink.rose, 0.0035, 0.003); add(circ(0.085 * k, 0, 0.02 * k), ink.white, 0.007, 0.010);
-  const eye = (x, y, r = 0.15) => { add(circ(r * k, x * k, y * k), INK); add(circ(r * 0.34 * k, (x + r * 0.33) * k, (y + r * 0.36) * k), ink.white, 0.007, 0.003); }, brow = (s, y, t = 0) => add(stroke(P(curve([[s * 0.76, y - 0.06 - t], [s * 0.58, y + 0.03], [s * 0.40, y - 0.02 + t]], 5)), 0.075 * k), INK);
-  const grin = (w, h, y) => { add(blob(P([[-w, y], [0, y - 0.03], [w, y], [w * 0.72, y - h * 0.72], [0, y - h], [-w * 0.72, y - h * 0.72]])), LIP); add(blob(P([[-w * 0.5, y - h * 0.72], [0, y - h * 0.46], [w * 0.5, y - h * 0.72], [0, y - h * 0.96]])), ink.rose, 0.0075, 0.003); };
-  if (kind === 'boo') { eye(-0.52, 0.34, 0.165); eye(0.52, 0.34, 0.165); brow(-1, 0.74); brow(1, 0.74); add(circ(0.25 * k, 0, -0.50 * k), LIP); add(circ(0.13 * k, 0, -0.59 * k), ink.rose, 0.0075, 0.003); }
-  if (kind === 'laugh') { arc(-0.54, 0.24, 0.21, 1); arc(0.54, 0.24, 0.21, 1); brow(-1, 0.66); brow(1, 0.66); grin(0.44, 0.56, -0.2); }
-  if (kind === 'tongue') { eye(-0.52, 0.32, 0.18); arc(0.54, 0.34, 0.19, -0.7, 0.11); brow(-1, 0.76, -0.05); brow(1, 0.56, 0.08); grin(0.42, 0.34, -0.22); add(blob(P([[-0.15, -0.32], [0.15, -0.32], [0.17, -0.66], [0, -0.78], [-0.17, -0.66]])), ink.rose, 0.0085, 0.006); add(rect(0.02 * k, 0.24 * k, 0, -0.64 * k), 0xc96f79, 0.012, 0.002); }
-  if (kind === 'fish') { eye(-0.42, 0.32, 0.16); eye(0.42, 0.32, 0.16); brow(-1, 0.68, 0.06); brow(1, 0.68, 0.06); for (const y of [-0.38, -0.58]) add(blob(P([[-0.13, y], [0, y + 0.09], [0.13, y], [0, y - 0.09]])), LIP, 0.006, 0.010); }
-  if (kind === 'soft') { arc(-0.54, 0.38, 0.19, -0.55, 0.09); arc(0.54, 0.38, 0.19, -0.55, 0.09); brow(-1, 0.62); brow(1, 0.62); add(stroke(P(curve([[-0.3, -0.34], [0, -0.47], [0.3, -0.34]], 7)), 0.075 * k), LIP); }
-  return g;
-}
-const FACES = ['none', 'boo', 'laugh', 'fish', 'tongue', 'soft'];
+// her faces are cut out of pictures of the same head, so they all fit the same hole
+const FACES = ['none', 'mum-boo', 'mum-laugh', 'mum-tongue', 'mum-tender'], EYE = [0.505, 0.392];
 
 export const p1 = {
   hour: 8.6, light: { az: -112, el: 31, leaf: 0.3, sun: [1.42, 1.16, 0.90], sky: [0.40, 0.42, 0.50] },
@@ -39,16 +26,16 @@ export const p1 = {
     const mob = S.tent({ on: v.crease, l: 0.42, r: 0.42, pl: 0.47, pr: 0.47 }), hang = []; for (const s of [mob.left, mob.right]) S.put(s, cut(rect(0.47, 0.022, s === mob.right ? 0.235 : -0.235, 0.80), { color: ink.white }));
     [[mob.left, -0.36, 0.13, 'moon'], [mob.left, -0.10, 0.17, 'star'], [mob.right, 0.07, 0.10, 'cloud'], [mob.right, 0.20, 0.05, 'star']].forEach(([p, x, l, k], i) => { const g = S.put(p, [cut(rect(0.003, l, 0, -l), { t: 0.002 }), ...(k === 'moon' ? [cut(blob([[0.035, -l], [-0.03, -l - 0.02], [-0.055, -l - 0.07], [-0.03, -l - 0.12], [0.035, -l - 0.14], [-0.005, -l - 0.10], [-0.012, -l - 0.05]]), { color: ink.gold })] : k === 'cloud' ? cloud(0.17, { seed: 5 }).map(c => at(c, 0, -l - 0.07)) : [cut(star(0.052, 0.024, 5, 0, -l - 0.04), { color: ink.gold })])], { stiff: true }); g.position.set(x, 0.805, 0.012); hang.push(g); void i; });
     // ---- mum, on her own card in front of the wall, turned to you
-    const M = S.card(1, { z: 0.10, a: A }), X = 0.43, h = 0.84, fx = -0.011 * h, fy = 0.580 * h, fr = [0.180 * h, 0.168 * h], bust = S.put(M, S.person('mum-laugh', h, { hole: [fx, fy, ...fr], tint: ink.rose }), { x: X });
-    const lip = []; { const e = (a, b) => { const s = new THREE.Shape(); s.absellipse(0, 0, a, b, 0, 2 * PI); return s; }, o = e(fr[0] + 0.006, fr[1] + 0.006); o.holes = [hole(e(fr[0] - 0.003, fr[1] - 0.003))]; lip.push(cut(o, { t: 0.02, seg: 40 })); } S.put(M, lip, { x: X + fx, y: fy, z: 0.055 }); void bust;
+    const M = S.card(1, { z: 0.10, a: A }), X = 0.43, P = 1.0, h = P * 0.9074, fx = -0.011 * h, fy = 0.591 * h, fr = [0.172, 0.172], bust = S.put(M, S.person('mum-laugh', P, { pic: EYE, cutout: fr, tint: ink.rose }), { x: X + fx, y: fy });
+    const lip = []; { const e = (a, b) => { const s = new THREE.Shape(); s.absellipse(0, 0, a, b, 0, 2 * PI); return s; }, o = e(fr[0] + 0.002, fr[1] + 0.002); o.holes = [hole(e(fr[0] - 0.003, fr[1] - 0.003))]; lip.push(cut(o, { t: 0.052, seg: 40 })); } S.put(M, lip, { x: X + fx, y: fy, z: 0.030 }); void bust;
     // the wheel with her faces, on a rivet beside her. Its rim shows behind her hair, like a sun
-    const RW = 0.30, n = FACES.length, wheel = S.wheel(M, { at: [X + fx + RW, fy, -0.018], r: 0.45 }), k = 0.150, rim = []; for (let i = 0; i < 48; i++) rim.push(poly([[0.40, -0.02], [0.455, 0], [0.40, 0.02]]).getPoints().map(p => p)); void rim;
+    const RW = 0.30, n = FACES.length, wheel = S.wheel(M, { at: [X + fx + RW, fy, -0.024], r: 0.45 }), k = 0.150, rim = []; for (let i = 0; i < 48; i++) rim.push(poly([[0.40, -0.02], [0.455, 0], [0.40, 0.02]]).getPoints().map(p => p)); void rim;
     const disc = [cut(circ(0.44), { seg: 48, t: 0.005 })]; for (let i = 0; i < 36; i++) disc.push(at(cut(poly([[-0.030, 0], [0.030, 0], [0, i % 2 ? 0.066 : 0.046]]), { t: 0.005 }), -sin(i / 36 * 2 * PI) * 0.434, cos(i / 36 * 2 * PI) * 0.434, 0, i / 36 * 2 * PI));
     const plate = circ(0.442, X + fx + RW, fy), eh = new THREE.Shape(); eh.absellipse(X + fx, fy, fr[0] + 0.004, fr[1] + 0.004, 0, 2 * PI); plate.holes = [hole(eh)]; const sun = []; for (let i = 0; i < 20; i++) { const a = i / 20 * 2 * PI, x = X + fx + RW + cos(a) * 0.335, y = fy + sin(a) * 0.335; if (((x - X - fx) / (fr[0] + 0.05)) ** 2 + ((y - fy) / (fr[1] + 0.05)) ** 2 < 1) continue; sun.push(at(cut(blob([[-0.075, 0], [0, 0.024], [0.075, 0], [0, -0.024]]), { t: 0.006 }), x, y, 0.006, a)); } S.put(M, [cut(plate, { seg: 48, t: 0.005 }), cut(ring(0.235, 0.012, X + fx + RW, fy), { z: 0.006, t: 0.006, seg: 40 }), cut(circ(0.045, X + fx + RW, fy), { z: 0.008, t: 0.008 }), ...sun], { z: -0.004 });
-    const dm = piece(disc); wheel.add(dm); FACES.forEach((f, i) => { const g = face(f, k); if (!g.length) return; const m = piece(g), q = new THREE.Group(), a = -i / n * 2 * PI; m.position.set(-RW, 0, 0.002); q.rotation.z = a; q.add(m); wheel.add(q); });
+    const dm = piece(disc); wheel.add(dm); FACES.forEach((f, i) => { if (f === 'none') return; const m = S.person(f, P, { pic: EYE, only: [fr[0] + 0.012, fr[1] + 0.012], deep: 0.03 }), q = new THREE.Group(), a = -i / n * 2 * PI; m.position.set(-RW, 0, 0.002); q.rotation.z = a; q.add(m); wheel.add(q); }); void k;
     // her hands: one card each, hinged at the elbows, so they fold down towards you
-    const arms = []; let side = 1; const TH = 1.72; for (const s of [-1, 1]) { const g = new THREE.Group(); g.position.set(X + s * 0.012, 0.045, 0.085); g.rotation.order = 'ZXY'; (M.userData.soft).add(g); const inn = new THREE.Group(); g.add(inn); const f = figure('mum-hands', 0.70, { half: s, tint: ink.rose }); S.figs.add('mum-hands'); S.press.push(f); inn.add(f); arms.push({ s, g, inn, f }); }
-    const e = new THREE.Euler(0, 0, 0, 'ZXY'), q = new THREE.Vector3(), bend = (s, t) => [t * TH, 0, -s * t * 0.30], grab = S.grab({ reach: 0.2, wide: 1.3, weight: 0.05, stiff: 46, damp: 10, at: t => { const a = arms[side > 0 ? 1 : 0]; q.set(a.s * 0.12, 0.5, 0).applyEuler(e.set(...bend(a.s, t))); return a.g.parent.localToWorld(q.add(a.g.position).clone()); }, spots: () => arms.map(a => a.inn.localToWorld(new THREE.Vector3(a.s * 0.12, 0.45, 0))), take: () => { const p = S.st.hands, c = arms.map(a => p.screen(a.inn.localToWorld(new THREE.Vector3(a.s * 0.12, 0.45, 0)))); side = Math.hypot(c[0].x - p.p.x, c[0].y - p.p.y) < Math.hypot(c[1].x - p.p.x, c[1].y - p.p.y) ? -1 : 1; }, rest: t => t > 0.45 ? 1 : 0,
+    const arms = []; let side = 1; const TH = 1.72; for (const s of [-1, 1]) { const g = new THREE.Group(); g.position.set(X + fx - s * 0.052, 0.02, 0.105); g.rotation.order = 'ZXY'; (M.userData.soft).add(g); const inn = new THREE.Group(); g.add(inn); const f = figure('mum-hands', 0.78, { half: s, tint: ink.rose }); S.figs.add('mum-hands'); S.press.push(f); inn.add(f); arms.push({ s, g, inn, f }); }
+    const e = new THREE.Euler(0, 0, 0, 'ZXY'), q = new THREE.Vector3(), bend = (s, t) => [t * TH, 0, s * (0.10 - t * 0.42)], grab = S.grab({ reach: 0.2, wide: 1.3, weight: 0.05, stiff: 46, damp: 10, at: t => { const a = arms[side > 0 ? 1 : 0]; q.set(a.s * 0.17, 0.55, 0).applyEuler(e.set(...bend(a.s, t))); return a.g.parent.localToWorld(q.add(a.g.position).clone()); }, spots: () => arms.map(a => a.inn.localToWorld(new THREE.Vector3(a.s * 0.17, 0.5, 0))), take: () => { const p = S.st.hands, c = arms.map(a => p.screen(a.inn.localToWorld(new THREE.Vector3(a.s * 0.17, 0.5, 0)))); side = Math.hypot(c[0].x - p.p.x, c[0].y - p.p.y) < Math.hypot(c[1].x - p.p.x, c[1].y - p.p.y) ? -1 : 1; }, rest: t => t > 0.45 ? 1 : 0,
       set: t => { for (const a of arms) { const b = bend(a.s, t); a.inn.rotation.set(b[0], 0, 0); a.g.rotation.z = b[2]; } } }); grab.lureTo = 1; grab.set(0);
     // ---- the crib: a rail with bars, and you: two red feet
     const cr = S.v({ z: 0.70, a: 88 }, [cut(rect(2.1, 0.035, 0, 0.255, 0.016), { t: 0.018 }), cut(rect(2.1, 0.03, 0, 0.02), { t: 0.014 }), ...Array.from({ length: 15 }, (_, i) => cut(rect(0.026, 0.25, -0.98 + i * 0.14, 0.02, 0.01), { t: 0.012, z: -0.004 })), ...[-1.05, 1.05].flatMap(x => [cut(rect(0.05, 0.34, x, 0, 0.012), { t: 0.02 }), cut(circ(0.036, x, 0.365), { t: 0.02 })])]); void cr;
@@ -80,7 +67,7 @@ export const p1 = {
         await st.say('p1.more', { lines: [0, 1] }); await open(); kick = 1; st.eyes.shake = 1; st.say('p1.boo2', { show: true }); await st.wait(1.3); st.words.clear();
         st.shot({ p: [-0.10, 0.22, 1.66], t: [0.10, 0.86, 0.18], fov: 42, ap: 0.02, roll: 0.24 }, 1.1); breeze = 1; kick = 1.4; st.sfx('tumble'); await st.say('p1.more', { lines: [2, 3] }); await st.wait(0.4); st.shot(near, 2.2);
         await st.say('p1.back'); await st.wait(0.3); st.words.clear(); await st.say('p1.end', { lines: [0, 3], on: { feet: () => { kick = 1.6; }, everything: () => { kick = 2; st.eyes.shake = 0.8; } } });
-        await closed(); grab.on = false; const k0 = notch; while (FACES[((notch) % n + n) % n] !== 'soft') { notch++; if (notch - k0 > n) break; } st.words.clear();
+        await closed(); grab.on = false; const k0 = notch; while (FACES[((notch) % n + n) % n] !== 'mum-tender') { notch++; if (notch - k0 > n) break; } st.words.clear();
         await st.yours.say({ words: ['more'], mark: '!', loud: true, keep: 'more', actor: 'p1.you', each: l => { kick = max(kick, l * 1.6); } }); go.keep = 5; grab.goal = 1; await st.until(() => grab.t > 0.8, { auto: () => {} }); st.say('p1.boo4'); st.shot({ ...near, p: [0.12, 0.42, 1.34], fov: 32 }, 4); await st.wait(3.2); grab.on = true; go.keep = 1.5;
       },
     };

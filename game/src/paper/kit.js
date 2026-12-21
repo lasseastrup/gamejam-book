@@ -67,10 +67,10 @@ export const belly = (g, d, w, x0 = 0) => warp(g, (x, y, z) => [x, y, z + d * (1
 export const nod = (g, d, h) => warp(g, (x, y, z) => { const t = max(0, y / h); return [x, y * (1 - d * d * t * 0.3), z + d * h * t * t]; });  // top leans out
 
 // ---- outdoors
-export function waves(w, h, { n = 7, amp = 0.05, color = ink.sea2, foam = ink.white, seed = 1, lean = 0.4, base = 0 } = {}) {
+export function waves(w, h, { n = 7, amp = 0.05, color = ink.sea2, foam = ink.white, seed = 1, lean = 0.4, base = 0, thin = 1 } = {}) {
   reseed(seed); const ph = rnd(), top = [], N = n * 14, f = x => { const u = (x / w + 0.5) * n + ph, k = u - Math.floor(u), s = k + lean * 0.16 * sin(k * 2 * PI); return amp * (0.5 - 0.5 * cos(2 * PI * s)) ** 0.8 * (0.8 + 0.2 * sin(u * 1.7 + ph * 9)); };
   for (let i = 0; i <= N; i++) { const x = -w / 2 + w * i / N; top.push([x, h + f(x)]); }
-  const out = [cut(poly([[-w / 2, base], [w / 2, base], ...top.slice().reverse()]), { color })];
+  const out = [cut(poly([[-w / 2, base], [w / 2, base], ...top.slice().reverse()]), { color, thin })];
   if (foam) out.push(at(cut(poly([...top.map(p => [p[0], p[1] - 0.013 - 0.6 * (p[1] - h) * 0.4]), ...top.slice().reverse().map(p => [p[0], p[1] + 0.003])]), { color: foam, t: 0.004 }), 0, 0, 0.007));
   return out;
 }

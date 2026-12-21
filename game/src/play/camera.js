@@ -10,7 +10,7 @@ class Ease { constructor(n) { this.x = new Float64Array(n); this.v = new Float64
   jump(g) { for (let i = 0; i < g.length; i++) { this.x[i] = g[i]; this.v[i] = 0; } } }
 
 export class Eyes {
-  constructor(gfx, hands) { this.gfx = gfx; this.cam = gfx.cam; this.hands = hands; this.e = new Ease(11); this.goal = new Float64Array(11); this.time = 1.6; this.t = 0; this.par = [0, 0]; this.sway = 1; this.frame = null; this.shake = 0; this.follow = null; this.shot({ p: [0.65, 2.7, 3.4], t: [0.65, 0.1, 0], fov: 30 }, 0); }
+  constructor(gfx, hands) { this.gfx = gfx; this.cam = gfx.cam; this.hands = hands; this.e = new Ease(11); this.goal = new Float64Array(11); this.time = 1.6; this.t = 0; this.par = [0, 0]; this.sway = 1; this.frame = null; this.shake = 0; this.spin = 0; this.follow = null; this.shot({ p: [0.65, 2.7, 3.4], t: [0.65, 0.1, 0], fov: 30 }, 0); }
   // p: where from, t: at what, fov, f: focus point (default t), ap: how shallow, roll, time: seconds to get there
   shot(s, time = s.time ?? 1.8) {
     this.last = s; const fov = s.fov ?? 30, f = s.f ?? s.t; this.goal.set([...s.p, ...s.t, fov, s.ap ?? 0.016, ...f]); this.time = Math.max(0.05, time * 0.62); this.roll = s.roll ?? 0; this.sway = s.sway ?? 1;
@@ -18,7 +18,7 @@ export class Eyes {
   }
   tick(dt, aspect) {
     this.t += dt; const g = this.goal.slice(); if (this.follow) this.follow(g);
-    this.e.tick(g, this.time, dt); const x = this.e.x, c = this.cam, m = this.frame, p = V([x[0], x[1], x[2]]), t = V([x[3], x[4], x[5]]), f = V([x[8], x[9], x[10]]), up = V([this.roll, 1, 0]);
+    this.e.tick(g, this.time, dt); const x = this.e.x, c = this.cam, m = this.frame, p = V([x[0], x[1], x[2]]), t = V([x[3], x[4], x[5]]), f = V([x[8], x[9], x[10]]), up = V([this.roll + Math.sin(this.spin), Math.cos(this.spin), 0]);
     // breathe, and lean a little towards the finger
     const d = p.distanceTo(t), h = this.hands?.p, k = this.sway * d; const px = h ? h.nx : 0, py = h ? h.ny : 0, s = 1 - Math.exp(-dt * 1.6); this.par[0] += (px - this.par[0]) * s; this.par[1] += (py - this.par[1]) * s;
     const side = V().subVectors(t, p).cross(up).normalize(), T = this.t;

@@ -1,0 +1,74 @@
+// Page 2. The kitchen. You are four, your father is a crane. Pull the tab and
+// paper tongs shoot you up past the window, past the lamp, past the roof, out
+// of the book and into the real room, where the sun is.
+import * as THREE from 'three';
+import { cut, put, circ, rect, poly, blob, ring, ink, piece, reseed, rr } from '../paper/sheet.js';
+import { stroke, curve, thing, chair, at, lerp } from '../paper/kit.js';
+import { tongs } from '../paper/tongs.js';
+import { kitchen, KA } from './kitchen.js';
+import { clamp01, smooth } from '../core/light.js';
+const { sin, cos, PI, max, min, abs } = Math;
+
+const LIGHT = { az: -76, el: 23, leaf: 0.06, sun: [1.62, 1.26, 0.86], sky: [0.36, 0.40, 0.50], expo: 1.06, size: 0.03 };
+export const p2 = {
+  hour: 10.4, light: LIGHT, shot: { p: [0.0, 0.46, 2.12], t: [0.16, 0.46, 0.0], fov: 37, ap: 0.016 },
+  build(S) {
+    const K = kitchen(S, { tissue: null });
+    // ---- the table, for scale: it is as tall as you are
+    const T = S.card(-1, { z: 0.44, a: KA }), tx = -0.50; S.put(T, [cut(rect(0.50, 0.024, tx, 0.235, 0.01), { t: 0.016, z: 0.02 }), cut(rect(0.44, 0.04, tx, 0.198), { z: 0.012 }), ...[-0.2, 0.2].map(x => cut(poly([[tx + x - 0.016, 0], [tx + x + 0.016, 0], [tx + x + 0.021, 0.2], [tx + x - 0.021, 0.2]]), { z: 0.014, t: 0.012 })), at(thing('bowl', 0.95), tx + 0.05, 0.257, 0.03), ...[[0.0, 0.05, 0.035], [0.1, 0.045, 0.033], [0.05, 0.078, 0.036]].map(([x, y, r]) => cut(circ(r, tx + x, 0.257 + y + 0.045), { z: 0.022 })), at(thing('mug', 0.7), tx - 0.15, 0.257, 0.03)]);
+    S.put(T, chair(0.40).map(g => at(g, tx - 0.36, 0, -0.01)));
+    // ---- your father, and the tongs behind his back
+    const M = S.card(1, { z: 0.15, a: KA }), X = 0.47, dh = 0.62, dad = S.put(M, S.person('dad-up', dh, { tint: ink.green }), { x: X }), N = 12, SL = 0.225, lo = 0.155, hi = 1.10, y0 = 0.245;
+    const tg = tongs({ n: N, L: SL, w: 0.024 }), G = new THREE.Group(); G.position.set(X + 0.004, y0, -0.020); (M.userData.soft).add(G); G.add(tg); const top = new THREE.Group(); G.add(top);
+    const kid = S.person('kid-fly', 0.30, { tint: ink.red }), lean = new THREE.Group(); top.add(lean); kid.position.set(0, -0.13, 0.012); lean.add(kid); lean.position.z = 0.045;
+    // ---- the tab in the floor. Red things are yours
+    const st = S.st, ang = t => lerp(lo, hi, t), tab = S.tab(1, { x: 0.60, y: -0.845, len: 0.34, w: 0.19, out: 0.12, drag: [0, 1, 0.42], reach: 0.2, weight: 0.10, stiff: 70, damp: 9.5, rest: 'back' }), g = tab.grab;
+    let up = 0, vy = 0, fast2 = 0, bob = 0, hug = 0, tilt = 0, spin = 0, gold = 0, slow = 0, wob = 0; const state = { ride: 0, lift: 1 }, wt = new THREE.Vector3();
+    const place = () => { tg.set(ang(up)); top.position.y = tg.top; }; place();
+    S.every.push((dt, t) => {
+      const was = up; up = g.t; vy += ((up - was) / max(dt, 1e-3) - vy) * min(1, dt * 14); wob += (vy * 0.10 - wob) * min(1, dt * 9);
+      bob = max(0, bob - dt * 1.6); hug = max(0, hug - dt * 2.4); const rest = 1 - smooth(clamp01(up * 6));
+      place(); top.position.y += rest * (0.010 * sin(t * 2.1) + 0.05 * bob * abs(sin(t * 9)));
+      // the higher, the further you lie back in the air
+      const lie = smooth(clamp01((up - 0.42) / 0.5)) * state.lift; tilt += (lie * 1.12 - tilt) * min(1, dt * 7); lean.rotation.set(-tilt + sin(t * 1.7) * 0.05 * lie, 0, sin(t * 2.3) * 0.05 * rest + sin(t * 1.1) * 0.10 * lie + wob * 0.2);
+      dad.scale.y = 1 - 0.06 * hug * abs(cos((1 - hug) * 9)) - 0.012 * bob; tg.rotation.z = 0; gold += (smooth(clamp01((up - 0.45) / 0.4)) - gold) * min(1, dt * 3); void spin; void slow; void fast2;
+      S.own = { ...LIGHT, sun: LIGHT.sun.map((x, i) => lerp(x, [1.95, 1.36, 0.70][i], gold)), sky: LIGHT.sky.map((x, i) => lerp(x, [0.52, 0.46, 0.42][i], gold)), bloom: 0.055 + 0.10 * gold, expo: 1.04 + 0.05 * gold };
+    });
+    // ---- the camera goes up with you
+    const LOW = [-0.02, 0.44, 1.96, 0.26, 0.47, 0.05, 37], MID = [-0.10, 0.92, 1.90, 0.32, 0.98, 0.05, 38], TOP = [0.02, 3.62, 0.66, 0.30, 2.38, 0.10, 52];
+    const follow = goal => { const a = clamp01(up / 0.42), b = smooth(clamp01((up - 0.36) / 0.60)); for (let i = 0; i < 7; i++) goal[i] = lerp(lerp(LOW[i], MID[i], smooth(a)), TOP[i], b); kid.getWorldPosition(wt); goal[8] = 0.36; goal[9] = wt.y; goal[10] = 0.12; goal[7] = lerp(0.016, 0.022, b); };
+    // ---- the secret: under the rug, in the fold where nobody looks, he puts you down
+    const rug = S.tent({ l: 0.36, r: 0.36, pl: 0.36, pr: 0.36, z0: 0.30, z1: 0.74 }), rw = 0.355; for (const s of [1, -1]) { const x = s * rw / 2; S.put(s > 0 ? rug.right : rug.left, [cut(rect(rw, 0.44, x, -0.74, 0.004), { t: 0.005, color: 0xefe7da }), ...[-0.70, -0.62, -0.42, -0.34].map(y => cut(rect(rw - 0.02, 0.026, x, y), { z: 0.004, t: 0.003, color: ink.rose })), ...Array.from({ length: 6 }, (_, i) => cut(poly([[s * (0.03 + i * 0.056), -0.52], [s * (0.056 + i * 0.056), -0.548], [s * (0.082 + i * 0.056), -0.52], [s * (0.056 + i * 0.056), -0.492]]), { z: 0.004, t: 0.003, color: ink.rose })), ...Array.from({ length: 15 }, (_, i) => cut(rect(0.006, 0.03, s * (0.012 + i * 0.0245), -0.765), { t: 0.003 })), ...Array.from({ length: 15 }, (_, i) => cut(rect(0.006, 0.03, s * (0.012 + i * 0.0245), -0.31), { t: 0.003 }))]); }
+    // it lies on its back under the rug while the book is open, and stands up half way through the turn
+    const sec = S.v({ z: 0.735, a: 135, b: 45 }), H = 0.36, base = 0.10; const wedge = [cut(poly([[-0.10, base + 0.02], [0, 0.004], [0.10, base + 0.02]]))]; S.across(sec, wedge);
+    for (const s of [-1, 1]) { const f = S.person('dad-putdown', H, { half: s, tint: ink.green }); (s > 0 ? sec.right : sec.left).add(f); f.position.set(0, base, 0.004); f.rotation.z = 0; sec['fig' + s] = f; }
+    // panels of a leaning V keep x along the glue line, so the figure turns to stand along the crease
+    const stand = () => { for (const s of [-1, 1]) { const f = sec['fig' + s], a = s * (PI / 2 - 45 * PI / 180); f.rotation.z = -a; f.position.set(s * sin(PI / 4) * 0 + 0, 0, 0.004); f.position.applyAxisAngle(new THREE.Vector3(0, 0, 1), -a); const o = new THREE.Vector3(0, base, 0.004).applyAxisAngle(new THREE.Vector3(0, 0, 1), -a); f.position.copy(o); } }; stand();
+
+    const land = () => { hug = 1; bob = 0.7; st.eyes.shake = 0.5; st.sfx('catch'); };
+    const fall = async (hard = 1) => { g.on = false; g.goal = 0; st.sfx('fall'); await st.until(() => g.t < 0.03, { auto: () => { g.goal = 0; } }); g.goal = null; g.move(0); g.v = 0; land(); void hard; };
+    return {
+      tab, tg, K, async play(st) {
+        const e = st.eyes, ride = on => { e.follow = on ? follow : null; e.time = on ? 0.5 : e.time; };
+        st.voice.ready('p2.*'); st.shot({ p: [0.0, 0.46, 2.12], t: [0.16, 0.46, 0.0], fov: 37, ap: 0.014 }, 2.4); st.wait(2.2).then(() => st.shot({ p: LOW.slice(0, 3), t: [0.30, 0.50, 0.05], f: [0.42, 0.55, 0.36], fov: 34, ap: 0.018 }, 6)); await st.wait(0.9);
+        await st.say('p2.words'); await st.wait(0.2); st.words.clear();
+        await st.yours.say({ mark: '!', loud: true, keep: 'four', actor: 'p2.kid', each: l => { bob = max(bob, l * 1.5); } }); bob = 1;
+        // the first time: all the way
+        g.on = true; ride(true); st.say('p2.up', { lines: [0, 1] }); await st.until(() => g.t > 0.1, { hint: g, auto: () => { g.goal = 0.72; } }); st.sfx('rise'); st.words.clear(); g.min = 0;
+        await st.say('p2.up', { lines: [1, 6] }); if (g.t < 0.93) await st.until(() => g.t > 0.93, { hint: g, auto: () => { g.goal = 1; } });
+        st.hands.drop(); g.on = false; g.goal = 1; st.words.clear(); st.time = 0.6; const over = st.tween(5.4, p => { e.spin = p * PI; }); await st.say('p2.up', { lines: [6, 11] }); await over;
+        st.time = 1; st.words.clear(); st.tween(0.55, p => { e.spin = PI * (1 + p); }).then(() => { e.spin = 0; }); await fall(); ride(false); st.shot({ p: [0.10, 0.60, 1.30], t: [0.42, 0.56, 0.12], fov: 32, ap: 0.026 }, 0.9);
+        await st.say('p2.up', { lines: [11, 13] }); await st.say('p2.dad.catch'); await st.wait(0.2); st.words.clear(); await st.say('p2.dad.last1', { show: true }); await st.wait(0.15); await st.say('p2.lying1'); await st.wait(0.3);
+        // again, seen from the table: a lift as tall as the lamp shoots out of the book
+        st.words.clear(); state.lift = 0.12; st.shot({ p: [-0.75, 0.72, 4.7], t: [0.22, 1.22, 0], fov: 38, ap: 0.006 }, 1.6); g.on = true; g.max = 1; let best = 0; await st.until(() => { best = max(best, g.t); return best > 0.9 || (best > 0.35 && !g.held && g.t < best - 0.1); }, { hint: g, auto: () => { g.goal = 1; } }); st.sfx('rise');
+        await st.wait(0.7); await fall(); st.shot({ p: [0.10, 0.60, 1.30], t: [0.42, 0.56, 0.12], fov: 32, ap: 0.026 }, 1.5); await st.wait(0.7); await st.say('p2.dad.last2', { show: true }); await st.say('p2.lying2'); await st.wait(0.3); st.words.clear();
+        // and with every letter a capital: this one is your voice alone
+        await st.say('p2.capital', { lines: [0, 1] }); const r = await st.yours.say({ mark: '!', loud: true, keep: 'capital', actor: 'p2.kid', each: l => { bob = max(bob, l * 1.8); e.shake = max(e.shake, l * 0.7); } });
+        await st.say('p2.capital', { lines: [1, 2] }); await st.say('p2.dad.groan'); st.words.clear(); const high = lerp(0.72, 1, r.loud); state.lift = 0.35;
+        st.shot({ p: [0.86, 0.34, 1.5], t: [0.40, 1.9, 0.1], fov: 52, ap: 0.012 }, 1.5); st.say('p2.capital', { lines: [2, 3] }); await st.wait(0.35); g.stiff = 26; g.goal = high; st.sfx('rise'); await st.wait(1.0); st.time = 0.45; e.follow = goal => { kid.getWorldPosition(wt); goal[3] = wt.x; goal[4] = wt.y * 0.94; goal[5] = wt.z; goal[8] = wt.x; goal[9] = wt.y; goal[10] = wt.z; }; await st.wait(1.7); st.time = 1; g.stiff = 70;
+        e.follow = null; await fall(); state.lift = 1; st.shot({ p: [0.12, 0.60, 1.42], t: [0.40, 0.52, 0.10], fov: 32, ap: 0.024 }, 1.8); await st.wait(0.8); st.words.clear(); await st.say('p2.end'); await st.wait(0.8);
+      },
+    };
+  },
+};
+void [put, ring, piece, reseed, rr, stroke, curve, blob];

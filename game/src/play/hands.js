@@ -7,6 +7,7 @@ import * as THREE from 'three';
 const v = new THREE.Vector3(), NEAR = 46;          // a finger is never more precise than this (screen pixels)
 export class Grab {
   // at(t): where the handle is (world). spots: other places to take hold of it (default: the handle)
+  // drag: [dx, dy, len] in the screen (y down), len a share of its height for the whole way
   // reach: size of the thing in the world. min, max: how far it goes. free: a wheel, no ends
   // rest: 'stay' | 'back' (springs home) | array of places it settles at | function(t, speed) -> goal
   constructor(o) { Object.assign(this, { t: 0, min: 0, max: 1, reach: 0.12, rest: 'stay', on: false, weight: 0.09, stiff: 60, damp: 11, v: 0, goal: null, held: false, wide: 1, idle: 0, isGrab: true, lure: 0 }, o); }
@@ -40,7 +41,7 @@ export class Hands {
     return best;
   }
   take() {
-    const g = this.near(); if (!g) return; this.held = g; g.held = true; g.v = 0; g.idle = 0; g.goal = null; const h = this.screen(g.at(g.t)); this.off = { x: this.p.x - h.x, y: this.p.y - h.y };
+    const g = this.near(); if (!g) return; this.held = g; g.held = true; g.v = 0; g.t0 = g.t; g.idle = 0; g.goal = null; const h = this.screen(g.at(g.t)); this.off = { x: this.p.x - h.x, y: this.p.y - h.y };
     if (g.centre) { const c = this.screen(g.centre()); this.la = Math.atan2(this.p.y - c.y, this.p.x - c.x); }
     this.cv.style.cursor = 'grabbing'; g.take?.();
   }
@@ -54,7 +55,8 @@ export class Hands {
         if (g.centre) {                                         // wheels turn by angle
           const c = this.screen(g.centre()), a = Math.atan2(this.p.y - c.y, this.p.x - c.x); let d = a - this.la; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI;
           this.la = a; g.want = (g.want ?? g.t) + d * (g.sense ?? 1) * (g.gear ?? 1); if (!g.free) g.want = Math.max(g.min, Math.min(g.max, g.want));
-        } else g.want = this.solve(g, this.p.x - this.off.x, this.p.y - this.off.y);
+        } else if (g.drag) g.want = g.t0 + ((this.p.x - this.sx) * g.drag[0] + (this.p.y - this.sy) * g.drag[1]) / (g.drag[2] * this.h);   // follows the finger's way across the screen, for when the camera goes along
+        else g.want = this.solve(g, this.p.x - this.off.x, this.p.y - this.off.y);
         g.move(g.t + (g.want - g.t) * (1 - Math.exp(-dt / g.weight)));
         g.v += ((g.t - t0) / Math.max(dt, 1e-3) - g.v) * 0.35;
       } else {

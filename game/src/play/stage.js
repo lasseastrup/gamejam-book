@@ -19,7 +19,7 @@ export class Stage {
   constructor({ canvas, words, ui, tier, params }) {
     this.q = params; this.fast = params.get('fast') ? +params.get('fast') : 0; this.auto = params.has('auto'); this.ui = ui;
     this.gfx = new Gfx(canvas, tier); this.words = new Words(words); this.voice = new Voice(this); this.mic = new Mic(this); this.yours = new Yours(this, ui.yours); this.hands = new Hands(canvas, this.gfx.cam); this.eyes = new Eyes(this.gfx, this.hands);
-    this.waits = new Set(); this.tweens = new Set(); this.t = 0; this.sets = []; this.hour = 6.6; this.own = null; this.lit = blankLight(); this.la = blankLight(); this.lb = blankLight(); this.talking = false; this.said = 0; this.quiet = 0;
+    this.hands.taps.push(p => this.tapped(p)); this.waits = new Set(); this.tweens = new Set(); this.t = 0; this.ts = 0; this.time = 1; this.sets = []; this.hour = 6.6; this.own = null; this.lit = blankLight(); this.la = blankLight(); this.lb = blankLight(); this.talking = false; this.said = 0; this.quiet = 0;
   }
   async load(spreads, title) {
     this.light = new Light(this.gfx, await loadRoom('assets/room/room.jpg')); this.room = new Room(this.gfx, this); this.spreads = spreads; this.book = new Book(this.gfx, spreads.length, { title });
@@ -45,10 +45,10 @@ export class Stage {
 
   // ---- time
   tick(dt) {
-    dt = Math.min(dt, 0.05) * (this.fast || 1); this.t += dt;
+    dt = Math.min(dt, 0.05) * (this.fast || 1); this.t += dt; const slow = dt * this.time; this.ts += slow;
     for (const w of [...this.tweens]) { w.t += dt; const p = Math.min(1, w.t / w.d); w.f(w.e(p), p); if (p >= 1) { this.tweens.delete(w); w.done(); } }
-    this.voice.tick(dt); this.hands.tick(dt); this.score?.tick(dt);
-    for (const S of this.sets) if (S && S.j.g.visible) { S.step(dt, this.t); S.tick?.(dt, this.t); }
+    this.voice.tick(dt); this.hands.tick(slow); this.score?.tick(dt);
+    for (const S of this.sets) if (S && S.j.g.visible) { S.step(slow, this.ts); S.tick?.(slow, this.ts); }
     this.glowing();
     this.room?.tick?.(dt, this.t);
     for (const w of [...this.waits]) this.check(w, dt);
@@ -56,6 +56,8 @@ export class Stage {
     if (j && this.book.at > -0.5 && this.book.at < this.book.K - 0.5) { this.rest ??= new THREE.Matrix4(); this.rest.makeRotationZ(this.book.tiltAt(this.book.at)); this.rest.setPosition(0, this.book.gut, 0); this.eyes.frame = this.rest; } else this.eyes.frame = null;
     this.eyes.tick(dt, this.gfx.cssW / this.gfx.cssH); this.light?.tick(dt); this.gfx.scene.updateMatrixWorld();
   }
+  // a tap finds the nearest thing on this spread that answers to one
+  tapped(p) { const S = this.here; if (!S || !S.j.g.visible) return; let best = null, bd = 1; for (const x of S.taps) { x.obj.getWorldPosition(gv); if (x.up) gv.y += x.up; const q = this.hands.screen(gv), r = Math.max(40, this.hands.size(gv, x.r)), d = Math.hypot(q.x - p.x, q.y - p.y) / r; if (d < bd) { bd = d; best = x; } } best?.fn(); }
   // small lights belong to the spread they're on; four can burn at once
   glowing() {
     let n = 0; for (const S of this.sets) { if (!S || !S.j.g.visible) continue; for (const g of S.glows) { if (n > 3) break; const k = g.k * S.open; if (k < 0.004) continue; g.obj.getWorldPosition(gv); U.uGlowPos.value[n].set(gv.x, gv.y, gv.z, g.R); U.uGlowColor.value[n].setRGB(g.col[0] * k, g.col[1] * k, g.col[2] * k); n++; } } for (; n < 4; n++) U.uGlowColor.value[n].setRGB(0, 0, 0);

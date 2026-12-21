@@ -1,7 +1,7 @@
 // The five cards between the acts. The words never change, the punctuation does.
 import * as THREE from 'three';
-import { cut, put, circ, poly, ring, ink, rr, reseed, piece, blob, rect } from '../paper/sheet.js';
-import { honey, ballProfile, fern, sheet, stroke, curve, lerp } from '../paper/kit.js';
+import { cut, put, circ, poly, ring, ink, rr, rnd, reseed, piece, blob, rect } from '../paper/sheet.js';
+import { honey, ballProfile, fern, sheet, stroke, curve, lerp, at } from '../paper/kit.js';
 import { clamp01 } from '../core/light.js';
 const { sin, cos, PI, max, min, abs } = Math;
 
@@ -32,5 +32,23 @@ export const act1 = {
   },
 };
 const blankAct = hour => ({ hour, build: () => ({}), play: st => st.wait(0.4) });
-export const act2 = blankAct(9), act3 = blankAct(8), act4 = blankAct(9), act5 = blankAct(19);
-void [cut, put, circ, poly, ring, rr, reseed, blob, rect, fern, stroke, curve, clamp01];
+// ---- Act II: a wood of ferns, and one of them is a question
+export const act2 = {
+  hour: 9.2, light: { az: -62, el: 27, leaf: 0.5, sun: [1.5, 1.22, 0.80], sky: [0.40, 0.46, 0.46], expo: 1.05 },
+  shot: { p: [0.0, 1.0, 2.7], t: [0.05, 0.48, 0], fov: 34, ap: 0.016 },
+  build(S) {
+    reseed(41); const rows = [[-0.42, 1.02, 7, 0.0], [-0.16, 0.80, 6, 0.4], [0.40, 0.46, 7, 0.2], [0.62, 0.30, 8, 0.5]], sway = [];
+    rows.forEach(([z, h, n, o], k) => { const v = S.v({ z, a: 98 }); S.across(v, [cut(poly([[-1.16, 0], [1.16, 0], [1.16, 0.03], [0.6, 0.055], [0, 0.03], [-0.6, 0.06], [-1.16, 0.03]]), { thin: 0.5 })]); for (let i = 0; i < n; i++) { const x = (i + 0.5 + o * 0.3) / n * 2.16 - 1.08; if (abs(x) < 0.09 || (k === 1 && x > 0 && x < 0.62)) continue; const s = x < 0 ? 1 : -1, f = piece(fern(h * rr(0.62, 1), { open: rr(0.05, 0.55), side: s * (rnd() < 0.8 ? 1 : -1), leaves: 11, w: 0.026 })); const g = new THREE.Group(); g.add(f); S.put(x < 0 ? v.left : v.right, g, { x, y: 0.02, z: 0.006 + (i % 2) * 0.008, rz: rr(-0.14, 0.14) }); sway.push([g, g.rotation.z, rr(0, 6), k]); } });
+    // the red one is wound up tight. A question uncoils it
+    const c = S.card(1, { z: 0.10, a: 98 }), g = new THREE.Group(); S.put(c, cut(rect(0.16, 0.03, 0.30, 0))); S.put(c, g, { x: 0.24, y: 0.01, z: 0.012 }); const dot = honey(ballProfile(0.075, 0, 12), { n: 22, color: ink.red }); S.put(c, dot, { x: 0.24, y: 0.02, z: 0.03, stiff: true }); S.press.push(dot);
+    let mesh = null, now = -1, open = 0, goal = 0, vel = 0, lift = 0; const draw = k => { if (abs(k - now) < 0.004) return; now = k; mesh?.geometry.dispose(); const w = lerp(1, 0, k), N = 80, L = 1.30, p = [[0, 0]]; let a = PI / 2 + 0.10, x = 0, y = 0; for (let i = 1; i <= N; i++) { const t = i / N, u = max(0, (t - 0.30) / 0.70); a -= (t < 0.3 ? -0.05 : lerp(5.0, 13.5, w) * (0.55 + 0.45 * u) * (1 + w * 1.5 * u)) / N * 1.0; x += cos(a) * L / N * lerp(1, 0.42 + 0.58 * (1 - u), w); y += sin(a) * L / N * lerp(1, 0.42 + 0.58 * (1 - u), w); p.push([x, y]); }
+      const geo = cut(stroke(p.map(q => [q[0], q[1]]), 0.105, { w1: 0.060 }), { color: ink.red, t: 0.016 }), lf = []; for (let i = 6; i < 26; i += 5) for (const m of [-1, 1]) lf.push(at(cut(blob([[0, 0], [0.04, 0.018], [0.10, 0.0], [0.04, -0.014]]), { color: ink.red, t: 0.004 }), p[i][0], p[i][1], 0.0, Math.atan2(p[i + 1][1] - p[i][1], p[i + 1][0] - p[i][0]) + m * 0.9)); const q = piece([geo, ...lf]); if (mesh) { mesh.geometry = q.geometry; } else { mesh = q; g.add(q); } };
+    draw(0); g.position.y = 0.19; S.every.push((dt, t) => { vel += ((goal - open) * 60 - vel * 8) * dt; open += vel * dt; draw(max(0, min(1.08, open))); lift = max(0, lift - dt); g.rotation.z = sin(t * 1.1) * 0.02 + vel * 0.02; for (const [q, r, o, k] of sway) q.rotation.z = r + sin(t * (0.6 + k * 0.13) + o) * 0.018 + lift * 0.05 * sin(t * 9 + o); });
+    return { async play(st) {
+      st.voice.ready('act2.*', 'p4.*'); st.shot(act2.shot, 2.6); st.wait(1.6).then(() => st.shot({ p: [0.10, 0.86, 2.25], t: [0.16, 0.52, 0], fov: 34, ap: 0.02 }, 6)); await st.wait(1.0); await st.say('act2.say'); st.words.clear();
+      await st.yours.say({ mark: '?', keep: 'question', actor: 'act2.card', each: (l, p) => { goal = max(goal, p * 0.9); lift = max(lift, l); } }); goal = 1; lift = 0.8; st.sfx('fan'); await st.wait(1.8);
+    } };
+  },
+};
+export const act3 = blankAct(8), act4 = blankAct(9), act5 = blankAct(19);
+void [put, circ, ring, curve, clamp01];
