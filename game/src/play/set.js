@@ -1,0 +1,78 @@
+// The workbench a spread is built on. It hands out folds, pages and people,
+// keeps track of what the reader can take hold of, and presses everything flat
+// again when the book is shut.
+import * as THREE from 'three';
+import { VFold, Floor, Tent, OnPage, Hinge, DEG } from '../paper/fold.js';
+import { piece, cut, rect, ink, V3 } from '../paper/sheet.js';
+import { figure, forget } from '../paper/figure.js';
+import { halves, lerp } from '../paper/kit.js';
+import { Grab } from './hands.js';
+import { PW, PH } from '../book/book.js';
+
+const q = new THREE.Vector3(), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+export class Set3 {
+  constructor(st, j, i) {
+    Object.assign(this, { st, j, i, flat: [], press: [], grabs: [], glows: [], every: [], taps: [], figs: new Set(), ready: [], open: 0 });
+    this.R = j.add(new OnPage(1)); this.L = j.add(new OnPage(-1));
+    j.items.push({ g: new THREE.Group(), pose: k => this.pose(k) });
+  }
+  pose(k) {
+    this.open = k.open; const f = clamp((k.th - 0.06) / 1.5); const s = Math.max(0.03, f * (2 - f)); for (const g of this.flat) g.scale.z = s; for (const o of this.press) o.press(s, k);
+  }
+  // glue something onto a panel or a page. what: cut pieces, or any object
+  put(to, what, o = {}) {
+    let p = to; if (to.isGroup && !o.stiff) { p = to.userData.soft; if (!p || !p.parent) { p = to.userData.soft = new THREE.Group(); to.add(p); this.flat.push(p); } }
+    const m = what.isObject3D ? what : piece(what, o); if (o.x || o.y || o.z) m.position.set(o.x ?? 0, o.y ?? 0, o.z ?? 0); if (o.rz || o.ry || o.rx) m.rotation.set(o.rx ?? 0, o.ry ?? 0, o.rz ?? 0); if (o.s) m.scale.setScalar(o.s); p.add(m); if (m.press && !this.press.includes(m)) this.press.push(m); return m;
+  }
+  // a V-fold right across the gutter. Its paper is given flat, x = 0 on the crease, and cut in two there
+  v(o, geos, m = {}) { const v = (o.on ?? this.j).add(new VFold(o)); if (geos) this.across(v, geos, m); return v; }
+  across(v, geos, m = {}) { const A = [], B = []; for (const g of geos.flat(3)) { const [l, r] = halves(g); if (l) A.push(l); if (r) B.push(r); } return [A.length && this.put(v.left, A, m), B.length && this.put(v.right, B, m)]; }
+  // one panel standing by itself on the right (1) or left (-1) page
+  card(side, o, what, m) { const v = (o.on ?? this.j).add(new VFold(o)), p = side > 0 ? v.right : v.left; p.fold = v; if (what) this.put(p, what, m); return p; }
+  floor(o) { return (o.on ?? this.j).add(new Floor(o)); }
+  tent(o) { return (o.on ?? this.j).add(new Tent(o)); }
+  person(id, h, o = {}) { const f = figure(id, h, o); this.figs.add(id); this.ready.push(f.ready); this.press.push(f); return f; }
+
+  // ---- things to take hold of
+  grab(o) { const g = new Grab({ rest: 'stay', ...o }); this.grabs.push(g); this.st.hands.add(g); return g; }
+  // something that swings on a crease: flaps, arms, doors. at: a point on the crease, dir: its direction in the panel
+  swing(to, { at = [0, 0, 0], dir = 0, from = 0, to: end = 1, handle = [0, 0.3, 0], f = t => t, also, ...o }) {
+    const h = new Hinge(at[0], at[1], dir); h.g.position.z = at[2] ?? 0; const G = to.userData.soft ?? to; G.add(h.g); const e = new THREE.Euler(), an = t => lerp(from, end, f(t)); h.angle = an(o.t ?? 0);
+    h.grab = this.grab({ ...o, at: t => { q.set(...handle).applyEuler(e.set(an(t), 0, 0)); return h.g.localToWorld(q.clone()); }, set: (t, d) => { h.angle = an(t); also?.(t, d); } }); return h;
+  }
+  // turns in the paper about a rivet
+  pivot(to, { at = [0, 0, 0], from = 0, to: end = 1, handle = [0, 0.3, 0], also, ...o }) {
+    const p = new THREE.Group(); p.position.set(...at); (to.userData.soft ?? to).add(p); const an = t => lerp(from, end, t); p.rotation.z = an(o.t ?? 0); const z = new THREE.Vector3(0, 0, 1);
+    p.grab = this.grab({ ...o, at: t => { q.set(...handle).applyAxisAngle(z, an(t)).add(p.position); return p.parent.localToWorld(q.clone()); }, set: (t, d) => { p.rotation.z = an(t); also?.(t, d); } }); return p;
+  }
+  // slides from one place to another. a, b: [x, y, z] in the panel
+  slide(to, { from = [0, 0, 0], to: end = [0, 0.3, 0], handle = [0, 0, 0], also, ...o }) {
+    const p = new THREE.Group(); (to.userData.soft ?? to).add(p); const A = V3(...from), B = V3(...end), H = V3(...handle); p.position.lerpVectors(A, B, o.t ?? 0);
+    p.grab = this.grab({ ...o, at: t => p.parent.localToWorld(q.lerpVectors(A, B, t).add(H).clone()), set: (t, d) => { p.position.lerpVectors(A, B, t); also?.(t, d); } }); return p;
+  }
+  // a wheel on a rivet. t counts whole turns
+  wheel(to, { at = [0, 0, 0], r = 0.4, sense = -1, also, ...o }) {
+    const p = new THREE.Group(); p.position.set(...at); (to.userData.soft ?? to).add(p); const c = () => p.getWorldPosition(new THREE.Vector3());
+    p.grab = this.grab({ free: true, gear: 1 / (2 * Math.PI), sense, reach: r, centre: c, at: () => c(), spots: () => [c()], ...o, set: (t, d) => { p.rotation.z = -sense * t * 2 * Math.PI; also?.(t, d); } }); return p;
+  }
+  // a paper tab that comes out of a slot in the page. red ones are yours
+  tab(side, { x, y, dir = -Math.PI / 2, len = 0.3, w = 0.17, color = ink.red, out = 0.1, also, ...o }) {
+    const page = side > 0 ? this.R.g : this.L.g, G = new THREE.Group(); G.position.set(x, y, 0.004); G.rotation.z = dir; this.put(page, G);
+    const s = new THREE.Shape(); s.moveTo(-0.5, -w * 0.32); s.lineTo(0, -w * 0.32); s.quadraticCurveTo(0.015, -w / 2, 0.04, -w / 2); s.lineTo(out - 0.03, -w / 2); s.absarc(out - 0.03, 0, w / 2, -Math.PI / 2, Math.PI / 2); s.lineTo(0.04, w / 2); s.quadraticCurveTo(0.015, w / 2, 0, w * 0.32); s.lineTo(-0.5, w * 0.32); const g = new THREE.Path(); g.absarc(out - 0.022, 0, w * 0.2, 0, Math.PI * 2, true); s.holes = [g];
+    const st = piece(cut(s, { color, t: 0.007 })), p = new THREE.Group(); p.add(st); st.position.x = 0.0; G.add(p); const cover = piece(cut(rect(0.03, w * 1.5, -0.015, -w * 0.75, 0.004), { t: 0.004, z: 0.007 })); G.add(cover); st.scale.x = 1;
+    p.strip = st; p.grab = this.grab({ reach: w * 0.75, ...o, at: t => G.localToWorld(q.set(out * 0.7 + t * len, 0, 0).clone()), set: (t, d) => { p.position.x = t * len; also?.(t, d); } }); return p;
+  }
+  // tap on something. r: its size
+  tap(obj, r, fn) { this.taps.push({ obj, r, fn }); }
+  // light coming off a thing. col: [r, g, b], R: how far it reaches
+  glow(obj, col, R = 0.6) { const g = { obj, col, R, k: 1 }; this.glows.push(g); return g; }
+  w(obj, x = 0, y = 0, z = 0) { return obj.localToWorld(new THREE.Vector3(x, y, z)); }
+
+  step(dt, t) { for (const f of this.every) f(dt, t); }
+  done() { this.pose({ th: this.j.th, open: this.j.th / Math.PI }); this.j.pose(this.j.th); }
+  dispose() {
+    for (const g of this.grabs) this.st.hands.remove(g); const keep = new Set(this.st.sets.filter(s => s && s !== this).flatMap(s => [...s.figs]));
+    this.j.g.traverse(o => { if (o.isMesh && !o.userData.keep) { if (!o.material.userData.shared && o.material.uniforms?.uArt) o.material.dispose(); if (!o.parent?.userData.figure) o.geometry.dispose(); } }); this.j.g.clear(); this.j.items.length = 0; forget([...this.figs].filter(f => !keep.has(f)));
+  }
+}
+export { PW, PH, DEG };

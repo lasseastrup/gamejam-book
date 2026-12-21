@@ -1,0 +1,56 @@
+// The paper people. Each is a relief: a sheet pressed and layered so that hair,
+// cheeks and sleeves really stand out, with a white cut edge all round it.
+// Made from a picture by tools/figures/make.py.
+import * as THREE from 'three';
+import { paper } from '../core/material.js';
+import { SOLID, CASTS } from '../core/gfx.js';
+import { cut, poly, circ, ink, piece } from './sheet.js';
+import { halves } from './kit.js';
+
+const cache = new Map(), TL = new THREE.TextureLoader();
+const u16 = s => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return new Uint16Array(a.buffer); };
+const pic = (url, srgb) => new Promise((ok, no) => TL.load(url, t => { t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 4; ok(t); }, undefined, no));
+export const figures = { base: 'assets/figures/', list: null };
+
+export async function loadFigure(id) {
+  if (cache.has(id)) return cache.get(id);
+  const p = (async () => {
+    const b = figures.base + id, [d, art, nrm] = await Promise.all([fetch(b + '.json').then(r => { if (!r.ok) throw new Error('no figure ' + id); return r.json(); }), pic(b + '.webp', true), pic(b + '_n.webp', false)]);
+    return { id, d, art, nrm, geos: new Map() };
+  })();
+  cache.set(id, p); return p;
+}
+export async function forget(ids) { for (const id of ids) { const p = cache.get(id); if (!p) continue; cache.delete(id); const f = await p.catch(() => null); if (f) { f.art.dispose(); f.nrm.dispose(); for (const g of f.geos.values()) g.dispose(); } } }
+
+// Build the mesh. h: how tall it is in the book. clip: keep only part of it,
+// [x0, y0, x1, y1] as shares of the picture (for pieces that move by themselves)
+function build(f, h, { flip = false, deep = 1, back = ink.white, t = 0.006 } = {}) {
+  const { d } = f, q = u16(d.p), tri = u16(d.t), n = d.n, w = h * d.w, P = [], N = [], UV = [], A = [], C = [], E = [], I = [], bc = new THREE.Color(back), sx = flip ? -1 : 1;
+  const X = i => (q[i * 3] / 65535 - 0.5) * w * sx, Yy = i => q[i * 3 + 1] / 65535 * h, Z = i => q[i * 3 + 2] / 65535 * 0.2 * h * deep;
+  for (let i = 0; i < n; i++) { P.push(X(i), Yy(i), Z(i) + t / 2); N.push(0, 0, 1); UV.push(X(i), Yy(i)); A.push(q[i * 3] / 65535, q[i * 3 + 1] / 65535); C.push(1, 1, 1, 0.8); E.push(0); }
+  for (let i = 0; i < n; i++) { P.push(X(i), Yy(i), -t / 2); N.push(0, 0, -1); UV.push(X(i), Yy(i)); A.push(-1, -1); C.push(bc.r, bc.g, bc.b, 0.8); E.push(0); }
+  for (let i = 0; i < tri.length; i += 3) { const [a, b, c] = flip ? [tri[i], tri[i + 2], tri[i + 1]] : [tri[i], tri[i + 1], tri[i + 2]]; I.push(a, b, c, c + n, b + n, a + n); }
+  // the cut edge, all the way round, facing out
+  const white = new THREE.Color(ink.white), area = ([s, len]) => { let a = 0; for (let i = 0; i < len; i++) { const u = s + i, v = s + (i + 1) % len; a += X(u) * Yy(v) - X(v) * Yy(u); } return a; };
+  const way = Math.sign(d.rings.map(area).sort((a, b) => Math.abs(b) - Math.abs(a))[0]) || 1;
+  for (const [s, len] of d.rings) for (let i = 0; i < len; i++) {
+    const a = s + i, b = s + (i + 1) % len, x0 = X(a), y0 = Yy(a), x1 = X(b), y1 = Yy(b), l = Math.hypot(x1 - x0, y1 - y0) || 1, k = P.length / 3, nx = way * (y1 - y0) / l, ny = -way * (x1 - x0) / l;
+    for (const [x, y, z] of [[x0, y0, Z(a) + t / 2], [x1, y1, Z(b) + t / 2], [x1, y1, -t / 2], [x0, y0, -t / 2]]) { P.push(x, y, z); N.push(nx, ny, 0); UV.push(x + y, z); A.push(-1, -1); C.push(white.r, white.g, white.b, 1); E.push(1); }
+    if (way > 0) I.push(k, k + 2, k + 1, k, k + 3, k + 2); else I.push(k, k + 1, k + 2, k, k + 2, k + 3);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2));
+  g.setAttribute('aArt', new THREE.Float32BufferAttribute(A, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 4)); g.setAttribute('aEdge', new THREE.Float32BufferAttribute(E, 1)); g.setIndex(I); g.computeBoundingSphere(); return g;
+}
+
+// A place for a figure. It is there at once, and its paper arrives when it has
+// loaded. Local origin: the middle of its bottom edge.
+export function figure(id, h, o = {}) {
+  const g = new THREE.Group(); g.name = id; g.userData.figure = id;
+  g.ready = loadFigure(id).then(f => {
+    const key = `${h}|${!!o.flip}|${o.deep ?? 1}|${o.half ?? 0}`; if (!f.geos.has(key)) { let q = build(f, h, o); if (o.half) { const [l, r] = halves(q); q = o.half < 0 ? l : r; q.computeBoundingSphere(); } f.geos.set(key, q); }
+    const mat = paper({ art: f.art, artN: f.nrm, thin: o.thin ?? 0.16, grain: 0.8, flip: o.flip, hole: o.hole }), m = new THREE.Mesh(f.geos.get(key), mat); m.layers.mask = (1 << SOLID) | (1 << CASTS); m.name = id; g.mesh = m; g.w = h * f.d.w; g.add(m); g.onReady?.(m); return g;
+  }).catch(e => { console.warn(String(e)); const w = h * (o.w ?? 0.62), r = Math.min(w, h) * 0.24, m = piece([cut(poly([[-w * 0.3, 0], [w * 0.3, 0], [w * 0.24, h - r * 1.9], [-w * 0.24, h - r * 1.9]]), { color: o.tint ?? 0xbfb8ae }), cut(circ(r, 0, h - r), { color: ink.white, z: 0.01 })]); g.mesh = m; g.w = w; g.add(m); g.onReady?.(m); return g; });
+  // paper settles flat as the book closes
+  g.press = open => { g.scale.z = Math.max(0.04, Math.min(1, open)); };
+  return g;
+}

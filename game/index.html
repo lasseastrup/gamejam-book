@@ -3,40 +3,35 @@
 <head>
 <meta charset="utf-8">
 <title>One More Time</title>
-<meta name="claude:search" content="One More Time: a playable early version of a 3D pop-up book game about a whole life told in one phrase, with voices and poem text that inks in as it is read. You drag the cover and pages over, and work the paper by hand: pull-tabs, lift-the-flaps and paper wheels, as in a real movable book. The book lies on a wooden table by a sunny window, in warm light with drifting dust and soft focus.">
-<meta name="description" content="A whole life told in one phrase, played on and inside a 3D pop-up book. An early version, with voices and poem text that inks in as it is read.">
+<meta name="description" content="A whole life told in three words, folded out of white paper. A voiced 3D pop-up book you work with your hands, and with your own voice.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#24394A">
+<meta name="theme-color" content="#0d0b0a">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="One More Time">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="vendor/fonts/fraunces-latin-400-normal.woff2">
 <link rel="stylesheet" href="style.css">
-<!-- Keep the Act I asset loader and scene modules on the same release. -->
-<script type="importmap">
-{
-  "imports": {
-    "three": "./vendor/three.min.js",
-    "three/addons/": "./vendor/addons/",
-    "./src/art/painted.js": "./src/art/painted.js?v=act1c",
-    "./src/art/scenery.js": "./src/art/scenery.js?v=act1c",
-    "./src/book.js": "./src/book.js?v=act1c",
-    "./src/director.js": "./src/director.js?v=act1c",
-    "./src/paper.js": "./src/paper.js?v=act1c",
-    "./src/pieces.js": "./src/pieces.js?v=act1c",
-    "./src/story/act1.js": "./src/story/act1.js?v=act1c"
-  }
-}
-</script>
+<script type="importmap">{ "imports": { "three": "./vendor/three.min.js", "three/addons/": "./vendor/addons/" } }</script>
 </head>
 <body>
 <div id="frame">
-  <canvas id="gl"></canvas>
-  <div id="loading"><span>opening the book…</span></div>
+  <canvas id="gl" tabindex="-1"></canvas>
+  <div id="words" aria-live="polite"></div>
+  <button id="yours" type="button" aria-label="Say: one more time"></button>
+  <div id="lure"><i></i></div>
+  <div id="menu">
+    <button id="bPages" aria-label="Pages"><svg viewBox="0 0 24 24"><path d="M12 6.5C9.5 4.6 6.3 4.3 3.5 4.8v13.6c2.8-.5 6-.2 8.5 1.7 2.500-1.900 5.700-2.200 8.500-1.700V4.800C17.700 4.300 14.500 4.600 12 6.500ZM12 6.500V20"/></svg></button>
+    <button id="bMic" aria-label="Your voice"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/><path class="x" d="M4 4l16 16"/></svg></button>
+    <button id="bSound" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 19V5L7.500 9.500ZM15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="x" d="M4 4l16 16"/></svg></button>
+  </div>
+  <div id="title"><div class="row"><button id="goVoice" type="button">Read it with my voice</button><button id="goTap" type="button" class="soft">I'd rather tap</button></div><p>Three words of this book are yours to say. Your voice never leaves this device.</p></div>
+  <div id="pages"><div class="list"></div></div>
+  <div id="load"><div>folding…<i></i></div></div>
 </div>
-<div id="turn"><div><svg viewBox="0 0 84 84" aria-hidden="true"><rect x="27" y="10" width="30" height="64" rx="6" fill="none" stroke="#EADFC8" stroke-width="3.5"/><circle cx="42" cy="66" r="2.6" fill="#EADFC8"/></svg>Turn your phone sideways<br>to open the book.</div></div>
-<script type="module" src="src/main.js?v=act1c"></script>
+<div id="rotate"><div>Turn your phone sideways<br>to open the book.</div></div>
+<script type="module" src="src/main.js"></script>
 </body>
 </html>

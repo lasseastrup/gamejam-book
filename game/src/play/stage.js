@@ -1,0 +1,119 @@
+// Everything together: the room, the light, the book, the reader's hands and
+// eyes, the voices, and the clock they all run on.
+import * as THREE from 'three';
+import { Gfx } from '../core/gfx.js';
+import { U } from '../core/material.js';
+import { Light, loadRoom, lightFor, mixLight, blankLight, clamp01, smooth } from '../core/light.js';
+import { Room } from '../room/room.js';
+import { Book, PW, PH } from '../book/book.js';
+import { Hands, Grab } from './hands.js';
+import { Eyes } from './camera.js';
+import { Voice, Words } from './voice.js';
+import { Mic, Yours } from './mic.js';
+import { Set3 } from './set.js';
+
+const HINT = 30, gv = new THREE.Vector3();
+// the whole book, to turn a page by
+export const WHOLE = { p: [0.12, 2.3, 2.95], t: [0.04, 0.2, 0.0], fov: 34, ap: 0.01 };
+export class Stage {
+  constructor({ canvas, words, ui, tier, params }) {
+    this.q = params; this.fast = params.get('fast') ? +params.get('fast') : 0; this.auto = params.has('auto'); this.ui = ui;
+    this.gfx = new Gfx(canvas, tier); this.words = new Words(words); this.voice = new Voice(this); this.mic = new Mic(this); this.yours = new Yours(this, ui.yours); this.hands = new Hands(canvas, this.gfx.cam); this.eyes = new Eyes(this.gfx, this.hands);
+    this.waits = new Set(); this.tweens = new Set(); this.t = 0; this.sets = []; this.hour = 6.6; this.own = null; this.lit = blankLight(); this.la = blankLight(); this.lb = blankLight(); this.talking = false; this.said = 0; this.quiet = 0;
+  }
+  async load(spreads, title) {
+    this.light = new Light(this.gfx, await loadRoom('assets/room/room.jpg')); this.room = new Room(this.gfx, this); this.spreads = spreads; this.book = new Book(this.gfx, spreads.length, { title });
+    await this.voice.load('assets/voice/manifest.json');
+  }
+  // sound needs a touch first
+  wake() {
+    if (this.ac) { this.ac.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const ac = this.ac = new A({ latencyHint: 'interactive' }); ac.resume(); const g = (v, to) => { const n = ac.createGain(); n.gain.value = v; n.connect(to); return n; };
+    const lim = ac.createDynamicsCompressor(); lim.threshold.value = -9; lim.ratio.value = 6; lim.attack.value = 0.004; lim.release.value = 0.25; lim.connect(ac.destination);
+    const all = g(this.mute ? 0 : 1, lim), low = g(1, all), room = ac.createConvolver(), n = Math.floor(ac.sampleRate * 1.5), ir = ac.createBuffer(2, n, ac.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let k = 0; k < n; k++) { const t = k / n; lp += ((Math.random() * 2 - 1) - lp) * (0.55 - 0.42 * t); d[k] = lp * Math.pow(1 - t, 3.2) * (k < 300 ? k / 300 : 1); } } room.buffer = ir; room.connect(g(0.5, all));
+    this.bus = { all, voice: g(1, all), low, music: g(0.62, low), sfx: g(0.9, low), room }; this.onWake?.(ac);
+  }
+
+  duck(k) { if (!this.bus) return; const p = this.bus.low.gain, t = this.ac.currentTime; p.cancelScheduledValues(t); p.setTargetAtTime(k, t, 0.12); }
+  sound(on) { this.mute = !on; if (this.bus) this.bus.all.gain.setTargetAtTime(on ? 1 : 0, this.ac.currentTime, 0.05); }
+
+  // ---- spreads: made a little ahead, thrown away a little behind
+  need(i) { if (i < 0 || i >= this.spreads.length) return null; return this.sets[i] ??= this.make(i); }
+  make(i) { const S = new Set3(this, this.book.joints[i], i), d = this.spreads[i]; S.def = d; const r = d.build(S) || {}; Object.assign(S, r); S.done(); return S; }
+  get here() { return this.sets[Math.max(0, Math.min(this.book.K - 1, Math.round(this.book.at)))]; }
+  drop(i) { const S = this.sets[i]; if (!S) return; S.dispose(); this.sets[i] = null; }
+
+  // ---- time
+  tick(dt) {
+    dt = Math.min(dt, 0.05) * (this.fast || 1); this.t += dt;
+    for (const w of [...this.tweens]) { w.t += dt; const p = Math.min(1, w.t / w.d); w.f(w.e(p), p); if (p >= 1) { this.tweens.delete(w); w.done(); } }
+    this.voice.tick(dt); this.hands.tick(dt); this.score?.tick(dt);
+    for (const S of this.sets) if (S && S.j.g.visible) { S.step(dt, this.t); S.tick?.(dt, this.t); }
+    this.glowing();
+    this.room?.tick?.(dt, this.t);
+    for (const w of [...this.waits]) this.check(w, dt);
+    this.shine(); const j = this.book?.joints[Math.max(0, Math.min(this.book.K - 1, Math.round(this.book.at)))];
+    if (j && this.book.at > -0.5 && this.book.at < this.book.K - 0.5) { this.rest ??= new THREE.Matrix4(); this.rest.makeRotationZ(this.book.tiltAt(this.book.at)); this.rest.setPosition(0, this.book.gut, 0); this.eyes.frame = this.rest; } else this.eyes.frame = null;
+    this.eyes.tick(dt, this.gfx.cssW / this.gfx.cssH); this.light?.tick(dt); this.gfx.scene.updateMatrixWorld();
+  }
+  // small lights belong to the spread they're on; four can burn at once
+  glowing() {
+    let n = 0; for (const S of this.sets) { if (!S || !S.j.g.visible) continue; for (const g of S.glows) { if (n > 3) break; const k = g.k * S.open; if (k < 0.004) continue; g.obj.getWorldPosition(gv); U.uGlowPos.value[n].set(gv.x, gv.y, gv.z, g.R); U.uGlowColor.value[n].setRGB(g.col[0] * k, g.col[1] * k, g.col[2] * k); n++; } } for (; n < 4; n++) U.uGlowColor.value[n].setRGB(0, 0, 0);
+  }
+  draw(dt) { this.gfx.render(dt); this.lure(dt); }
+  // the hint: a ring that starts where to take hold and goes where it wants to go
+  lure(dt) {
+    let g = null; for (const x of this.hands.grabs) if (x.on && x.lure) g = x; const el = this.ui.lure; if (!g) { if (this.lu) { el.style.opacity = 0; this.lu = 0; } return; } this.lu = (this.lu || 0) + dt; const p = (this.lu % 2.6) / 2.6, k = smooth(clamp01((p - 0.18) / 0.55)), to = g.lureTo ?? (g.free ? g.t + 0.25 : g.t < (g.min + g.max) / 2 ? g.max : g.min), q = this.hands.screen(g.lureAt ? g.lureAt(k) : g.at(g.t + (to - g.t) * k)); el.style.transform = `translate(${q.x}px, ${q.y}px) scale(${1.25 - 0.25 * clamp01(p * 8)})`; el.style.opacity = p < 0.86 ? 1 : 0;
+  }
+  // run without drawing (for tests)
+  async sim(sec, dt = 1 / 30) { for (let t = 0; t < sec; t += dt) { this.tick(dt); await new Promise(r => setTimeout(r, 0)); } }
+
+  tween(d, f, e = smooth) { if (d <= 0) { f(1, 1); return Promise.resolve(); } return new Promise(done => this.tweens.add({ t: 0, d, f, e, done })); }
+  wait(s) { return this.tween(s, () => {}); }
+  // wait for something the reader does. hint: a Grab or a function, after half a minute
+  until(test, { hint = null, auto = null, after = 0.6 } = {}) { return new Promise(done => this.waits.add({ test, hint, auto, after, t: 0, seen: this.hands.touched, done })); }
+  check(w, dt) {
+    w.t += dt; if (w.test()) { this.waits.delete(w); w.stop?.(); if (w.hint?.isGrab) w.hint.lure = 0; w.done(); return; }
+    if (this.auto && w.auto && w.t > w.after && !w.did) { w.did = true; w.auto(); }
+    if (this.hands.touched !== w.seen) { w.seen = this.hands.touched; w.t = Math.min(w.t, w.after); if (w.hint?.isGrab) w.hint.lure = 0; } else if (w.t > HINT && w.hint && !w.told) { if (w.hint.isGrab) w.hint.lure = 1; else { w.told = true; w.hint(); } }
+  }
+  // drive a grab from the outside, as if a hand did it
+  async lead(g, to, d = 1.2) { const a = g.t; g.goal = null; await this.tween(d, p => { if (!g.held) g.move(a + (to - a) * p); }); }
+  // wait until a grab has been brought to a place
+  reach(g, to, o = {}) { const up = to >= g.t; g.on = true; return this.until(() => up ? g.t >= to - 0.015 : g.t <= to + 0.015, { hint: g, auto: () => this.lead(g, to + (up ? 0.02 : -0.02), o.d ?? 1.3), ...o }); }
+  say(id, o) { return this.voice.say(id, o); }
+  shot(s, t = s.time ?? 1.8) { this.eyes.shot(s, t); return this.wait(t); }
+  sfx(name, o) { this.foley?.play(name, o); }
+
+  // ---- the hour: a turning page carries it over from one spread to the next
+  lookOf(i) { const d = i < 0 ? this.coverLight : i >= this.spreads.length ? this.backLight : this.spreads[i]; const S = this.sets[i]; return { hour: S?.hour ?? d?.hour ?? 9, own: S?.own ?? d?.light }; }
+  shine() {
+    if (!this.light || !this.book) return; const at = this.book.at, k = Math.floor(at + 1e-6), p = at - k, a = this.lookOf(k); let L;
+    if (p < 1e-4) L = Object.assign(this.lit, lightFor(a.hour + (this.hourShift ?? 0), a.own));
+    else { const b = this.lookOf(k + 1); let h1 = b.hour; while (h1 < a.hour + 1) h1 += 24; if (h1 - a.hour > 30) h1 -= 24; const h = a.hour + (h1 - a.hour) * p, A = lightFor(h, null), wa = smooth(clamp01(1 - p * 3)), wb = smooth(clamp01(p * 3 - 2)); L = A; if (wa > 0 && a.own) L = mixLight(L, lightFor(h, a.own), wa); if (wb > 0 && b.own) L = mixLight(L, lightFor(h, b.own), wb); }
+    this.bend?.(L); this.light.apply(L);
+  }
+
+  // ---- turning
+  pageGrab() {
+    const b = this.book, st = this; if (this.pg) return this.pg;
+    const from = () => this.pg.k, g = this.pg = this.hands.add(new Grab({ isGrab: true, reach: 0.34, wide: 1.25, stiff: 26, damp: 8.5, weight: 0.12,
+      at: t => b.edgeAt(from() + t, g.z ?? 0.35), spots: () => [0.75, 0.35, -0.1, -0.6].map(z => b.edgeAt(from() + g.t, z)),
+      rest: (t, v) => t + v * 0.22 > 0.4 ? 1 : 0, set: (t, d) => { b.set(from() + t); st.turned?.(t, d); } })); return g;
+  }
+  // let the reader turn the page (or open the cover). Resolves when it lies down
+  async turn() {
+    const g = this.pageGrab(), k = Math.round(this.book.at); this.shot(this.whole ?? WHOLE, 2.2); g.k = k; for (const x of this.here?.grabs ?? []) x.on = false; g.t = 0; g.v = 0; g.goal = null; g.on = true; this.need(k + 1); this.foley?.near?.('turn');
+    await this.until(() => g.t > 0.985 && !g.held, { hint: g, auto: () => { g.goal = 1; }, after: 1.4 }); g.on = false; g.goal = null; this.book.set(k + 1); this.words.clear(); this.sfx('settle'); if (this.room) this.room.year?.(k + 1);
+  }
+  // fly to a place in the book by itself (wind, or starting in the middle)
+  async fly(to, d = 1.6, riffle = 1, e = smooth) { const a = this.book.at; await this.tween(d, p => this.book.set(a + (to - a) * p, p < 1 ? riffle : 1), e); }
+
+  async run(from = -1, scripts) {
+    for (let i = from; i <= this.spreads.length; i++) {
+      this.at = i; for (let k = 0; k < this.sets.length; k++) if (k < i - 1 || k > i + 1) this.drop(k); this.need(i); this.wait(1.2).then(() => { if (this.at === i) this.need(i + 1); }); this.saveAt?.(i); this.score?.page(i);
+      if (i < 0) await scripts.cover(this); else if (i >= this.spreads.length) return scripts.back(this); else { const S = this.need(i); await S.play?.(this); S.over = true; await this.turn(); }
+    }
+  }
+}
+export { Grab, PW, PH, U };

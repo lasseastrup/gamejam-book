@@ -1,0 +1,26 @@
+{
+  "model": "eleven_v3", "stability": 0.5, "level": -19,
+  "voices": {
+    "narrator": {"voice": "NOpBlnGInO9m6vDvFkFC"},
+    "mum": {"voice": "Qggl4b0xRMiqOwhPtVWT"},
+    "dad": {"voice": "JBFqnCBsd6RMkjVDRZzb"},
+    "dad_old": {"voice": "JBFqnCBsd6RMkjVDRZzb"},
+    "kid": {"voice": "jBpfuIE2acCO8z3wKNLl", "pitch": 1.0},
+    "you_teen": {"voice": "bIHbv24MWmeRgasZH58o", "pitch": 1.0},
+    "you": {"voice": "bIHbv24MWmeRgasZH58o"},
+    "you_old": {"voice": "pqHfZKP75CvOlQylNhV4"},
+    "person": {"voice": "cgSgspJ2msm6clMCkdW9"},
+    "person_old": {"voice": "pFZP5JQG7iQjIQuC4Bku", "gain": -2},
+    "both": [{"voice": "bIHbv24MWmeRgasZH58o", "pitch": 1.0}, {"voice": "cgSgspJ2msm6clMCkdW9"}],
+    "friend": {"voice": "IKne3meq5aSn9XLyUdCD"},
+    "friends": [{"voice": "IKne3meq5aSn9XLyUdCD"}, {"voice": "TX3LPaxmHKxFdv7VOQHJ"}, {"voice": "FGY2WhTYpPnrIDTdsKH5"}, {"voice": "cgSgspJ2msm6clMCkdW9"}],
+    "uncle_a": {"voice": "onwK4e9ZLuTAKqWW03F9"},
+    "uncle_b": {"voice": "IKne3meq5aSn9XLyUdCD"},
+    "staff": {"voice": "Xb7hH8MSUJpSbSDYk0k2"},
+    "midwife": {"voice": "XrExE9yKIg1WjnnlVkGX"},
+    "your_kid": {"voice": "zrHiDhphv9ZnVXBqCLjz", "pitch": 1.0},
+    "your_kid_grown": {"voice": "FGY2WhTYpPnrIDTdsKH5"},
+    "grandkid": {"voice": "jBpfuIE2acCO8z3wKNLl", "pitch": 2.2},
+    "fox": {"voice": "N2lVS1w4EtoT3dr4eOWO", "pitch": 1.5}
+  }
+}
