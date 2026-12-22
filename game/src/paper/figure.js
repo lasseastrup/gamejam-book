@@ -9,12 +9,13 @@ import { halves } from './kit.js';
 
 const cache = new Map(), TL = new THREE.TextureLoader();
 const u16 = s => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return new Uint16Array(a.buffer); };
-// a picture is unpacked off to the side, so that no page ever has to wait for one, and its unpacked copy is let go as soon as the graphics card has it
-const pic = async (url, srgb) => {
-  const r = await fetch(url); if (!r.ok) throw new Error('no picture ' + url); let t; const b = await r.blob();
+const bytes = s => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }, webp = s => new Blob([bytes(s)], { type: 'image/webp' });
+// a picture (its address, or itself) is unpacked off to the side, so that no page ever has to wait for one, and its unpacked copy is let go as soon as the graphics card has it
+const pic = async (from, srgb) => {
+  let b = from, t; if (typeof from === 'string') { const r = await fetch(from); if (!r.ok) throw new Error('no picture ' + from); b = await r.blob(); }
   const o = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }, max = srgb ? figures.max : figures.max * 0.625, h = new DataView(await b.slice(0, 30).arrayBuffer()), px = h.getUint32(12) === 0x56503820 ? [h.getUint16(26, true) & 0x3fff, h.getUint16(28, true) & 0x3fff] : null;      // how big it is, from its first bytes
   if (max && px && Math.max(...px) > max) Object.assign(o, { resizeWidth: Math.round(px[0] * max / Math.max(...px)), resizeHeight: Math.round(px[1] * max / Math.max(...px)), resizeQuality: 'high' });
-  try { const i = await createImageBitmap(b, o); t = new THREE.Texture(i); t.onUpdate = () => { t.onUpdate = null; i.close?.(); }; } catch { t = await TL.loadAsync(url); }
+  try { const i = await createImageBitmap(b, o); t = new THREE.Texture(i); t.onUpdate = () => { t.onUpdate = null; i.close?.(); }; } catch { t = await TL.loadAsync(typeof from === 'string' ? from : URL.createObjectURL(b)); }
   t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 4; t.needsUpdate = true; return t;
 };
 // max: no picture longer than this (a small screen has no use for more, and a small memory neither). fine: ultra, where everybody has a rounder outline, and
@@ -29,18 +30,25 @@ export const PACKS = [
   'old-two nightlamp oak mum-laugh band',
   'fox-old',
 ].map(s => s.split(' '));
-const packs = new Map(), bytes = s => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; };
+const packs = new Map();
 async function larger(id, f) {
   const n = PACKS.findIndex(p => p.includes(id)); if (n < 0) return; if (!packs.has(n)) packs.set(n, fetch(`${figures.base}big${n + 1}.json`).then(r => r.ok ? r.json() : null).catch(() => null));
   const two = (await packs.get(n))?.[id]; if (!two || !f.on || !figures.fine()) return;
-  const pics = await Promise.all(two.map(s => createImageBitmap(new Blob([bytes(s)], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })));
+  const pics = await Promise.all(two.map(s => createImageBitmap(webp(s), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })));
   [f.art, f.nrm].forEach((t, i) => figures.swap(t, () => { if (!f.on) { pics[i].close?.(); return; } t.dispose(); t.source = new THREE.Source(pics[i]); t.anisotropy = 8; t.onUpdate = () => { t.onUpdate = null; pics[i].close?.(); }; t.needsUpdate = true; }));
+}
+
+// and some always come together, small ones too: a file for each, {"<id>": [outline, colours, slopes], …} (tools/figures/pack.py)
+const FAMILIES = { mum: ['face-away', 'face-boo', 'face-tender', 'face-tongue', 'mum-head'] }, homes = new Map();
+async function home(id) {
+  const k = Object.keys(FAMILIES).find(k => FAMILIES[k].includes(id)); if (!k) return null; if (!homes.has(k)) homes.set(k, fetch(`${figures.base}${k}.json`).then(r => { if (!r.ok) throw new Error('no figures ' + k); return r.json(); }));
+  try { return (await homes.get(k))[id]; } catch (e) { homes.delete(k); throw e; }
 }
 
 export async function loadFigure(id) {
   if (cache.has(id)) return cache.get(id);
   const p = (async () => {
-    const b = figures.base + id, [d, art, nrm] = await Promise.all([fetch(b + '.json').then(r => { if (!r.ok) throw new Error('no figure ' + id); return r.json(); }), pic(b + '.webp', true), pic(b + '_n.webp', false)]);
+    const b = figures.base + id, h = await home(id), [d, art, nrm] = await Promise.all(h ? [h[0], pic(webp(h[1]), true), pic(webp(h[2]), false)] : [fetch(b + '.json').then(r => { if (!r.ok) throw new Error('no figure ' + id); return r.json(); }), pic(b + '.webp', true), pic(b + '_n.webp', false)]);
     const f = { id, d, art, nrm, geos: new Map(), on: true }; if (figures.fine()) f.more = larger(id, f).catch(() => {}); return f;
   })();
   cache.set(id, p); return p;

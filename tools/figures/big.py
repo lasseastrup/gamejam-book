@@ -19,6 +19,9 @@ import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage as nd
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pack import small
+
 # how many lines of a 4K picture somebody fills when they are nearest (their longer side). A picture has a few more, but no more than twice what the game has
 LINES = {'mum-hands': 2696, 'face-tongue': 1022, 'face-tender': 1024, 'face-boo': 1004, 'face-away': 1030, 'mum-head': 2007, 'mum-read': 1927, 'bookshelf': 1858, 'oak': 1810, 'fox-old': 1728, 'armchair': 1648,
          'kiss-person': 1538, 'floorlamp': 1521, 'dad-up': 1441, 'your-arms': 1434, 'mum-laugh': 1348, 'dance': 1240, 'old-two': 1229, 'kiss-you': 1199, 'kid2-door': 1188, 'dad-putdown': 1153, 'hands-hold': 1149, 'you-old-shout': 1076}
@@ -47,7 +50,7 @@ def colours(own, solid):                    # as in make.py
 
 def source(i, src, fig):                    # the enlarged piece, and whether it is the game's own picture already
     if i[5:] in FACES and i[:5] == 'face-':    # what face() in faces.py cuts out of the whole head
-        sys.path.insert(0, HERE); from faces import Made, line
+        from faces import Made, line
         m = Made(f'{HERE}/heads/mum-{i[5:]}'); c = m.px(line(0.011)); lo, hi = np.floor(c.min(0) - 5), np.ceil(c.max(0) + 5); im = Image.open(f'{src}/mum-{i[5:]}.png').convert('RGB'); k = im.width / m.W
         if i == 'face-away': mid = m.px(np.array([[0, 0.017]]))[0]; lo, hi = mid + (lo - mid) / 1.10, mid + (hi - mid) / 1.10
         return im.crop([round(v * k) for v in (*lo, *hi)]), False
@@ -72,7 +75,7 @@ def there(i, src): return any(os.path.exists(f'{src}/{f}.png') for f in ('mum-la
 
 
 def make(i, src, fig, look=None):
-    j = json.load(open(f'{fig}/{i}.json')); im, mine = source(i, src, fig); w, h = Image.open(f'{fig}/{i}.webp').size; k = min(2, max(1.06, LINES.get(i, 0) * 1.12 / max(w, h))); W, H = round(w * k), round(h * k); big = np.asarray(im.resize((W, H), Image.LANCZOS), np.float32) / 255; solid = inside(j, W, H); was = load(f'{fig}/{i}.webp', (W, H)); inner = nd.binary_erosion(solid, iterations=4); big, moved = (big, 0.0) if mine else fit(big, was, solid)
+    j, own, slopes = small(fig, i); im, mine = source(i, src, fig); w, h = Image.open(own).size; k = min(2, max(1.06, LINES.get(i, 0) * 1.12 / max(w, h))); W, H = round(w * k), round(h * k); big = np.asarray(im.resize((W, H), Image.LANCZOS), np.float32) / 255; solid = inside(j, W, H); was = load(own, (W, H)); inner = nd.binary_erosion(solid, iterations=4); big, moved = (big, 0.0) if mine else fit(big, was, solid)
     new = bleed(big, inner) if mine else colours(big, solid)
     # its colours are the small one's, whatever became of those: compared where both are calm, not at the edges, which are sharper now
     was = bleed(was, inner); k = np.exp(-(np.abs(was - new).max(2) / 0.05) ** 2) * nd.binary_erosion(solid, iterations=8) + 1e-4; new = np.clip(new + blur((was - new) * k[..., None], 12) / blur(k, 12)[..., None], 0, 1)
@@ -81,7 +84,7 @@ def make(i, src, fig, look=None):
     hi, lo = nd.maximum_filter(a, (11, 11, 1)), nd.minimum_filter(a, (11, 11, 1)); d = 0.35 * (hi - lo); off = np.maximum(off, np.maximum(b - hi - d, lo - d - b).max(2)) * inner;          # (a speck or a slit in the middle of plain paper is something else, too)
     other = np.clip((blur(nd.maximum_filter(np.maximum(off, 0), 9), 3) - 0.035) / 0.03, 0, 1); new = new * (1 - other[..., None]) + was * other[..., None]
     # the slopes: the small ones, smoothly larger, and on top the finest lines the small ones had no room for
-    w, h = W * 5 // 8, H * 5 // 8; n = load(f'{fig}/{i}_n.webp', (w, h)) * 2 - 1; n = blur(n, 0.5); lum = new.mean(2); fine = lum - blur(lum, 2.0); gy, gx = np.gradient(blur(np.clip(fine, -0.06, 0.06), 0.8)); far = nd.distance_transform_edt(solid); k = np.clip((far - 6) / 14, 0, 1) * 3.2
+    w, h = W * 5 // 8, H * 5 // 8; n = load(slopes, (w, h)) * 2 - 1; n = blur(n, 0.5); lum = new.mean(2); fine = lum - blur(lum, 2.0); gy, gx = np.gradient(blur(np.clip(fine, -0.06, 0.06), 0.8)); far = nd.distance_transform_edt(solid); k = np.clip((far - 6) / 14, 0, 1) * 3.2
     g = lambda a: np.asarray(Image.fromarray((a * k).astype(np.float32)).resize((w, h), Image.BOX)); n[..., 0] -= g(gx); n[..., 1] += g(gy); n /= np.linalg.norm(n, axis=-1, keepdims=True) + 1e-6
     a = Image.fromarray((new * 255 + 0.5).astype(np.uint8)); b = Image.fromarray(((n * 0.5 + 0.5) * 255 + 0.5).clip(0, 255).astype(np.uint8)); out = []
     for im, q in ((a, 80), (b, 84)):

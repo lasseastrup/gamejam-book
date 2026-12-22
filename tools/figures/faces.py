@@ -7,8 +7,9 @@ The first folder has what make.py wrote for mum-away, mum-boo, mum-tongue and mu
 On page 1 mum's face changes behind her hands, the way it does in old paper books: a wheel turns behind a window.
 The pictures all show the same head, so one line fits them all. It runs along the hair and the jaw, so nobody
 sees where the head ends and the wheel begins.
-    OUT/mum-head.*    the head of mum-laugh without its face
-    OUT/face-*.*      only the faces, a little bigger than the window, without any hair
+    mum-head          the head of mum-laugh without its face
+    face-*            only the faces, a little bigger than the window, without any hair
+All five go into one file, OUT/mum.json (pack.py).
 The line is in the units of the book, from the middle of her face (EYE in the picture), x right, y up, for a
 picture HIGH units high. game/src/spreads/p1.js has the same one, for the sheet the head is glued to.
 """
@@ -20,6 +21,7 @@ from scipy.interpolate import LinearNDInterpolator, splev, splprep
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import relief
+from pack import pack
 
 EYE, HIGH = (0.505, 0.392), 0.93
 JAW = [(.080, .2012), (.090, .188), (.100, .174), (.114, .160), (.122, .144), (.132, .126), (.142, .108), (.1488, .088), (.154, .068), (.158, .048), (.1612, .024), (.1624, 0), (.1608, -.02), (.1572, -.04), (.1512, -.064), (.142, -.086), (.130, -.106), (.116, -.122), (.098, -.138), (.080, -.149), (.060, -.159), (.040, -.166), (.020, -.171), (0, -.1724), (-.020, -.1705), (-.040, -.1655), (-.060, -.159), (-.080, -.150), (-.100, -.138), (-.118, -.123), (-.134, -.106), (-.146, -.088), (-.1552, -.066), (-.162, -.040), (-.166, -.020), (-.1668, 0), (-.1652, .016), (-.1608, .032), (-.1552, .048), (-.1488, .064), (-.144, .078), (-.139, .090)]
@@ -111,3 +113,4 @@ if __name__ == '__main__':
     work, out = sys.argv[1:3]; os.makedirs(out, exist_ok=True); head(work, out)
     for k, *how in (('away',), ('boo', 0.103), ('tongue', 0.073), ('tender', 0.0615, 0.0085)):
         face(work, out, 'mum-' + k, 'face-' + k, *how)
+    pack(out, 'mum', ['face-away', 'face-boo', 'face-tender', 'face-tongue', 'mum-head'])
