@@ -54,7 +54,7 @@ export const p14 = {
     // the moon you had when you were four, and weather
     const mo = card(-1, 1, -1.02, -0.560); paperOn(mo, [cut(rect(0.007, 0.71, 0, 0), {}), ...moon(0.115).map(g => at(g, 0, 0.69, 0))]); const cl = card(1, 1, 0.80, -0.575); paperOn(cl, [cut(rect(0.007, 0.83, 0.02, 0), {}), ...cloud(0.40, { seed: 4 }).map(g => at(g, 0, 0.83, 0)), cut(rect(0.007, 0.73, 0.33, 0), {}), ...cloud(0.24, { seed: 7 }).map(g => at(g, 0.33, 0.73, 0.012))]);
     // a face behind two hands
-    const mu = card(-1, 2, -0.600, -0.460), MH = 0.78; fig(mu, 'mum-laugh', MH, PINK); const arms = [-1, 1].map(s => { const g = sub(mu); g.position.set(-0.009 - s * 0.050, 0.02, 0.040); g.add(S.person('mum-hands', MH * 0.86, { half: s, tint: PINK, deep: 0.8 })); return { g, s }; });
+    const mu = card(-1, 2, -0.600, -0.460), MH = 0.78; fig(mu, 'mum-laugh', MH, PINK); const arms = [-1, 1].map(s => { const g = sub(mu); g.position.set(-0.009 - s * 0.050, 0.02, 0.040); const f = S.person('mum-hands', MH * 0.86, { half: -s, tint: PINK, deep: 0.8 }); f.position.x = s * 0.312; g.add(f); return { g, s }; });
     // the top of the world
     const da = card(1, 3, 0.535, -0.420), kid = sub(da); fig(da, 'dad-up', 0.60, GREEN); fig(da, 'kid-fly', 0.27, RED, { on: kid }); kid.position.y = 0.560;
     // salt water

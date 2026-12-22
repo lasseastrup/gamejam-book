@@ -59,6 +59,8 @@ vec3 skyLight(vec3 n) {
   return max(r, vec3(0.0)) / PI;
 }
 
+// some of the samples found something in the way and some did not: the edge of a shadow may run here
+float gEdge = 0.0;
 // slope is how the paper itself tilts away from the sun, so a sheet the light only grazes is never mistaken for its own shadow
 float pcss(highp sampler2DShadow map, highp sampler2D dep, vec3 p, vec2 slope, float texel, float searchR, float perUnit, float bias, float rot) {
   float sum = 0.0, n = 0.0;
@@ -68,6 +70,7 @@ float pcss(highp sampler2DShadow map, highp sampler2D dep, vec3 p, vec2 slope, f
     if (d < z - bias * 1.5) { sum += d - z; n += 1.0; }
   }
   if (n < 0.5) return 1.0;
+  if (n < float(BLOCK_TAPS) - 0.5) gEdge = 1.0;
   float pen = clamp(-sum / n * perUnit, 1.1 * texel, searchR);
   float s = 0.0;
   for (int i = 0; i < SOFT_TAPS; i++) { vec2 o = vogel(i, float(SOFT_TAPS), rot) * pen; s += texture(map, vec3(p.xy + o, p.z + dot(o, slope) - bias)); }
@@ -108,6 +111,7 @@ float lampShadow(vec3 P, vec3 n) {
     if (dz < z - 0.012) { sum += dz; c += 1.0; }
   }
   if (c < 0.5) return 1.0;
+  if (c < float(BLOCK_TAPS) - 0.5) gEdge = 1.0;
   float zb = sum / c;
   float pen = clamp((z - zb) / zb * uLampSize / (z * uLampInfo.y) * 0.5, 1.2 * uLampInfo.x, sr * 1.5);
   float sh = 0.0;

@@ -42,7 +42,7 @@ function build(f, h, { flip = false, deep = 1, back = ink.white, t = 0.006 } = {
   const way = Math.sign(d.rings.map(area).sort((a, b) => Math.abs(b) - Math.abs(a))[0]) || 1;
   for (const [s, len] of d.rings) for (let i = 0; i < len; i++) {
     const a = s + i, b = s + (i + 1) % len, x0 = X(a), y0 = Yy(a), x1 = X(b), y1 = Yy(b), l = Math.hypot(x1 - x0, y1 - y0) || 1, k = P.length / 3, nx = way * (y1 - y0) / l, ny = -way * (x1 - x0) / l;
-    for (const [x, y, z] of [[x0, y0, Z(a) + t / 2], [x1, y1, Z(b) + t / 2], [x1, y1, -t / 2], [x0, y0, -t / 2]]) { P.push(x, y, z); N.push(nx, ny, 0); UV.push(x + y, z); A.push(-1, -1); C.push(white.r, white.g, white.b, 1); E.push(1); }
+    for (const [x, y, z, e] of [[x0, y0, Z(a) + t / 2, 1], [x1, y1, Z(b) + t / 2, 1], [x1, y1, -t / 2, 2], [x0, y0, -t / 2, 2]]) { P.push(x, y, z); N.push(nx, ny, 0); UV.push(x + y, z); A.push(-1, -1); C.push(white.r, white.g, white.b, 1); E.push(e); }
     if (way > 0) I.push(k, k + 2, k + 1, k, k + 3, k + 2); else I.push(k, k + 1, k + 2, k, k + 2, k + 3);
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2));

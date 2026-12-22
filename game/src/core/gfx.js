@@ -12,7 +12,7 @@ export const TIERS = [
   { name: 'low',    h: 620,  block: 4,  soft: 6,  sun: 1024, lamp: 512,  dirs: 2, steps: 3, dof: 14, msaa: 2 },
   { name: 'phone',  h: 760,  block: 5,  soft: 9,  sun: 1536, lamp: 768,  dirs: 2, steps: 4, dof: 20, msaa: 4 },
   { name: 'good',   h: 960,  block: 7,  soft: 12, sun: 2048, lamp: 1024, dirs: 2, steps: 5, dof: 28, msaa: 4 },
-  { name: 'best',   h: 1300, block: 9,  soft: 18, sun: 2560, lamp: 1024, dirs: 3, steps: 6, dof: 40, msaa: 4 },
+  { name: 'best',   h: 1300, block: 7,  soft: 12, sun: 2560, lamp: 1024, dirs: 2, steps: 5, dof: 28, msaa: 4 },      // the same programs as 'good', so the step up costs nothing but pixels
 ];
 
 const GI_FRAG = /* glsl */`
@@ -131,13 +131,16 @@ void main() {
   gl_FragColor = vec4(s / w, 1.0);
 }`;
 
-// evens out the grain that a small number of samples leaves in the blur
+// evens out the grain that a small number of samples leaves in the blur: gently where the picture is sharp, wide where it is soft anyway (and there it doesn't let the sharp things in)
 const TENT_FRAG = /* glsl */`
 uniform highp sampler2D uTex; uniform vec2 uPx; varying vec2 vUv;
 void main() {
-  vec4 c = texture(uTex, vUv) * 0.25;
-  for (int i = 0; i < 4; i++) { vec2 o = vec2(i < 2 ? (i == 0 ? -1.0 : 1.0) : 0.0, i < 2 ? 0.0 : (i == 2 ? -1.0 : 1.0)); c += texture(uTex, vUv + o * uPx * 1.2) * 0.125 + texture(uTex, vUv + vec2(o.x + o.y, o.y - o.x) * uPx * 1.2) * 0.0625; }
-  gl_FragColor = c;
+  vec4 m = texture(uTex, vUv), c = m; float w = 1.0, b = smoothstep(0.70, 1.0, m.a), R = mix(1.7, 4.2, b);
+  for (int i = 0; i < 14; i++) {
+    float a = float(i) * 2.399963, r = sqrt((float(i) + 0.8) / 14.0); vec4 t = texture(uTex, vUv + vec2(cos(a), sin(a)) * r * R * uPx);
+    float k = (1.0 - 0.55 * r) * mix(1.0, smoothstep(0.25, 0.95, t.a), b); c += t * k; w += k;
+  }
+  gl_FragColor = c / w;
 }`;
 
 const FINAL_FRAG = /* glsl */`
@@ -147,6 +150,20 @@ uniform highp sampler2D uFar; uniform vec4 uSpecs, uEyes;     // how far down, h
 varying vec2 vUv;
 float rbox(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
 float lens(vec2 p) { float a = uSpecs.w; return rbox(vec2(abs(p.x) - mix(0.385, 0.445, a), p.y), vec2(mix(0.478, 0.372, a), mix(0.452, 0.335, a)), mix(0.37, 0.30, a)); }
+// The soft edges of shadows are drawn with a handful of samples, turned a little differently at every point. The turns repeat in
+// such a way that any nine neighbours together have all of them: so there, and only there, the nine are laid together, as far as they lie on one sheet.
+uniform highp sampler2D uPre; uniform vec2 uPx;
+vec3 clean(vec2 uv) {
+  vec4 c = texture(uTex, uv); float q = min(min(texture(uTex, uv + uPx * vec2(-0.5, -0.5)).a, texture(uTex, uv + uPx * vec2(0.5, -0.5)).a), min(texture(uTex, uv + uPx * vec2(-0.5, 0.5)).a, texture(uTex, uv + uPx * vec2(0.5, 0.5)).a));
+  if (q > 0.985) return c.rgb;
+  float z = texture(uPre, uv).w, w = 0.0, m = 0.0; vec3 s = vec3(0.0), h = c.rgb / (dot(c.rgb, vec3(1.0)) + 1e-3);
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    vec2 o = uv + vec2(i, j) * uPx; vec4 t = texture(uTex, o); float k = exp(-abs(texture(uPre, o).w - z) / max(z, 0.05) * 110.0) * (1.0 - smoothstep(0.18, 0.32, length(t.rgb / (dot(t.rgb, vec3(1.0)) + 1e-3) - h)));
+    s += t.rgb * k; m += (1.0 - t.a) * k; w += k;
+  }
+  if (w < 0.01) return c.rgb; s /= w; m /= w; float d = abs(luma(c.rgb) - luma(s)) / max(luma(s), 0.01);      // and a point that got it wrong all alone goes with the others
+  return mix(c.rgb, s, max(smoothstep(0.05, 0.18, m), smoothstep(0.004, 0.02, m) * smoothstep(0.14, 0.30, d)));
+}
 vec3 neutral(vec3 c) {                    // keeps the dyed papers their own colour, and lets white go softly
   float s = 0.66; float p = max(c.r, max(c.g, c.b)); if (p < s) return c;
   float d = 1.0 - s, np = 1.0 - d * d / (p + d - s); c *= np / p;
@@ -165,7 +182,7 @@ void main() {
     gone *= uEyes.y;
   }
   vec4 df = texture(uDof, uv);
-  vec3 c = mix(dec(texture(uTex, uv).rgb), df.rgb, clamp(df.a + uSoft, 0.0, 1.0));
+  vec3 c = mix(dec(clean(uv)), df.rgb, clamp(df.a + uSoft, 0.0, 1.0));
   float fz = max(gone, uEyes.z); if (fz > 0.001) c = mix(c, texture(uFar, vUv).rgb, fz);
   vec3 bl = texture(uBloom, vUv).rgb;
   c = mix(c, bl, uBloomK) + bl * uDream;
@@ -253,7 +270,7 @@ export class Gfx {
       dof: q(DOF_FRAG, { uTex: null, uPre: null, uPx: V2(), uLens: V4() }, { TAPS: 24 }),
       far: q(FAR_FRAG, { uTex: null, uPx: V2(), uR: 12 }, { TAPS: 40 }),
       tent: q(TENT_FRAG, { uTex: null, uPx: V2() }),
-      final: q(FINAL_FRAG, { uTex: null, uBloom: null, uDof: null, uGrade: V4(), uShadowTint: new THREE.Color(), uHighTint: new THREE.Color(), uRes: V2(), uTime: 0, uExpo: 1, uLid: 0, uFade: 0, uBloomK: 0.05, uSoft: 0, uDream: 0, uFar: null, uSpecs: new THREE.Vector4(0, 1, 0, 0), uEyes: V4() }),
+      final: q(FINAL_FRAG, { uTex: null, uPre: null, uPx: V2(), uBloom: null, uDof: null, uGrade: V4(), uShadowTint: new THREE.Color(), uHighTint: new THREE.Color(), uRes: V2(), uTime: 0, uExpo: 1, uLid: 0, uFade: 0, uBloomK: 0.05, uSoft: 0, uDream: 0, uFar: null, uSpecs: new THREE.Vector4(0, 1, 0, 0), uEyes: V4() }),
       fiber: q(FIBER_FRAG, {}),
     };
     // the paper's grain, made once
@@ -275,8 +292,7 @@ export class Gfx {
     const r = this.r;
     this.tier = Math.max(0, Math.min(TIERS.length - 1, i)); const t = this.t = TIERS[this.tier];
     setTaps(t.block, t.soft);
-    this.m.gi.defines.DIRS = t.dirs; this.m.gi.defines.STEPS = t.steps; this.m.gi.needsUpdate = true;
-    this.m.dof.defines.TAPS = t.dof; this.m.dof.needsUpdate = true;
+    const def = (m, o) => { if (Object.keys(o).some(k => m.defines[k] !== o[k])) { Object.assign(m.defines, o); m.needsUpdate = true; } }; def(this.m.gi, { DIRS: t.dirs, STEPS: t.steps }); def(this.m.dof, { TAPS: t.dof });
     const shadow = n => {
       const d = new THREE.DepthTexture(n, n, THREE.UnsignedIntType); d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter;
       const rt = new THREE.WebGLRenderTarget(n, n, { type: HALF, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: d, generateMipmaps: false });
@@ -354,7 +370,7 @@ export class Gfx {
     const f = M.dof.uniforms; f.uTex.value = this.mips[0].texture; f.uPre.value = this.pre.texture; f.uPx.value.set(1 / this.hw, 1 / this.hh);
     f.uLens.value.set(this.focus, this.aperture * this.hh, Math.min(0.05, this.aperture * 1.2 + 0.004) * this.hh, 0); this.pass(M.dof, this.dof);
     const T = M.tent.uniforms; T.uTex.value = this.dof.texture; T.uPx.value.set(1 / this.hw, 1 / this.hh); this.pass(M.tent, this.dof2);
-    const F = M.final.uniforms; F.uTex.value = this.main.texture; F.uBloom.value = up.texture; F.uDof.value = this.dof2.texture; F.uGrade.value.set(L.sat, L.contrast, L.grain, L.vig);
+    const F = M.final.uniforms; F.uTex.value = this.main.texture; F.uPre.value = this.pre.texture; F.uPx.value.set(1 / this.W, 1 / this.H); F.uBloom.value = up.texture; F.uDof.value = this.dof2.texture; F.uGrade.value.set(L.sat, L.contrast, L.grain, L.vig);
     F.uShadowTint.value.copy(L.shadow); F.uHighTint.value.copy(L.high); F.uTime.value = this.time; F.uExpo.value = L.expo; F.uLid.value = L.lid; F.uFade.value = L.fade; F.uBloomK.value = L.bloom; F.uSoft.value = L.soft; F.uDream.value = L.dream;
     const G = L.specs, k = G?.k ?? 0; F.uEyes.value.set(k, G?.blur ?? 1, L.wet, 0); if (k > 0) F.uSpecs.value.set(G.y, G.z, G.roll, G.apart); F.uFar.value = this.far2.texture;
     if (k > 0.001 || L.wet > 0.001) { const W = this.far1.width, H = this.far1.height, E = M.far.uniforms; E.uTex.value = this.mips[1].texture; E.uPx.value.set(1 / W, 1 / H); E.uR.value = H * 0.046 * (G?.far ?? 1); this.pass(M.far, this.far1); T.uTex.value = this.far1.texture; T.uPx.value.set(1 / W, 1 / H); this.pass(M.tent, this.far2); }

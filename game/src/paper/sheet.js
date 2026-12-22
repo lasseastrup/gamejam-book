@@ -28,7 +28,8 @@ class Buf {
 }
 
 // A flat piece. o: t thickness, color, back (colour of the other side), thin
-// (1 = card, more lets more light through), seg (curve steps), max (cut into
+// (1 = card, more lets more light through), flat (too thin to have an edge),
+// seg (curve steps), max (cut into
 // triangles no longer than this, for pieces that will be curled)
 export function cut(shape, o = {}) {
   const t = o.t ?? T, front = colOf(o.color ?? ink.white), back = colOf(o.back ?? o.color ?? ink.white), thin = o.thin ?? 1;
@@ -46,13 +47,13 @@ export function cut(shape, o = {}) {
     const b0 = b.p.length / 3;
     for (const p of pts) b.v(p.x, p.y, -t / 2, 0, 0, -1, p.x + ou, p.y + ov, back, thin, 0);
     for (const [x, y, z] of tri) { b.i.push(f0 + x, f0 + y, f0 + z); b.i.push(b0 + z, b0 + y, b0 + x); }
-    for (const r0 of [ring, ...hs]) {
+    if (!o.flat) for (const r0 of [ring, ...hs]) {
       const r = o.max ? r0.flatMap((p, i) => { const q = r0[(i + 1) % r0.length], n = Math.max(1, Math.ceil(p.distanceTo(q) / o.max)); return Array.from({ length: n }, (_, k) => p.clone().lerp(q, k / n)); }) : r0;
       let run = 0;
       for (let i = 0; i < r.length; i++) {
         const p = r[i], q = r[(i + 1) % r.length], dx = q.x - p.x, dy = q.y - p.y, l = Math.hypot(dx, dy); if (l < 1e-7) continue;
-        const nx = dy / l, ny = -dx / l, k = b.v(p.x, p.y, t / 2, nx, ny, 0, run, ov, front, thin, 1);
-        b.v(q.x, q.y, t / 2, nx, ny, 0, run + l, ov, front, thin, 1); b.v(q.x, q.y, -t / 2, nx, ny, 0, run + l, ov + t, back, thin, 1); b.v(p.x, p.y, -t / 2, nx, ny, 0, run, ov + t, back, thin, 1);
+        const nx = dy / l, ny = -dx / l, k = b.v(p.x, p.y, t / 2, nx, ny, 0, run, ov, front, thin, 1);      // the mark goes from 1 to 2 across the edge, so the light knows how wide it is on the screen
+        b.v(q.x, q.y, t / 2, nx, ny, 0, run + l, ov, front, thin, 1); b.v(q.x, q.y, -t / 2, nx, ny, 0, run + l, ov + t, back, thin, 2); b.v(p.x, p.y, -t / 2, nx, ny, 0, run, ov + t, back, thin, 2);
         b.i.push(k, k + 2, k + 1, k, k + 3, k + 2); run += l;
       }
     }

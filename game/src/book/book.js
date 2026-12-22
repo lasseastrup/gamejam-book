@@ -113,8 +113,8 @@ function leafGeo() {
   const dip = x => x < 0.075 ? -0.0105 * (1 - x / 0.075) ** 2 : 0, slope = x => x < 0.075 ? 0.28 * (1 - x / 0.075) : 0;
   const v = (x, y, z, nx, ny, nz, e) => { P.push(x, y, z + dip(x)); N.push(nx, ny, nz); U.push(x + 1.7, y + 2.3 + (e ? z : 0)); C.push(c.r, c.g, c.b, 1); E.push(e); return P.length / 3 - 1; }, quad = (a, b, d, e) => I.push(a, b, d, a, d, e);
   for (const f of [1, -1]) { const k = xs.map(x => { const d = slope(x), l = Math.hypot(d, 1); return ys.map(y => v(x, y, t * f, -d / l * f, 0, f / l, 0)); }); for (let i = 0; i + 1 < xs.length; i++) for (let j = 0; j + 1 < ys.length; j++) f > 0 ? quad(k[i][j], k[i + 1][j], k[i + 1][j + 1], k[i][j + 1]) : quad(k[i][j], k[i][j + 1], k[i + 1][j + 1], k[i + 1][j]); }
-  for (const [y, n] of [[-PH / 2, -1], [PH / 2, 1]]) { const k = xs.map(x => [v(x, y, t, 0, n, 0, 1), v(x, y, -t, 0, n, 0, 1)]); for (let i = 0; i + 1 < xs.length; i++) n < 0 ? quad(k[i][1], k[i + 1][1], k[i + 1][0], k[i][0]) : quad(k[i][0], k[i + 1][0], k[i + 1][1], k[i][1]); }
-  for (const [x, n] of [[0, -1], [PW, 1]]) { const k = [v(x, -PH / 2, t, n, 0, 0, 1), v(x, -PH / 2, -t, n, 0, 0, 1), v(x, PH / 2, -t, n, 0, 0, 1), v(x, PH / 2, t, n, 0, 0, 1)]; n > 0 ? quad(k[1], k[2], k[3], k[0]) : quad(k[2], k[1], k[0], k[3]); }
+  for (const [y, n] of [[-PH / 2, -1], [PH / 2, 1]]) { const k = xs.map(x => [v(x, y, t, 0, n, 0, 1), v(x, y, -t, 0, n, 0, 2)]); for (let i = 0; i + 1 < xs.length; i++) n < 0 ? quad(k[i][1], k[i + 1][1], k[i + 1][0], k[i][0]) : quad(k[i][0], k[i + 1][0], k[i + 1][1], k[i][1]); }
+  for (const [x, n] of [[0, -1], [PW, 1]]) { const k = [v(x, -PH / 2, t, n, 0, 0, 1), v(x, -PH / 2, -t, n, 0, 0, 2), v(x, PH / 2, -t, n, 0, 0, 2), v(x, PH / 2, t, n, 0, 0, 1)]; n > 0 ? quad(k[1], k[2], k[3], k[0]) : quad(k[2], k[1], k[0], k[3]); }
   const g = new THREE.BufferGeometry(); for (const [k, a, n] of [['position', P, 3], ['normal', N, 3], ['uv', U, 2], ['color', C, 4], ['aEdge', E, 1]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); g.setIndex(I); return g;
 }
 const soft = t => t * t * (3 - 2 * t);

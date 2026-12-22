@@ -125,6 +125,19 @@ void main() {
   vec3 Ng = normalize(vN);
   if (!gl_FrontFacing) Ng = -Ng;
   vec3 V = normalize(cameraPosition - vP);
+  float cutE = 0.0, cutK = 0.0, soft = 0.0; vec3 Pl = vP;
+#ifdef EDGE
+  // The narrow side of a sheet. Where it is thinner than a point of the screen it would break up into dashes,
+  // so there it takes on the look of the sheet it belongs to, more and more the thinner it gets.
+  {
+    cutE = min(vEdge, 1.0); vec3 d1 = dFdx(vP), d2 = dFdy(vP); float e1 = dFdx(vEdge), e2 = dFdy(vEdge), wide = 1.0 / max(length(vec2(e1, e2)), 1e-4);
+    cutK = cutE * clamp((wide - 0.35) / 1.15, 0.0, 1.0);
+    if (cutE > 0.5 && cutK < 0.999) {
+      vec3 c1 = cross(d2, Ng), c2 = cross(Ng, d1), G = (c1 * e1 + c2 * e2) / dot(d1, c1); float l = length(G);      // which way it goes from the front of the sheet to its back, and how fast
+      if (l > 1.0 && l < 1e5) { G /= l; bool back = dot(G, V) > 0.0; vec3 F = back ? G : -G; Pl += F * (back ? 2.0 - vEdge : vEdge - 1.0) / l * (1.0 - cutK); Ng = normalize(mix(F, Ng, cutK) + Ng * 1e-3); }
+    }
+  }
+#endif
   vec3 N = Ng;
   vec3 alb = vC.rgb * uTint;
   float cav = 1.0;
@@ -149,7 +162,7 @@ void main() {
   vec2 g = (fb.rg - 0.5) * uGrain;
   N = normalize(N + (tx * g.x + ty * g.y) * 0.34);
 #ifdef EDGE
-  alb = mix(alb, mix(alb, vec3(0.93, 0.91, 0.87), 0.72), vEdge);   // the white core shows where it's cut
+  alb = mix(alb, mix(alb, vec3(0.93, 0.91, 0.87), 0.72), cutK);   // the white core shows where it's cut
 #endif
   // old paper: warmer, a little brown at the edges of things
   alb *= mix(vec3(1.0), vec3(0.985, 0.94, 0.83) * (1.0 + cloud * 0.16), uAge);
@@ -161,11 +174,7 @@ void main() {
   float thin = uThin * vC.a;
   vec3 through = pow(alb, vec3(1.5)) * thin;
   if (luma(uSunColor) > 0.001) {
-#ifdef EDGE
-    sh = sunShadow(vP, Ng, ngl, step(0.5, vEdge)) * ck;
-#else
-    sh = sunShadow(vP, Ng, ngl, 0.0) * ck;
-#endif
+    sh = sunShadow(Pl, Ng, ngl, step(0.5, cutE)); soft = max(soft, 4.0 * sh * (1.0 - sh)); sh *= ck;
     float wrap = max((ndl + 0.10) / 1.10, 0.0);
     float face = smoothstep(-0.02, 0.10, ngl);
     lit += uSunColor * sh * mix(through * max(-ngl, 0.0) * 1.0, alb * wrap, face);
@@ -175,7 +184,7 @@ void main() {
   if (uLampOn > 0.5) {
     vec3 d = uLampPos - vP; float r2 = dot(d, d); vec3 L = d / sqrt(r2);
     float nl = dot(N, L), nlg = dot(Ng, L);
-    float ls = lampShadow(vP, Ng * sign(nlg));
+    float ls = lampShadow(Pl, Ng * sign(nlg)); soft = max(soft, 4.0 * ls * (1.0 - ls));
     float face = smoothstep(-0.02, 0.10, nlg);
     lit += uLampColor / (r2 + 0.05) * ls * mix(through * max(-nlg, 0.0), alb * max((nl + 0.12) / 1.12, 0.0), face);
   }
@@ -199,7 +208,7 @@ void main() {
   // the faint sheen of paper seen edge-on
   float fr = pow(1.0 - max(dot(N, V), 0.0), 4.0);
   lit += skyLight(reflect(-V, N)) * fr * 0.10 * ao;
-  gl_FragColor = vec4(enc(lit * (1.0 + uLift)), 1.0);
+  gl_FragColor = vec4(enc(lit * (1.0 + uLift)), 1.0 - max(soft, gEdge * 0.05));      // the last number says: here is the soft edge of a shadow (see clean() in gfx.js)
 }`;
 
 const SOLID_VERT = /* glsl */`
@@ -248,7 +257,7 @@ float ggx(vec3 N, vec3 V, vec3 L, float a) {
   return a2 / (PI * d * d) * g * 0.25 * nl;
 }
 void main() {
-  vec3 Ng = normalize(vN); if (!gl_FrontFacing) Ng = -Ng;
+  float soft = 0.0; vec3 Ng = normalize(vN); if (!gl_FrontFacing) Ng = -Ng;
   vec3 N = Ng, V = normalize(cameraPosition - vP);
   vec2 uv = vU * uUV.xy + uUV.zw;
   vec3 alb = uColor; float rough = uRough, metal = uMetal;
@@ -276,14 +285,14 @@ void main() {
   vec3 lit = vec3(0.0), spec = vec3(0.0);
   float ngl = dot(Ng, uSunDir), nl = max(dot(N, uSunDir), 0.0);
   if (luma(uSunColor) > 0.001 && ngl > 0.0) {
-    float sh = sunShadow(vP, Ng, ngl, 0.0) * cookie(vP);
+    float sh = sunShadow(vP, Ng, ngl, 0.0); soft = max(soft, 4.0 * sh * (1.0 - sh)); sh *= cookie(vP);
     lit += uSunColor * sh * nl * dif;
     spec += uSunColor * sh * ggx(N, V, uSunDir, a) * PI * 0.6;
   }
   if (uLampOn > 0.5) {
     vec3 d = uLampPos - vP; float r2 = dot(d, d); vec3 L = d / sqrt(r2); float k = max(dot(N, L), 0.0);
     if (dot(Ng, L) > 0.0) {
-      float ls = lampShadow(vP, Ng); vec3 c = uLampColor / (r2 + 0.05) * ls;
+      float ls = lampShadow(vP, Ng); soft = max(soft, 4.0 * ls * (1.0 - ls)); vec3 c = uLampColor / (r2 + 0.05) * ls;
       lit += c * k * dif; spec += c * ggx(N, V, L, a) * PI * 0.6;
     }
   }
@@ -303,7 +312,7 @@ void main() {
   // a film: a little of its own colour, all of its shine, and through it whatever lies behind
   gl_FragColor = vec4(enc(lit * uFilm + min(spec * F, vec3(1.5))), uFilm);
 #else
-  gl_FragColor = vec4(enc(c + emit), 1.0);
+  gl_FragColor = vec4(enc(c + emit), 1.0 - max(soft, gEdge * 0.05));
 #endif
 }`;
 
@@ -322,6 +331,9 @@ void main() {
   vU = uv;
 #endif
   vec3 p = position, n = normal; bendSheet(p, n);
+#ifdef CARD
+  p.z = min(p.z, 0.003);            // a relief throws its shadow as the flat card it is, and never onto itself
+#endif
   vec4 mv = viewMatrix * modelMatrix * vec4(p, 1.0);
   vN = mat3(viewMatrix) * turnN(n); vZ = -mv.z;
   gl_Position = projectionMatrix * mv;
@@ -360,7 +372,7 @@ function depthPair(defines, uniforms) {
   const d = {}; if (defines.BEND !== undefined) d.BEND = ''; if (defines.RELIEF !== undefined) d.RELIEF = ''; if (defines.HOLE !== undefined) d.HOLE = '';
   const u = {}; if (uniforms.uBend) u.uBend = uniforms.uBend; if (uniforms.uHole) u.uHole = uniforms.uHole;
   const pair = {
-    depth: new THREE.ShaderMaterial({ vertexShader: DEPTH_VERT, fragmentShader: DEPTH_FRAG, uniforms: u, defines: { ...d }, side: THREE.DoubleSide }),
+    depth: new THREE.ShaderMaterial({ vertexShader: DEPTH_VERT, fragmentShader: DEPTH_FRAG, uniforms: u, defines: d.RELIEF !== undefined ? { ...d, CARD: '' } : { ...d }, side: THREE.DoubleSide }),
     pre: new THREE.ShaderMaterial({ vertexShader: DEPTH_VERT, fragmentShader: PRE_FRAG, uniforms: u, defines: { ...d }, side: THREE.DoubleSide }),
   };
   if (!own) depthCache.set(key, pair);
@@ -407,6 +419,7 @@ export function solid(o = {}) {
 }
 
 export function setTaps(block, soft) {
+  if (block === Q.block && soft === Q.soft) return;
   Q.block = block; Q.soft = soft;
   for (const m of ALL) if (m.defines.BLOCK_TAPS !== undefined) { m.defines.BLOCK_TAPS = block; m.defines.SOFT_TAPS = soft; m.needsUpdate = true; }
 }

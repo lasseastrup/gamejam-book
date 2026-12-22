@@ -20,10 +20,11 @@ st.saveAt = i => { store.set('at', i); };
 // the ink of the words goes by how bright it is behind them
 let dark = null; st.dark = () => { if (st.blinking) return; const l = st.light.now, B = st.gfx.behind, e = B ?? (l.sky.g * 1.6 + l.sun.g * 0.5 + l.lamp * 0.05) * (st.gfx.look.expo || 1), d = st.inkDark ?? (st.gfx.look.lid > 0.22 || st.gfx.look.fade > 0.5 ? true : dark === null ? e < 0.48 : dark ? e < 0.51 : e < 0.46); if (d !== dark) { dark = d; document.body.classList.toggle('night', d); } };
 
-// quality follows the machine: slower than 27 frames a second for a while, one step down
-let slow = 0, fast = 0, last = 0, warm = 0; const loop = t => {
+// quality follows the machine: slower than 27 frames a second for a while, one step down. On a big screen that is never late: once, one step up, and back if it can't keep up
+let slow = 0, last = 0, warm = 0, up = touch || q.has('q') || store.get('big') === false ? 2 : 0, beat = 0; const D = [], loop = t => {
   requestAnimationFrame(loop); const dt = Math.min(0.1, (t - last) / 1000 || 0.016); last = t; if (document.hidden) return; st.tick(dt); st.draw(dt); st.dark();
-  if (++warm > 90 && !q.has('q')) { slow = dt > 0.037 ? slow + dt : Math.max(0, slow - dt * 0.7); if (slow > 2.2 && st.gfx.tier > 0) { st.gfx.setTier(st.gfx.tier - 1); slow = 0; warm = 0; } } void fast;
+  if (++warm > 90 && !q.has('q')) { slow = dt > 0.037 ? slow + dt : Math.max(0, slow - dt * 0.7); if (slow > 2.2 && st.gfx.tier > 0) { st.gfx.setTier(st.gfx.tier - 1); slow = 0; warm = 0; up = 2; } }
+  if (up < 2 && warm > 60 && D.push(dt) >= 90) { D.sort((a, b) => a - b); const m = D[45], late = D[84]; D.length = 0; if (up === 0) { if (m < 0.0175 && late < m * 1.35 && st.gfx.tier === 2 && st.gfx.cssH * st.gfx.dpr > 1050) { up = 1; beat = m; st.gfx.setTier(3); } } else if (m > Math.max(beat * 1.3, 0.0172)) { up = 2; store.set('big', false); st.gfx.setTier(2); } }
 };
 if (!q.has('sim')) requestAnimationFrame(loop);
 
