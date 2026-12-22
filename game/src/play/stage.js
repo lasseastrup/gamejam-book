@@ -95,8 +95,13 @@ export class Stage {
     if (this.auto && w.auto && w.t > w.after && !w.did) { w.did = true; w.auto(); }
     if (this.hands.touched !== w.seen) { w.seen = this.hands.touched; w.t = Math.min(w.t, w.after); if (w.hint?.isGrab) w.hint.lure = 0; } else if (w.t > HINT && w.hint && !w.told) { if (w.hint.isGrab) w.hint.lure = 1; else { w.told = true; w.hint(); } }
   }
-  // drive a grab from the outside, as if a hand did it
-  async lead(g, to, d = 1.2) { const a = g.t; g.goal = null; await this.tween(d, p => { if (!g.held) g.move(a + (to - a) * p); }); }
+  // drive a grab from the outside, as if a hand did it. A real hand that takes hold of it goes first
+  async lead(g, to, d = 1.2) { const a = g.t; let mine = true; g.goal = null; await this.tween(d, p => { if (g.held) mine = false; if (mine) g.move(a + (to - a) * p); }); }
+  // The space bar, for whoever can't drag: the hand that plays the book by itself does whatever the book is waiting for. Every place that waits knows how
+  step() {
+    if (this.yours.tapped) { this.yours.tapped(); return true; } let any = false;
+    for (const w of [...this.waits]) { if (!w.auto) continue; any = true; if (w.busy) continue; w.busy = true; Promise.resolve(w.auto()).then(() => { w.busy = false; }); } if (any) this.hands.touched = performance.now(); return any;
+  }
   // wait until a grab has been brought to a place
   reach(g, to, o = {}) { const up = to >= g.t; g.on = true; g.lureTo = to; return this.until(() => up ? g.t >= to - 0.015 : g.t <= to + 0.015, { hint: g, auto: () => this.lead(g, to + (up ? 0.02 : -0.02), o.d ?? 1.3), ...o }); }
   say(id, o) { return this.voice.say(id, o); }

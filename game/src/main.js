@@ -11,7 +11,7 @@ const store = { get: k => { try { return JSON.parse(localStorage.getItem('omt.' 
 const load = p => $('load').style.setProperty('--p', p);
 
 const st = new Stage({ canvas: $('gl'), words: $('words'), ui: { yours: $('yours'), lure: $('lure'), title: $('title'), menu: $('menu'), end: $('end') }, tier: q.has('q') ? +q.get('q') : touch ? (small ? 1 : 2) : 2, params: q });
-window.game = st; st.store = store; st.reads = store.get('reads') ?? 0; st.foxes = new Foxes(st, store); const size = () => { const r = $('frame').getBoundingClientRect(); st.gfx.resize(r.width, r.height, Math.min(devicePixelRatio || 1, 2)); st.hands.w = r.width; st.hands.h = r.height; document.documentElement.style.setProperty('--u', Math.min(r.width / 100, r.height / 56.25) + 'px'); };
+let blank = false; window.game = st; st.store = store; st.reads = store.get('reads') ?? 0; st.foxes = new Foxes(st, store); const size = () => { const r = $('frame').getBoundingClientRect(); st.gfx.resize(r.width, r.height, Math.min(devicePixelRatio || 1, 2)); st.hands.w = r.width; st.hands.h = r.height; blank = true; document.documentElement.style.setProperty('--u', Math.min(r.width / 100, r.height / 56.25) + 'px'); };
 addEventListener('resize', size); size(); load(0.1);
 await Promise.all([document.fonts.load('600 60px Fraunces'), document.fonts.load('italic 600 60px Fraunces'), document.fonts.load('400 20px Fraunces')]); load(0.3);
 await st.load(spreads, coverFoil(st.reads, st.foxes.n)); load(0.8); st.foley = new Foley(st); st.score = new Score(st); st.onWake = () => { st.foley.start(); st.score.start(); };
@@ -24,26 +24,36 @@ let dark = null, push = 0; st.dark = (dt = 1) => {
   if (d !== dark) { dark = d; push = 0; document.body.classList.toggle('night', d); }
 };
 
-// held upright, a phone only asks to be turned (see #rotate). The story waits, as it does behind another app
-const upright = matchMedia('(orientation: portrait) and (max-width: 820px) and (pointer: coarse)'), away = () => document.hidden || upright.matches;
+// held upright, a phone only asks to be turned (see #rotate). The story waits, as it does behind another app and behind the list of pages
+const upright = matchMedia('(orientation: portrait) and (max-width: 820px) and (pointer: coarse)'), over = $('pages'), away = () => document.hidden || upright.matches || over.classList.contains('on');
 // quality follows the machine: slower than 27 frames a second for a while, one step down. On a big screen that is never late: once, one step up, and back if it can't keep up
 let slow = 0, last = 0, warm = 0, up = touch || q.has('q') || store.get('big') === false ? 2 : 0, beat = 0; const D = [], loop = t => {
-  requestAnimationFrame(loop); const dt = Math.min(0.1, (t - last) / 1000 || 0.016); last = t; if (away()) return; st.tick(dt); st.draw(dt); st.dark(dt);
+  requestAnimationFrame(loop); const dt = Math.min(0.1, (t - last) / 1000 || 0.016); last = t; if (away()) { if (blank && !document.hidden) { blank = false; st.draw(0.001); } return; } blank = false; st.tick(dt); st.draw(dt); st.dark(dt);
   if (++warm > 90 && !q.has('q')) { slow = dt > 0.037 ? slow + dt : Math.max(0, slow - dt * 0.7); if (slow > 2.2 && st.gfx.tier > 0) { st.gfx.setTier(st.gfx.tier - 1); slow = 0; warm = 0; up = 2; } }
   if (up < 2 && warm > 60 && D.push(dt) >= 90) { D.sort((a, b) => a - b); const m = D[45], late = D[84]; D.length = 0; if (up === 0) { if (m < 0.0175 && late < m * 1.35 && st.gfx.tier === 2 && st.gfx.cssH * st.gfx.dpr > 1050) { up = 1; beat = m; st.gfx.setTier(3); } } else if (m > Math.max(beat * 1.3, 0.0172)) { up = 2; store.set('big', false); st.gfx.setTier(2); } }
 };
 if (!q.has('sim')) requestAnimationFrame(loop);
 
 // ---- the first screen and the corner
-let going = false; const start = async voice => { if (going) return; going = true; const asked = st.tilt.ask(); st.wake(); $('title').classList.remove('on'); await Promise.race([asked, new Promise(r => setTimeout(r, 20000))]); if (voice) await st.mic.ask(); else st.mic.forget(); mic(); $('menu').classList.add('on'); st.begin?.(); };
+// the whole screen: on a computer if you like, on a phone that can (its browser keeps a fifth of the picture for itself) from the first touch
+const root = document.documentElement, full = () => document.fullscreenEnabled ? (document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen({ navigationUI: 'hide' })).catch(() => {}) : null, wide = () => { if (touch && small && screen.orientation?.lock && !document.fullscreenElement) full()?.then(() => screen.orientation.lock('landscape')).catch(() => {}); };
+if (!touch && document.fullscreenEnabled) { $('bFull').hidden = false; $('bFull').onclick = full; }
+let going = false; const start = async voice => { if (going) return; going = true; const asked = st.tilt.ask(); st.wake(); wide(); $('title').classList.remove('on'); await Promise.race([asked, new Promise(r => setTimeout(r, 20000))]); if (voice) await st.mic.ask(); else st.mic.forget(); mic(); $('menu').classList.add('on'); st.begin?.(); };
 const mic = () => $('bMic').classList.toggle('off', !st.mic.on), snd = () => $('bSound').classList.toggle('off', !!st.mute);
 $('title').classList.toggle('tilts', st.tilt.can); $('goVoice').onclick = () => start(true); $('goTap').onclick = () => start(false);
 $('bMic').onclick = async () => { if (st.mic.on) st.mic.on = false; else await st.mic.ask(); mic(); }; $('bSound').onclick = () => { st.sound(!!st.mute); snd(); };
-const list = document.querySelector('#pages .list'), mark = new Map(); names.forEach(([a, b], i) => { const e = document.createElement('button'); e.type = 'button'; const s = document.createElement('small'); s.textContent = a; e.append(s, b); if (PAGES.includes(i - 1)) { e.insertAdjacentHTML('beforeend', face(st.foxes.has(i - 1))); mark.set(i - 1, e.lastElementChild); } e.onclick = () => { $('pages').classList.remove('on'); st.jump(i - 1, scripts); }; list.append(e); });
+const list = document.querySelector('#pages .list'), mark = new Map(); names.forEach(([a, b], i) => { const e = document.createElement('button'); e.type = 'button'; const s = document.createElement('small'); s.textContent = a; e.append(s, b); if (PAGES.includes(i - 1)) { e.insertAdjacentHTML('beforeend', face(st.foxes.has(i - 1))); mark.set(i - 1, e.lastElementChild); } e.onclick = () => { pages(false); st.jump(i - 1, scripts); }; list.append(e); });
 // one more of them: a row of faces for a moment, and his place in the list
 let shown = 0; st.foxes.seen = i => { mark.get(i)?.classList.add('on'); const F = $('foxes'), n = ++shown; F.innerHTML = PAGES.map(k => face(st.foxes.has(k) && k !== i)).join(''); F.classList.add('on'); const e = F.children[PAGES.indexOf(i)]; setTimeout(() => e.classList.add('on', 'new'), 420); setTimeout(() => { if (n === shown) F.classList.remove('on'); }, 4200); };
-$('bPages').onclick = () => $('pages').classList.add('on'); $('pages').onclick = e => { if (e.target === $('pages') || e.target === list) $('pages').classList.remove('on'); }; addEventListener('keydown', e => { if (e.key === 'Escape') $('pages').classList.remove('on'); });
-const hush = () => { if (st.ac) away() ? st.ac.suspend() : st.ac.resume(); }; addEventListener('visibilitychange', hush); upright.addEventListener?.('change', hush); addEventListener('pointerdown', () => { if (st.ac && st.ac.state !== 'running' && !away()) st.ac.resume(); }, true);           // a phone call, another app: the next touch brings the sound back
+const hush = () => { if (st.ac) away() ? st.ac.suspend() : st.ac.resume(); }, pages = (on, key) => { over.classList.toggle('on', on); hush(); const at = Math.max(0, Math.min(names.length - 1, (st.at ?? -1) + 1)); [...list.children].forEach((b, i) => { if (i === at) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); if (key) (on ? $('goOn') : $('bPages')).focus(); };
+$('bPages').onclick = e => pages(true, !e.detail); $('goOn').onclick = e => pages(false, !e.detail); over.onclick = e => { if (e.target === over || e.target === list) pages(false); };
+// the keyboard: escape for the list, the space bar for whatever comes next. A button that was clicked with the mouse gives the keys back
+addEventListener('click', e => { if (e.detail) document.activeElement?.blur?.(); });
+addEventListener('keydown', e => {
+  if (!going || e.repeat) return; if (e.key === 'Escape') { pages(!over.classList.contains('on'), true); return; }
+  if ([' ', 'Enter', 'ArrowRight'].includes(e.key) && !away() && !e.target.closest?.('button') && st.step()) e.preventDefault();
+});
+addEventListener('visibilitychange', hush); upright.addEventListener?.('change', hush); addEventListener('pointerdown', () => { if (st.ac && st.ac.state !== 'running' && !away()) st.ac.resume(); }, true);           // a phone call, another app: the next touch brings the sound back
 
 // a phone may take the picture away from a page that slept too long. Then the book is simply opened again where it was
 $('gl').addEventListener('webglcontextlost', e => e.preventDefault()); $('gl').addEventListener('webglcontextrestored', () => location.reload());

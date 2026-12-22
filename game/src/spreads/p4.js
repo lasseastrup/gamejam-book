@@ -71,7 +71,7 @@ export const p4 = {
     return {
       run, to, setSun, pals, splash, JUMP, async play(st) {
         const e = st.eyes, side = [{ p: [0.08, 0.60, 1.95], t: [0.24, 0.36, 0.25], fov: 34, ap: 0.018 }, { p: [0.00, 0.68, 2.44], t: [0.20, 0.555, -0.08], fov: 36, ap: 0.015 }, { p: [-0.10, 0.80, 2.45], t: [0.26, 0.60, -0.15], fov: 36, ap: 0.013 }];
-        const jump = async (k, o = {}) => { to(k); loops = k === 2 ? 2 : 1; st.shot(side[k], o.d ?? 1.7); run.on = true; await st.until(() => run.t > T0, { hint: run, auto: () => { run.move(0.03); } }); cheer(1); st.sfx('whoosh'); };
+        const jump = async (k, o = {}) => { to(k); loops = k === 2 ? 2 : 1; st.shot(side[k], o.d ?? 1.7); run.on = true; await st.until(() => run.t > T0, { hint: run, auto: () => { run.move(max(run.t, 0.03)); } }); cheer(1); st.sfx('whoosh'); };
         const land = () => st.until(() => wet > 0, { auto: () => {} });
         st.voice.ready('p4.*'); setSun(0); st.shot(p4.shot, 2.4); await st.wait(1.3); await st.say('p4.intro'); await st.wait(0.2);
         st.say('p4.june', { lines: [0, 1] }); await jump(0); await land(); run.on = false; sink(0.28); await st.wait(1.2); st.words.clear();

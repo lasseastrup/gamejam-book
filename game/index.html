@@ -26,7 +26,7 @@
 </head>
 <body>
 <div id="frame">
-  <canvas id="gl" tabindex="-1"></canvas>
+  <canvas id="gl" tabindex="-1" role="img" aria-label="A paper pop-up book, open on a wooden table"></canvas>
   <div id="words" aria-live="polite"></div>
   <button id="yours" type="button" aria-label="Say: one more time"></button>
   <div id="lure"><i></i></div>
@@ -36,9 +36,10 @@
     <button id="bPages" aria-label="Pages"><svg viewBox="0 0 24 24"><path d="M12 6.5C9.5 4.6 6.3 4.3 3.5 4.8v13.6c2.8-.5 6-.2 8.5 1.7 2.500-1.900 5.700-2.200 8.500-1.700V4.800C17.700 4.300 14.500 4.600 12 6.500ZM12 6.500V20"/></svg></button>
     <button id="bMic" aria-label="Your voice"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/><path class="x" d="M4 4l16 16"/></svg></button>
     <button id="bSound" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 19V5L7.500 9.500ZM15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="x" d="M4 4l16 16"/></svg></button>
+    <button id="bFull" aria-label="Full screen" hidden><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></button>
   </div>
-  <div id="title"><claude-share></claude-share><div class="where" hidden><span></span> <button id="fresh" type="button">Start at the cover</button></div><div class="row"><button id="goVoice" type="button">Read it with my voice</button><button id="goTap" type="button" class="soft">I'd rather tap</button></div><p>Three words of this book are yours to say. Your voice never leaves this device.<span> Tilt your screen to look round the paper.</span></p></div>
-  <div id="pages"><div class="list"></div></div>
+  <div id="title"><claude-share></claude-share><div class="where" hidden><span></span> <button id="fresh" type="button">Start at the cover</button></div><div class="row"><button id="goVoice" type="button">Read it with my voice</button><button id="goTap" type="button" class="soft">I'd rather tap</button></div><p>Three words of this book are yours to say. Your voice never leaves this device.<span class="tilt"> Tilt your screen to look round the paper.</span><span class="keys"> If dragging is hard, the space bar does it for you.</span></p></div>
+  <div id="pages" role="dialog" aria-label="Pages"><p>The story waits.</p><div class="list"></div><button id="goOn" type="button">Go on reading</button></div>
   <div id="load"><div>folding…<i></i></div></div>
 </div>
 <div id="rotate"><div>Turn your phone sideways<br>to open the book.</div></div>
