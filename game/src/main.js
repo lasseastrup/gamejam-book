@@ -28,7 +28,7 @@ let slow = 0, fast = 0, last = 0, warm = 0; const loop = t => {
 if (!q.has('sim')) requestAnimationFrame(loop);
 
 // ---- the first screen and the corner
-const start = async (voice, from) => { st.wake(); $('title').classList.remove('on'); if (voice) await st.mic.ask(); else st.mic.forget(); mic(); $('menu').classList.add('on'); st.begin?.(from); };
+const start = async voice => { st.wake(); $('title').classList.remove('on'); if (voice) await st.mic.ask(); else st.mic.forget(); mic(); $('menu').classList.add('on'); st.begin?.(); };
 const mic = () => $('bMic').classList.toggle('off', !st.mic.on), snd = () => $('bSound').classList.toggle('off', !!st.mute);
 $('goVoice').onclick = () => start(true); $('goTap').onclick = () => start(false);
 $('bMic').onclick = async () => { if (st.mic.on) st.mic.on = false; else await st.mic.ask(); mic(); }; $('bSound').onclick = () => { st.sound(!!st.mute); snd(); };
@@ -38,12 +38,19 @@ let shown = 0; st.foxes.seen = i => { mark.get(i)?.classList.add('on'); const F 
 $('bPages').onclick = () => $('pages').classList.add('on'); $('pages').onclick = e => { if (e.target === $('pages') || e.target === list) $('pages').classList.remove('on'); }; addEventListener('keydown', e => { if (e.key === 'Escape') $('pages').classList.remove('on'); });
 addEventListener('visibilitychange', () => { if (st.ac) document.hidden ? st.ac.suspend() : st.ac.resume(); }); addEventListener('pointerdown', () => { if (st.ac && st.ac.state !== 'running') st.ac.resume(); }, true);           // a phone call, another app: the next touch brings the sound back
 
+// a phone may take the picture away from a page that slept too long. Then the book is simply opened again where it was
+$('gl').addEventListener('webglcontextlost', e => e.preventDefault()); $('gl').addEventListener('webglcontextrestored', () => location.reload());
+
 // ---- off we go
-const go = store.get('go'); store.set('go', null); const from = q.has('p') ? +q.get('p') : go ?? -1; st.bend = L => { st.room?.lit?.(L); };
+const go = store.get('go'); store.set('go', null); const from = q.has('p') ? +q.get('p') : -1; st.bend = L => { st.room?.lit?.(L); };
 if (from >= 0) st.book.set(Math.min(from, spreads.length)); else st.book.set(-1); st.need(Math.max(0, from)); if (from < 0) scripts.title(st); else st.shot((spreads[from] ?? {}).shot ?? { p: [0.12, 2.3, 2.95], t: [0.04, 0.2, 0], fov: 34 }, 0);
-st.room.year(from, true); st.begin = f => { st.run(f ?? from, scripts); }; st.book.mend(Math.min(7, st.reads));
+// the page you stopped at, or the one you picked from the list: the table stands as it stood then, and the book will fall open there
+let place = q.has('p') ? -1 : go ?? store.get('at') ?? -1; if (!(place > 0 && place < spreads.length - 1)) place = -1; const W = document.querySelector('#title .where');
+if (place > 0) { const [a, b] = names[place + 1]; W.firstElementChild.textContent = /^Act/.test(a) ? `The book falls open at ${a}.` : `The book falls open at ${a.toLowerCase()}, ${b}.`; W.hidden = false; }
+$('fresh').onclick = () => { place = -1; W.hidden = true; st.only(0); st.room.year(-1); if (st.room.old) st.blink(); };
+st.room.year(place > 0 ? place : from, true); st.begin = async () => { W.hidden = true; if (place > 0) await scripts.open(st, place); st.run(place > 0 ? place : from, scripts); }; st.book.mend(Math.min(7, st.reads));
 // shut, and on the table again. A little more worn than it was
 st.restart = () => { st.said = 0; st.foley.to('cover', 3); st.book.mend(Math.min(7, st.reads)); st.book.cover.uniforms.uFoil && (st.book.cover.uniforms.uFoil.value = coverFoil(st.reads, st.foxes.n)); st.book.set(-1); st.room.year(-1); if (st.room.old) st.blink(); st.need(0); scripts.title(st); $('menu').classList.remove('on'); $('title').classList.add('on'); st.begin = () => { st.run(-1, scripts); }; };
 load(1); st.tick(0.016); if (!q.has('sim')) st.draw(0.016); $('load').classList.add('done');
-if (q.has('auto')) start(false); else if (from >= 0 && go === null) { const b = $('title'); b.classList.add('on'); } else $('title').classList.add('on');
+if (q.has('auto')) start(false); else { $('title').classList.add('on'); if (place > 0) st.life(0, place, 0.35); }
 window.ready = true;

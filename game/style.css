@@ -50,7 +50,10 @@ body.night #yours b::after { color: #ff7a5c; }
 /* ---- the first screen */
 #title { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center; padding-bottom: calc(var(--u) * 5.2); opacity: 0; pointer-events: none; transition: opacity 1.1s; background: linear-gradient(to top, rgba(20, 10, 6, .5), rgba(20, 10, 6, 0) 34%); }
 #title.on { opacity: 1; pointer-events: auto; }
+#title { flex-direction: column; align-items: center; justify-content: flex-end; }
 #title .row { display: flex; gap: calc(var(--u) * 1.5); align-items: stretch; }
+#title .where { margin-bottom: 1.05em; color: #fff1dc; font: 400 max(calc(var(--u) * 1.5), 14px)/1.35 Fraunces, Georgia, serif; text-align: center; text-shadow: 0 1px 14px rgba(20, 8, 4, .75); } #title .where[hidden] { display: none; }
+#title #fresh { background: none; box-shadow: none; padding: .35em .5em; margin: -.35em 0 -.35em .1em; border-radius: .5em; color: inherit; font: inherit; opacity: .74; text-decoration: underline; text-underline-offset: .24em; text-decoration-thickness: 1px; } #title #fresh:hover, #title #fresh:focus-visible { opacity: 1; transform: none; box-shadow: none; }
 #title button { cursor: pointer; border: 0; border-radius: 999px; padding: .72em 1.6em .78em; font: 700 max(calc(var(--u) * 1.55), 14px)/1.15 Nunito, sans-serif; color: #40110c; background: #fff6e6; box-shadow: 0 .16em .9em rgba(30, 8, 4, .35); transition: transform .25s, box-shadow .25s, background .25s; }
 #title button.soft { background: rgba(255, 246, 230, .16); color: #fff6e6; box-shadow: inset 0 0 0 1.5px rgba(255, 246, 230, .65); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); }
 #title button:hover, #title button:focus-visible { transform: translateY(-2px) scale(1.02); outline: none; box-shadow: 0 .3em 1.3em rgba(30, 8, 4, .45), 0 0 0 3px rgba(255, 224, 160, .7); }

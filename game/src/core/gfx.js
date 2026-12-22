@@ -362,6 +362,19 @@ export class Gfx {
     if (!this.peeking && (this.peekAt = (this.peekAt ?? 0) - Math.max(dt, 0.016)) <= 0) this.peek();
     this.fresh = false;
   }
+  // What comes next is handed to the graphics card in the quiet moments, a little in every frame: its programs, its pictures, its paper.
+  // By the time a hand takes hold of the page nothing is missing any more. alive: is it still wanted?
+  warm(root, alive = () => true) {
+    const M = [], T = new Set(), r = this.r, q = this.jobs ??= []; root.traverse(o => { if (!o.isMesh || !o.material?.uniforms) return; M.push(o); for (const u of Object.values(o.material.uniforms)) if (u.value?.isTexture && !u.value.isRenderTargetTexture && !u.value.isDepthTexture && u.value.image) T.add(u.value); });
+    const cam = this.warmCam ??= (() => { const c = new THREE.PerspectiveCamera(); c.layers.enableAll(); return c; })(), tiny = this.tiny ??= new THREE.WebGLRenderTarget(4, 4, { type: HALF, depthBuffer: true, generateMipmaps: false }), job = f => q.push(() => { if (alive()) f(); });
+    const dress = (L, kind, f) => { const was = L.map(o => o.material); L.forEach(o => { const p = o.material.userData.pair; if (kind && p) o.material = p[kind]; }); try { f(); } finally { L.forEach((o, i) => { o.material = was[i]; }); } };
+    for (const kind of ['depth', 'pre', null]) job(() => dress(M, kind, () => r.compile(root, cam, this.scene)));
+    for (const t of T) job(() => r.initTexture(t));
+    const size = g => { let n = g.index?.array.byteLength ?? 0; for (const k in g.attributes) n += g.attributes[k].array?.byteLength ?? 0; return n; }; let L = [], n = 0; const flush = () => { if (!L.length) return; const l = L; L = []; n = 0; job(() => dress(l, 'pre', () => { r.setRenderTarget(tiny); for (const o of l) { const v = o.visible, f = o.frustumCulled, k = o.children; o.visible = true; o.frustumCulled = false; o.children = []; r.render(o, cam); o.visible = v; o.frustumCulled = f; o.children = k; } r.setRenderTarget(null); })); };
+    for (const o of M) { L.push(o); n += size(o.geometry); if (n > 4e5 || L.length > 9) flush(); } flush();
+  }
+  work(ms = 2.5) { const q = this.jobs; if (!q?.length) return; const t = performance.now(); do q.shift()(); while (q.length && performance.now() - t < ms); }
+
   // how bright it is where the words float (0..1): the finished picture once more, small as a postage stamp,
   // read back a few times a second and without ever waiting for the graphics card
   peek() {

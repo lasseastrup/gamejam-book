@@ -9,8 +9,15 @@ import { halves } from './kit.js';
 
 const cache = new Map(), TL = new THREE.TextureLoader();
 const u16 = s => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return new Uint16Array(a.buffer); };
-const pic = (url, srgb) => new Promise((ok, no) => TL.load(url, t => { t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 4; ok(t); }, undefined, no));
-export const figures = { base: 'assets/figures/', list: null };
+// a picture is unpacked off to the side, so that no page ever has to wait for one, and its unpacked copy is let go as soon as the graphics card has it
+const pic = async (url, srgb) => {
+  const r = await fetch(url); if (!r.ok) throw new Error('no picture ' + url); let t; const b = await r.blob();
+  const o = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }, max = srgb ? figures.max : figures.max * 0.625, h = new DataView(await b.slice(0, 30).arrayBuffer()), px = h.getUint32(12) === 0x56503820 ? [h.getUint16(26, true) & 0x3fff, h.getUint16(28, true) & 0x3fff] : null;      // how big it is, from its first bytes
+  if (max && px && Math.max(...px) > max) Object.assign(o, { resizeWidth: Math.round(px[0] * max / Math.max(...px)), resizeHeight: Math.round(px[1] * max / Math.max(...px)), resizeQuality: 'high' });
+  try { const i = await createImageBitmap(b, o); t = new THREE.Texture(i); t.onUpdate = () => { t.onUpdate = null; i.close?.(); }; } catch { t = await TL.loadAsync(url); }
+  t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 4; t.needsUpdate = true; return t;
+};
+export const figures = { base: 'assets/figures/', list: null, max: 0 };      // max: no picture longer than this (a small screen has no use for more, and a small memory neither)
 
 export async function loadFigure(id) {
   if (cache.has(id)) return cache.get(id);
@@ -27,7 +34,7 @@ export async function forget(ids) { for (const id of ids) { const p = cache.get(
 function build(f, h, { flip = false, deep = 1, back = ink.white, t = 0.006 } = {}) {
   const { d } = f, q = u16(d.p), tri = u16(d.t), n = d.n, w = h * d.w, P = [], N = [], UV = [], A = [], C = [], E = [], I = [], bc = new THREE.Color(back), sx = flip ? -1 : 1;
   const X = i => (q[i * 3] / 65535 - 0.5) * w * sx, Yy = i => q[i * 3 + 1] / 65535 * h, Z = i => q[i * 3 + 2] / 65535 * 0.2 * h * deep;
-  for (let i = 0; i < n; i++) { P.push(X(i), Yy(i), Z(i) + t / 2); N.push(0, 0, 1); UV.push(X(i), Yy(i)); A.push(q[i * 3] / 65535, q[i * 3 + 1] / 65535); C.push(1, 1, 1, 0.8); E.push(0); }
+  for (let i = 0; i < n; i++) { P.push(X(i), Yy(i), Z(i) + t / 2); N.push(0, 0, 1); UV.push(X(i), Yy(i)); A.push(q[i * 3] / 65535, 1 - q[i * 3 + 1] / 65535); C.push(1, 1, 1, 0.8); E.push(0); }
   for (let i = 0; i < n; i++) { P.push(X(i), Yy(i), -t / 2); N.push(0, 0, -1); UV.push(X(i), Yy(i)); A.push(-1, -1); C.push(bc.r, bc.g, bc.b, 0.8); E.push(0); }
   for (let i = 0; i < tri.length; i += 3) { const [a, b, c] = flip ? [tri[i], tri[i + 2], tri[i + 1]] : [tri[i], tri[i + 1], tri[i + 2]]; I.push(a, b, c, c + n, b + n, a + n); }
   // the cut edge, all the way round, facing out

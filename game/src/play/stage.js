@@ -11,6 +11,7 @@ import { Eyes } from './camera.js';
 import { Voice, Words } from './voice.js';
 import { Mic, Yours, route } from './mic.js';
 import { Set3 } from './set.js';
+import { figures } from '../paper/figure.js';
 
 const HINT = 30, gv = new THREE.Vector3();
 // the whole book, to turn a page by
@@ -18,7 +19,7 @@ export const WHOLE = { p: [0.12, 2.3, 2.95], t: [0.04, 0.2, 0.0], fov: 34, ap: 0
 export class Stage {
   constructor({ canvas, words, ui, tier, params }) {
     this.q = params; this.fast = params.get('fast') ? +params.get('fast') : 0; this.auto = params.has('auto'); this.ui = ui;
-    this.gfx = new Gfx(canvas, tier); this.words = new Words(words); this.gfx.where = () => this.words.where(); this.voice = new Voice(this); this.mic = new Mic(this); this.yours = new Yours(this, ui.yours); this.hands = new Hands(canvas, this.gfx.cam); this.eyes = new Eyes(this.gfx, this.hands);
+    figures.max = tier < 2 ? 704 : 0; this.gfx = new Gfx(canvas, tier); this.words = new Words(words); this.gfx.where = () => this.words.where(); this.voice = new Voice(this); this.mic = new Mic(this); this.yours = new Yours(this, ui.yours); this.hands = new Hands(canvas, this.gfx.cam); this.eyes = new Eyes(this.gfx, this.hands);
     this.hands.taps.push(p => this.tapped(p)); this.waits = new Set(); this.tweens = new Set(); this.t = 0; this.ts = 0; this.time = 1; this.sets = []; this.hour = 6.6; this.own = null; this.lit = blankLight(); this.la = blankLight(); this.lb = blankLight(); this.talking = false; this.said = 0; this.quiet = 0; this.every = [];
   }
   async load(spreads, title) {
@@ -39,9 +40,13 @@ export class Stage {
 
   // ---- spreads: made a little ahead, thrown away a little behind
   need(i) { if (i < 0 || i >= this.spreads.length) return null; return this.sets[i] ??= this.make(i); }
-  make(i) { const S = new Set3(this, this.book.joints[i], i), d = this.spreads[i]; S.def = d; const r = d.build(S) || {}; Object.assign(S, r); S.done(); return S; }
+  make(i) { const S = new Set3(this, this.book.joints[i], i), d = this.spreads[i]; S.def = d; const r = d.build(S) || {}; Object.assign(S, r); S.done(); Promise.all(S.ready).then(() => { const mine = () => this.sets[i] === S; if (mine()) this.gfx.warm(S.j.g, mine); }); return S; }
   get here() { return this.sets[Math.max(0, Math.min(this.book.K - 1, Math.round(this.book.at)))]; }
   drop(i) { const S = this.sets[i]; if (!S) return; S.dispose(); this.sets[i] = null; }
+  // The pages from a to b folded into the book, one at a time, so that a flight through it goes through a life and not through white paper.
+  // Page nine is a whole calendar: a phone leaves that one white
+  async life(a, b, gap = 0.12) { const me = this.lives = (this.lives ?? 0) + 1; for (let k = a; k <= b && me === this.lives; k++) if (!this.sets[k] && !(this.gfx.tier < 2 && k === 11)) { this.need(k); await this.wait(gap); } }
+  only(...keep) { this.lives = (this.lives ?? 0) + 1; for (let k = 0; k < this.sets.length; k++) if (!keep.includes(k)) this.drop(k); }
 
   // ---- time
   tick(dt) {
@@ -53,7 +58,7 @@ export class Stage {
     this.glowing();
     this.room?.tick?.(dt, this.t);
     for (const w of [...this.waits]) this.check(w, dt);
-    this.shine(); const j = this.book?.joints[Math.max(0, Math.min(this.book.K - 1, Math.round(this.book.at)))];
+    this.shine(dt); const j = this.book?.joints[Math.max(0, Math.min(this.book.K - 1, Math.round(this.book.at)))];
     if (j && this.book.at > -0.5 && this.book.at < this.book.K - 0.5) { this.rest ??= new THREE.Matrix4(); this.rest.makeRotationZ(this.book.tiltAt(this.book.at)); this.rest.setPosition(0, this.book.gut, 0); this.eyes.frame = this.rest; } else this.eyes.frame = null;
     this.eyes.tick(dt, this.gfx.cssW / this.gfx.cssH); this.light?.tick(dt); this.gfx.scene.updateMatrixWorld();
   }
@@ -64,7 +69,7 @@ export class Stage {
     let n = 0; for (const S of this.sets) { if (!S || !S.j.g.visible) continue; for (const g of S.glows) { if (n > 3) break; const k = g.k * S.open; if (k < 0.004) continue; g.obj.getWorldPosition(gv); U.uGlowPos.value[n].set(gv.x, gv.y, gv.z, g.R); U.uGlowColor.value[n].setRGB(g.col[0] * k, g.col[1] * k, g.col[2] * k); n++; } } for (; n < 4; n++) U.uGlowColor.value[n].setRGB(0, 0, 0);
     U.uBall.value.w = 0; for (const S of this.sets) if (S?.ball && S.j.g.visible) { const b = S.ball; b.obj.getWorldPosition(gv); U.uBall.value.set(gv.x, gv.y, gv.z, b.k * Math.max(0, S.open * 2 - 1)); U.uBallCol.value.set(...(b.col ?? [1, 0.93, 0.8]), b.turn ?? 0); }
   }
-  draw(dt) { this.gfx.render(dt); this.lure(dt); }
+  draw(dt) { this.gfx.render(dt); this.gfx.work(); this.lure(dt); }
   // the hint: a ring that starts where to take hold and goes where it wants to go
   lure(dt) {
     let g = null; for (const x of this.hands.grabs) if (x.on && x.lure) g = x; const el = this.ui.lure; if (!g) { if (this.lu) { el.style.opacity = 0; this.lu = 0; } return; } this.lu = (this.lu || 0) + dt; const p = (this.lu % 2.6) / 2.6, k = smooth(clamp01((p - 0.18) / 0.55)), to = g.lureTo ?? (g.free ? g.t + 0.25 : g.t < g.max - 0.03 * (g.max - g.min) ? g.max : g.min), q = this.hands.screen(g.lureAt ? g.lureAt(k) : g.at(g.t + (to - g.t) * k)); el.style.transform = `translate(${q.x}px, ${q.y}px) scale(${1.25 - 0.25 * clamp01(p * 8)})`; el.style.opacity = p < 0.86 ? 1 : 0;
@@ -91,11 +96,14 @@ export class Stage {
 
   // ---- the hour: a turning page carries it over from one spread to the next
   lookOf(i) { const d = i < 0 ? this.coverLight : i >= this.spreads.length ? this.backLight : this.spreads[i]; const S = this.sets[i]; return { hour: S?.hour ?? d?.hour ?? 9, own: S?.own ?? d?.light }; }
-  shine() {
+  shine(dt = 0) {
     if (!this.light || !this.book) return; const at = this.book.at, k = Math.floor(at + 1e-6), p = at - k, a = this.lookOf(k); let L;
     if (p < 1e-4) L = Object.assign(this.lit, lightFor(a.hour + (this.hourShift ?? 0), a.own));
     else { const b = this.lookOf(k + 1); let h1 = b.hour; while (h1 < a.hour + 1) h1 += 24; if (h1 - a.hour > 30) h1 -= 24; const h = a.hour + (h1 - a.hour) * p, A = lightFor(h, null), wa = smooth(clamp01(1 - p * 3)), wb = smooth(clamp01(p * 3 - 2)); L = A; if (wa > 0 && a.own) L = mixLight(L, lightFor(h, a.own), wa); if (wb > 0 && b.own) L = mixLight(L, lightFor(h, b.own), wb); }
     if (this.over?.k > 0.001) L = mixLight(L, lightFor(9, this.over.own), smooth(clamp01(this.over.k)));      // a light of its own laid over all of it
+    // while the pages fly the light can't keep up with them: days and nights go by as a shimmer, never as a flicker
+    this.lag = this.flying ? 0.6 : Math.max(0, (this.lag ?? 0) - dt * 0.7);
+    if (this.lag > 0.01) { this.trail = this.trail ? mixLight(this.trail, L, 1 - Math.exp(-dt / this.lag), this.trail) : mixLight(L, L, 0); L = mixLight(this.trail, this.trail, 0, this.seen ??= blankLight()); } else this.trail = null;
     this.bend?.(L); this.light.apply(L);
   }
 
@@ -114,7 +122,7 @@ export class Stage {
   // you blink, and some years have gone by: whatever stood on the table is something else
   async blink() { const L = this.gfx.look; if (this.blinking || L.lid > 0.02) return; this.blinking = true; await this.tween(0.20, p => { L.lid = p; }); await this.wait(0.12); await this.tween(0.52, p => { L.lid = 1 - p; }); L.lid = 0; await this.wait(0.35); this.blinking = false; }
   // fly to a place in the book by itself (wind, or starting in the middle)
-  async fly(to, d = 1.6, riffle = 1, e = smooth) { const a = this.book.at; if (riffle > 1) this.sfx(Math.abs(to - a) > 1.6 ? 'riffle' : 'leaf', { vol: 0.45 + 0.09 * Math.min(6, Math.abs(to - a)) }); await this.tween(d, p => this.book.set(a + (to - a) * p, p < 1 ? riffle : 1), e); }
+  async fly(to, d = 1.6, riffle = 1, e = smooth) { const a = this.book.at; if (riffle > 1) this.sfx(Math.abs(to - a) > 1.6 ? 'riffle' : 'leaf', { vol: 0.45 + 0.09 * Math.min(6, Math.abs(to - a)) }); this.flying = riffle > 1 && Math.abs(to - a) > 1.6; await this.tween(d, p => this.book.set(a + (to - a) * p, p < 1 ? riffle : 1), e); this.flying = false; }
 
   async run(from = -1, scripts) {
     for (let i = from; i <= this.spreads.length; i++) {
