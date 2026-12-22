@@ -43,6 +43,8 @@ export class Hands {
   take() {
     const g = this.near(); if (!g) return; this.held = g; g.held = true; g.v = 0; g.t0 = g.t; g.idle = 0; g.goal = null; const h = this.screen(g.at(g.t)); this.off = { x: this.p.x - h.x, y: this.p.y - h.y };
     if (g.centre) { const c = this.screen(g.centre()); this.la = Math.atan2(this.p.y - c.y, this.p.x - c.x); }
+    // a pull across the screen always fits in what is left of the screen
+    if (g.drag) { const [dx, dy, L] = g.drag, side = (d, a, b) => d > 0 ? (b - a) / d : d < 0 ? a / -d : Infinity, room = 0.92 * Math.min(side(dx, this.p.x, this.w), side(dy, this.p.y, this.h)); this.len = Math.min(L * this.h, Math.max(room, 0.07 * this.h) / Math.max(0.2, g.max - g.t)); }
     this.cv.style.cursor = 'grabbing'; g.take?.();
   }
   drop() { const g = this.held; if (!g) return; this.held = null; g.held = false; g.goal = typeof g.rest === 'function' ? g.rest(g.t, g.v) : g.rest === 'back' ? g.home ?? g.min : Array.isArray(g.rest) ? settle(g) : null; g.drop?.(g.t, g.v); }
@@ -55,7 +57,7 @@ export class Hands {
         if (g.centre) {                                         // wheels turn by angle
           const c = this.screen(g.centre()), a = Math.atan2(this.p.y - c.y, this.p.x - c.x); let d = a - this.la; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI;
           this.la = a; g.want = (g.want ?? g.t) + d * (g.sense ?? 1) * (g.gear ?? 1); if (!g.free) g.want = Math.max(g.min, Math.min(g.max, g.want));
-        } else if (g.drag) g.want = g.t0 + ((this.p.x - this.sx) * g.drag[0] + (this.p.y - this.sy) * g.drag[1]) / (g.drag[2] * this.h);   // follows the finger's way across the screen, for when the camera goes along
+        } else if (g.drag) g.want = g.t0 + ((this.p.x - this.sx) * g.drag[0] + (this.p.y - this.sy) * g.drag[1]) / this.len;   // follows the finger's way across the screen, for when the camera goes along
         else g.want = this.solve(g, this.p.x - this.off.x, this.p.y - this.off.y);
         g.move(g.t + (g.want - g.t) * (1 - Math.exp(-dt / g.weight)));
         g.v += ((g.t - t0) / Math.max(dt, 1e-3) - g.v) * 0.35;

@@ -67,7 +67,7 @@ export class Stage {
   draw(dt) { this.gfx.render(dt); this.lure(dt); }
   // the hint: a ring that starts where to take hold and goes where it wants to go
   lure(dt) {
-    let g = null; for (const x of this.hands.grabs) if (x.on && x.lure) g = x; const el = this.ui.lure; if (!g) { if (this.lu) { el.style.opacity = 0; this.lu = 0; } return; } this.lu = (this.lu || 0) + dt; const p = (this.lu % 2.6) / 2.6, k = smooth(clamp01((p - 0.18) / 0.55)), to = g.lureTo ?? (g.free ? g.t + 0.25 : g.t < (g.min + g.max) / 2 ? g.max : g.min), q = this.hands.screen(g.lureAt ? g.lureAt(k) : g.at(g.t + (to - g.t) * k)); el.style.transform = `translate(${q.x}px, ${q.y}px) scale(${1.25 - 0.25 * clamp01(p * 8)})`; el.style.opacity = p < 0.86 ? 1 : 0;
+    let g = null; for (const x of this.hands.grabs) if (x.on && x.lure) g = x; const el = this.ui.lure; if (!g) { if (this.lu) { el.style.opacity = 0; this.lu = 0; } return; } this.lu = (this.lu || 0) + dt; const p = (this.lu % 2.6) / 2.6, k = smooth(clamp01((p - 0.18) / 0.55)), to = g.lureTo ?? (g.free ? g.t + 0.25 : g.t < g.max - 0.03 * (g.max - g.min) ? g.max : g.min), q = this.hands.screen(g.lureAt ? g.lureAt(k) : g.at(g.t + (to - g.t) * k)); el.style.transform = `translate(${q.x}px, ${q.y}px) scale(${1.25 - 0.25 * clamp01(p * 8)})`; el.style.opacity = p < 0.86 ? 1 : 0;
   }
   // run without drawing (for tests)
   async sim(sec, dt = 1 / 30) { for (let t = 0; t < sec; t += dt) { this.tick(dt); await new Promise(r => setTimeout(r, 0)); } }
@@ -84,7 +84,7 @@ export class Stage {
   // drive a grab from the outside, as if a hand did it
   async lead(g, to, d = 1.2) { const a = g.t; g.goal = null; await this.tween(d, p => { if (!g.held) g.move(a + (to - a) * p); }); }
   // wait until a grab has been brought to a place
-  reach(g, to, o = {}) { const up = to >= g.t; g.on = true; return this.until(() => up ? g.t >= to - 0.015 : g.t <= to + 0.015, { hint: g, auto: () => this.lead(g, to + (up ? 0.02 : -0.02), o.d ?? 1.3), ...o }); }
+  reach(g, to, o = {}) { const up = to >= g.t; g.on = true; g.lureTo = to; return this.until(() => up ? g.t >= to - 0.015 : g.t <= to + 0.015, { hint: g, auto: () => this.lead(g, to + (up ? 0.02 : -0.02), o.d ?? 1.3), ...o }); }
   say(id, o) { return this.voice.say(id, o); }
   shot(s, t = s.time ?? 1.8) { this.eyes.shot(s, t); return this.wait(t); }
   sfx(name, o) { this.foley?.play(name, o); }
