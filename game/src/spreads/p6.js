@@ -47,8 +47,10 @@ export const p6 = {
     S.put(kp, [cut(rect(0.26, 0.030, 0.17, KY - 0.015), { t: 0.004, z: 0.006 }), cut(circ(KR + 0.012, KX, KY), { t: 0.004, z: 0.005, color: 0xe6dfd2 })]); let bt = 0, dream = 0, ugly = 0, rate = 0, played = 0, beatAt = 0, glowK = 0, wet = 0.3;
     const crank = S.wheel(kp, { at: [KX, KY, 0.014], r: 0.30, slide: 1.5, wide: 1.1, weight: 0.05, gear: 1 / (2 * PI), set: () => {}, also: (t, d) => feed(d), handle: 0 }); crank.add(piece([cut(gear, { color: ink.red, t: 0.007 })])); { const kn = new THREE.Group(); kn.position.set(0.105, 0.045, 0); crank.add(kn); kn.add(piece([0, 1, 2, 3, 4].map(i => cut(circ(0.034 - (i === 4 ? 0.006 : 0), 0, 0), { color: ink.red, t: 0.0085, z: 0.010 + i * 0.0085 })))); }
     // one turn of the hand is two bars. It only goes forward: a song does
-    const feed = d => { if (d <= 0) return; const a = bt; bt += d * 6; if (S.lock !== undefined) bt = min(bt, S.lock); const from = a, to = bt; for (const [b, n, v] of BOX) if (b >= from && b < to) S.pluck(n, v, b); if (from > BEATS + 1) for (const [b, n, v] of BOX) for (let k = 1; k < 6; k++) { const q = b + k * BEATS + 3; if (q >= from && q < to) S.pluck(n, v, b, true); }
-      const br = floor((bt >= BEATS + 3 ? bt - 3 : bt) / 3) % 16; if (dream > 0.05 && br !== S.bar) { S.bar = br; const [r, x, y] = BARS[br]; st.score?.pad?.([r, x - 12, y - 12, x], 0.4 + 0.6 * dream); } if (floor(from * 8) !== floor(to * 8)) st.sfx('ratchet', { vol: 0.12 }); };
+    let held = null; const feed = d => { if (d <= 0) return; const a = bt; bt += d * 6; if (S.lock !== undefined) bt = min(bt, S.lock); const from = a, to = bt; for (const [b, n, v] of BOX) if (b >= from && b < to) S.pluck(n, v, b); if (from > BEATS + 1) for (const [b, n, v] of BOX) for (let k = 1; k < 6; k++) { const q = b + k * BEATS + 3; if (q >= from && q < to) S.pluck(n, v, b, true); }
+      const br = floor((bt >= BEATS + 3 ? bt - 3 : bt) / 3) % 16; if (dream > 0.05 && br !== S.bar) { S.bar = br; held?.stop(0.9); held = st.score?.slice('bars', br, { vol: 0.35 + 0.75 * dream, fade: 0.2, out: 0.5 }); }
+      // the band in the little speaker: every beat your hand gets to, they play
+      for (let q = Math.ceil(from - 1e-6); q < to; q++) { if (q >= BEATS && q < BEATS + 3) continue; const b = q < BEATS ? q : (q - 3) % BEATS, far = q >= BEATS ? dream : 0; if (b % 3 < 2) st.score?.slice('p6', floor(b / 3) * 2 + b % 3, { vol: (1 - 0.35 * ugly) * (1 - 0.45 * far), cut: ugly > 0.4 ? 2600 : 20000 }); } if (floor(from * 8) !== floor(to * 8)) st.sfx('ratchet', { vol: 0.12 }); };
     S.pluck = (n, v, b, mem) => { st.score?.box(n, mem ? v * 0.7 * (0.3 + 0.7 * dream) : v, { wet: mem ? 0.9 : wet, soft: mem ? 0.8 : 0 }); played = 1; beatAt = b; };
     const gA = S.glow(bc, [0.9, 0.62, 0.34], 1.1), gB = S.glow(pin, [1.0, 0.62, 0.20], 0.7); { const o = new THREE.Group(); o.position.set(0, 0.42, 0.30); S.j.g.add(o); gB.obj = o; }
     const fox = S.put(fl.right, S.person('fox-jump', 0.10, { tint: ink.orange }), { x: 0.44, y: 0.912 }); let foxy = 0; S.tap(fox, 0.09, () => { foxy = 1; st.sfx('fox'); }, 0.05);
@@ -59,7 +61,7 @@ export const p6 = {
       const q = b / 3, k = floor(q), f = clamp01((q - k - 0.28) / 0.62); phi = (k + smooth(f)) * PI + 0.10 * sin(b * PI / 3); if (abs(rate) > 1e-3 || S.wake) face(); pin.position.y = 0.012 + 0.010 * abs(sin(b * PI / 3)) * min(1, b);
       S.ball.turn = b * 0.021; ball.rotation.y = b * 0.13; par.rotation.z = 0.055 * sin(b * PI / 3) * (1 - ugly * 0.6); un.rotation.z = 0.03 * sin(b * PI / 1.5 + 1) * (1 - ugly); un.position.y = 0.008 * abs(sin(b * PI / 3)) * (1 - ugly);
       for (const c of flips) { const e = smooth(clamp01((b - c.at) / 2.2)); c.p.rotation.z = -c.s * -PI * e; if (e > 0.98 && !c.done) { c.done = 1; st.sfx('bump', { vol: 0.35 }); } }
-      own += (ugly - own) * min(1, dt * 14); S.own = between(WARM, UGLY, own); gA.k = (0.8 + 0.5 * glowK) * (1 - own); gB.k = (0.55 + 0.9 * dream) * (1 - own * 0.85); S.ball.k = (0.62 + 0.55 * dream) * (1 - own); tw += dt; lamps.forEach((m, i) => { m.rotation.z = sin(tw * 0.8 + i * 1.7) * 0.03; });
+      own += (ugly - own) * min(1, dt * 14); if (abs(own - (S.neon ?? 0)) > 0.02) { S.neon = own; st.foley?.breeze?.({ neon: 1.4 * own }, 0.02); } S.own = between(WARM, UGLY, own); gA.k = (0.8 + 0.5 * glowK) * (1 - own); gB.k = (0.55 + 0.9 * dream) * (1 - own * 0.85); S.ball.k = (0.62 + 0.55 * dream) * (1 - own); tw += dt; lamps.forEach((m, i) => { m.rotation.z = sin(tw * 0.8 + i * 1.7) * 0.03; });
       foxy = max(0, foxy - dt * 0.8); fox.position.y = 0.912 + 0.04 * abs(sin(foxy * 9)) * foxy;
     });
     return {
@@ -74,7 +76,7 @@ export const p6 = {
         st.shot({ ...near, p: [0.12, 0.86, 2.48] }, 4); await st.say('p6.dance', { lines: [0, 2] }); const b0 = bt; S.tick = dt => { const q = clamp01((bt - max(b0, BEATS + 2)) / 14); dream = max(dream, q); if (q > 0) ugly = min(ugly, 1 - smooth(clamp01(q * 1.5))); st.gfx.look.dream = 0.35 * dream; }; await past(BEATS + 9); st.shot(all, 8); st.words.clear(); await st.say('p6.dance', { lines: [2, 4] }); await past(BEATS + 21); glowK = 1; await st.wait(0.8); st.words.clear();
         // what you said this afternoon
         st.shot(faces, 6); await st.say('p6.promise', { lines: [0, 2] }); st.words.clear(); await st.say('p6.promise', { lines: [2, 5] }); await st.wait(0.3); st.words.clear(); await st.yours.say({ mark: '.', words: ['every', 'time'], keep: 'vow', actor: 'p6.you.every' }); glowK = 2; await st.wait(0.3); await st.say('p6.person.every', { quiet: true }); await st.wait(0.4);
-        st.shot(near, 9); await st.say('p6.vow', { lines: [0, 3] }); st.words.clear(); await st.say('p6.vow', { lines: [3, 6] }); await st.wait(1.6); st.words.clear(); st.score?.pad?.(null); crank.grab.on = false; st.gfx.look.dream = 0; S.tick = null;
+        st.shot(near, 9); await st.say('p6.vow', { lines: [0, 3] }); st.words.clear(); await st.say('p6.vow', { lines: [3, 6] }); await st.wait(1.6); st.words.clear(); held?.stop(3); crank.grab.on = false; st.gfx.look.dream = 0; S.tick = null;
       },
     };
   },

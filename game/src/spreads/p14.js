@@ -66,8 +66,8 @@ export const p14 = {
     let cur = -1, deep = OUT, listen = false, side = 1, close = 0, life = 0, lifeG = 0, zoom = 0, zoomG = 0, sleep = 1, idle = 0.010, rainy = 0, sway = 0, live = false, T0 = 0, pads = 0; const now = () => (PI - (S.j.th ?? PI)) / 2;
     const edge = (s, z = 0.40, r = 1.14) => { const e = now(); return S.w(S.j.g, s * cos(e) * r, sin(e) * r, z); }, spots = () => [-1, 1].flatMap(s => [edge(s, 0.6), edge(s, 0.2), edge(s, -0.2), edge(s, 0.7, 0.75), edge(s, 0.3, 0.75), edge(s, 0.7, 0.35)]), pick = () => { side = st.hands.p.x < st.hands.w / 2 ? -1 : 1; };
     const breath = () => lerp(OUT * sleep + idle * sin(T0 * 1.25), deep, br.t);
-    const br = S.grab({ reach: 0.36, wide: 1.5, weight: 0.20, stiff: 9, damp: 5.6, at: () => edge(side), spots, take: () => { pick(); br.drag = [side * 0.72, 0.70, 0.20]; }, drag: [0.72, 0.70, 0.20], rest: (t, v) => listen && t + v * 0.25 > 0.30 ? 1 : 0, lureAt: k => { const e = lerp(OUT, deep, k); return S.w(S.j.g, cos(e) * 1.14, sin(e) * 1.14, 0.40); } });
-    const shut = S.grab({ reach: 0.36, wide: 1.6, weight: 0.20, stiff: 1.5, damp: 2.45, at: () => edge(side), spots, take: () => { pick(); shut.drag = [-side * 0.75, -0.66, 0.42]; }, drag: [-0.75, -0.66, 0.42], rest: (t, v) => t + v * 0.3 > 0.30 ? 1 : 0, lureAt: k => { const e = lerp(OUT, SHUT * 0.8, k); return S.w(S.j.g, cos(e) * 1.14, sin(e) * 1.14, 0.40); }, set: t => { close = t; } });
+    const br = S.grab({ sound: 'drag', noise: 0.6, reach: 0.36, wide: 1.5, weight: 0.20, stiff: 9, damp: 5.6, at: () => edge(side), spots, take: () => { pick(); br.drag = [side * 0.72, 0.70, 0.20]; }, drag: [0.72, 0.70, 0.20], rest: (t, v) => listen && t + v * 0.25 > 0.30 ? 1 : 0, lureAt: k => { const e = lerp(OUT, deep, k); return S.w(S.j.g, cos(e) * 1.14, sin(e) * 1.14, 0.40); } });
+    const shut = S.grab({ sound: 'drag', reach: 0.36, wide: 1.6, weight: 0.20, stiff: 1.5, damp: 2.45, at: () => edge(side), spots, take: () => { pick(); shut.drag = [-side * 0.75, -0.66, 0.42]; }, drag: [-0.75, -0.66, 0.42], rest: (t, v) => t + v * 0.3 > 0.30 ? 1 : 0, lureAt: k => { const e = lerp(OUT, SHUT * 0.8, k); return S.w(S.j.g, cos(e) * 1.14, sin(e) * 1.14, 0.40); }, set: t => { close = t; } });
 
     // everything there is, laid in its place for the angle the pages have now
     const pose = t => {
@@ -88,9 +88,8 @@ export const p14 = {
       const B = clamp01(1 - e / OUT), w = clamp01(life * (0.42 + 0.58 * smooth(B))); S.own = mixLight(lightFor(22, ASLEEP), lightFor(22, AWAKE), w);
       lamps.forEach((l, i) => { l.k += (l.goal - l.k) * min(1, dt * 1.6); const f = l.k * (0.85 + 0.15 * B) * (1 + 0.05 * sin(t * 3.1 + i * 2) + 0.03 * sin(t * 7.7 + i)); l.r.g.material.uniforms.uGlowIn.value.setRGB(1.9 * f, 9.5 * f, 3.2 * f); l.gl.k = 1; l.gl.col[0] = 0.62 * f; l.gl.col[1] = 0.26 * f; l.gl.col[2] = 0.10 * f; });
       if (close > 0) { const d = 1 - 0.9 * smooth(clamp01((close - 0.10) / 0.62)); for (const q of ['sun', 'sky', 'room']) S.own[q] = S.own[q].clone().multiplyScalar(d); S.own.lamp *= d; st.gfx.look.lid = smooth(clamp01((close - 0.36) / 0.50)); for (const l of lamps) l.gl.k = d; }
-      if (pads && live) st.score?.pad?.(CHORD.slice(0, pads), (0.35 + 0.65 * smooth(B)) * (1 - close));
+      if (pads && live) st.score?.breath?.(min(8, pads - 1), smooth(B) * (1 - close));
     }); S.press.push({ press: () => pose(T0) });
-    const CHORD = [38, 45, 54, 57, 62, 66, 69, 74, 78];
 
     // the eyes breathe along: a little back and up with every breath in, and further back each time
     const eye = goal => {
@@ -128,7 +127,7 @@ export const p14 = {
         for (;;) { br.stiff = 9; br.damp = 5.6; listen = true; br.on = true; const t0 = st.t; await st.until(() => st.t - t0 > 6 || br.t > 0.42); if (br.t <= 0.42) break; if (!br.held) br.goal = 1; st.sfx('breathin'); await st.wait(1.8); await settleOut(1.4); }
         br.on = false; listen = false; await st.until(() => !br.held && br.t < 0.06);
         // and close it
-        const c0 = say('p14.close', { lines: [0, 1] }); shut.on = true; await c0; await st.until(() => shut.t > 0.34, { hint: shut, auto: () => { shut.goal = 1; }, after: 0.8 }); if (!shut.held) shut.goal = 1; idle = 0; st.sfx('breathout'); const c1 = say('p14.close', { lines: [1, 5] }); await st.until(() => shut.t > 0.97, { auto: () => {} }); shut.on = false; st.hands.drop(); shut.goal = null; shut.move(1); st.sfx('shut', { vol: 0.5 }); pads = 0; st.score?.pad?.(null, 0); await c1; await st.wait(1.2); st.words.clear(); await st.wait(1.6);
+        const c0 = say('p14.close', { lines: [0, 1] }); shut.on = true; await c0; await st.until(() => shut.t > 0.34, { hint: shut, auto: () => { shut.goal = 1; }, after: 0.8 }); if (!shut.held) shut.goal = 1; idle = 0; st.sfx('breathout'); const c1 = say('p14.close', { lines: [1, 5] }); await st.until(() => shut.t > 0.97, { auto: () => {} }); shut.on = false; st.hands.drop(); shut.goal = null; shut.move(1); st.sfx('shut', { vol: 0.5 }); pads = 0; st.score?.breath?.(null); await c1; await st.wait(1.2); st.words.clear(); await st.wait(1.6);
         live = false; st.eyes.follow = null; st.book.squeeze(0); close = 0;
       },
     };

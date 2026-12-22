@@ -172,7 +172,7 @@ export const p9 = {
       days.forEach((d, j) => { const a0 = 0.27 + 0.36 * j / days.length * days.length / nd, a = PI * e(q, a0, a0 + 0.27); d.m.visible = j < nd && q > 0.02 && a > 0.02; if (d.m.visible) d.draw(a, hy(a) + 0.0016 * (j + 1) * (a / PI), clamp01(0.35 + abs(speed) * 0.4)); });
       kiri.forEach((K, i) => { const on = !LAST[i].blank && ((i === n - 1 && q < 0.995) || (i === n && q > 0.60)); K.g.visible = on; if (!on) { K.up = 0; return; } if (i === n) { const p = clamp01((q - 0.62) / 0.38), A = PI / 2 * smooth(p); K.k.set(max(0.02, A), 0, T * max(0, NS - n - 2) + 0.0028, HZ); K.up = sin(A); K.move?.(p); } else { const A = max(PI / 2, min(PI, B + 0.05)); K.k.set(A, B, T * lerp(max(0, NS - n - 1), n, B / PI) + 0.0028, HZ); K.up = max(0, sin(A - B)) * (B < PI / 2 ? 1 : 0); } });
     };
-    const roll = S.grab({ min: 0, max: 1, reach: 0.20, wide: 1.5, weight: 0.075, stiff: 6.4, damp: 4.5, rest: (t, v) => t - roll.min + v * 0.25 > 0.15 ? roll.max : roll.min, at: t => { const n = floor(t + 1e-6), a = t >= roll.max - 1e-6 && roll.max > roll.min ? PI : lidA(t - n), r = H + 0.05; return S.w(S.j.g, TAB, hinge(a) + sin(a) * r, HZ + cos(a) * r); }, set: (t, d) => { draw(t); const f = x => floor((x % 1) * 15); if (f(t) !== f(t - d) && t % 1 > 0.15) tick(0.35); } });
+    const roll = S.grab({ sound: 'drag', min: 0, max: 1, reach: 0.20, wide: 1.5, weight: 0.075, stiff: 6.4, damp: 4.5, rest: (t, v) => t - roll.min + v * 0.25 > 0.15 ? roll.max : roll.min, at: t => { const n = floor(t + 1e-6), a = t >= roll.max - 1e-6 && roll.max > roll.min ? PI : lidA(t - n), r = H + 0.05; return S.w(S.j.g, TAB, hinge(a) + sin(a) * r, HZ + cos(a) * r); }, set: (t, d) => { draw(t); const f = x => floor((x % 1) * 15); if (f(t) !== f(t - d) && t % 1 > 0.15) tick(0.35); } });
     draw(0);
     S.every.push((dt, t) => {
       speed += ((U - was) / max(dt, 1e-3) - speed) * min(1, dt * 12); was = U; const n = floor(U + 1e-6), q = U - n, a = lightOf(n), b = lightOf(n + 1); light = q < 1e-4 ? a : between(between(a, dayLight(e(q, 0.06, 0.86)), e(q, 0.03, 0.26)), b, e(q, 0.60, 0.97)); S.own = light;
@@ -180,15 +180,15 @@ export const p9 = {
     });
     return {
       roll, go: k => { roll.min = 0; roll.max = N + 1; roll.move(k); roll.min = floor(k); roll.max = floor(k) + 1; }, states: { over: () => { roll.min = 0; roll.max = N + 1; roll.move(N + 1); } }, async play(st) {
-        st.voice.ready('p9.*'); st.shot(p9.shot, 3.0); await st.wait(1.9); const s0 = st.say('p9.intro', { lines: [0, 5] }); await st.wait(7); st.shot({ p: [0.0, 0.94, 2.55], t: [0.0, 0.24, 0.0], fov: 36, ap: 0.012 }, 14); await s0; await st.wait(0.2); let on = true; roll.on = true;
+        st.voice.ready('p9.*'); st.shot(p9.shot, 3.0); await st.wait(1.9); const s0 = st.say('p9.intro', { lines: [0, 5] }); await st.wait(7); st.shot({ p: [0.0, 0.94, 2.55], t: [0.0, 0.24, 0.0], fov: 36, ap: 0.012 }, 14); await s0; await st.wait(0.2); let on = true, bar = null; roll.on = true; const play = k => { bar?.stop(0.8); bar = st.score?.slice('p9', k, { long: 3.9, out: 0.5 }); };      // a bar for every day
         const BASE = { p: [0.0, 0.80, 2.62], t: [0.0, 0.345, 0.02], fov: 36, ap: 0.012, f: [0, 0.35, 0.10] };
         for (let k = 0; k <= N; k++) {
           // k: what stands now (0: nothing yet)
           const c = LAST[k - 1], here = () => on && roll.t < k + 0.24, line = k === 0 ? st.say('p9.intro', { lines: [5, 8] }) : c.say.call(c, st, here, c.K); if (c?.still) { roll.on = false; await line; }
           roll.min = k; roll.max = k + 1; if (!c?.still) { if (k) await st.wait(0.5); roll.on = true; await Promise.race([line, st.until(() => roll.t > k + 0.24, { auto: () => {} })]); if (roll.t > k + 0.24) { st.voice.hush(); } else if (k) await st.wait(0.25); }
-          if (roll.t < k + 0.2) st.shot(BASE, 2.0); roll.on = true; await st.until(() => roll.t > k + 0.20, { hint: roll, auto: () => { roll.goal = k + 1; } }); st.words.clear(); st.sfx('riffle', { vol: 0.8 }); st.shot(BASE, 1.4); await st.until(() => roll.t > k + 0.985 && !roll.held, { auto: () => { roll.goal = k + 1; } });
+          if (roll.t < k + 0.2) st.shot(BASE, 2.0); roll.on = true; await st.until(() => roll.t > k + 0.20, { hint: roll, auto: () => { roll.goal = k + 1; } }); st.words.clear(); st.sfx('riffle', { vol: 0.8 }); play(k); st.shot(BASE, 1.4); await st.until(() => roll.t > k + 0.985 && !roll.held, { auto: () => { roll.goal = k + 1; } });
         }
-        on = false; roll.on = false; await st.wait(1.8);
+        on = false; roll.on = false; await st.wait(1.0); play(15); await st.wait(2.4);
       },
     };
   },

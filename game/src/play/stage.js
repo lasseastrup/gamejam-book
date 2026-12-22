@@ -31,7 +31,7 @@ export class Stage {
     const lim = ac.createDynamicsCompressor(); lim.threshold.value = -9; lim.ratio.value = 6; lim.attack.value = 0.004; lim.release.value = 0.25; lim.connect(ac.destination);
     const all = g(this.mute ? 0 : 1, lim), low = g(1, all), room = ac.createConvolver(), n = Math.floor(ac.sampleRate * 1.5), ir = ac.createBuffer(2, n, ac.sampleRate);
     for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let k = 0; k < n; k++) { const t = k / n; lp += ((Math.random() * 2 - 1) - lp) * (0.55 - 0.42 * t); d[k] = lp * Math.pow(1 - t, 3.2) * (k < 300 ? k / 300 : 1); } } room.buffer = ir; room.connect(g(0.5, all));
-    this.bus = { all, voice: g(1, all), low, music: g(0.62, low), sfx: g(0.9, low), room }; this.onWake?.(ac);
+    this.bus = { all, voice: g(1, all), low, music: g(1.25, low), sfx: g(1.05, low), room }; this.onWake?.(ac);
   }
 
   duck(k) { if (!this.bus) return; const p = this.bus.low.gain, t = this.ac.currentTime; p.cancelScheduledValues(t); p.setTargetAtTime(k, t, 0.12); }
@@ -47,7 +47,7 @@ export class Stage {
   tick(dt) {
     dt = Math.min(dt, 0.05) * (this.fast || 1); this.t += dt; const slow = dt * this.time; this.ts += slow;
     for (const w of [...this.tweens]) { w.t += dt; const p = Math.min(1, w.t / w.d); w.f(w.e(p), p); if (p >= 1) { this.tweens.delete(w); w.done(); } }
-    this.voice.tick(dt); this.hands.tick(slow); this.score?.tick(dt);
+    this.voice.tick(dt); this.hands.tick(slow); this.foley?.tick(dt); this.score?.tick(dt);
     for (const S of this.sets) if (S && S.j.g.visible) { S.step(slow, this.ts); S.tick?.(slow, this.ts); }
     for (const f of this.every) f(slow, this.ts);
     this.glowing();
@@ -102,7 +102,7 @@ export class Stage {
   // ---- turning
   pageGrab() {
     const b = this.book, st = this; if (this.pg) return this.pg;
-    const from = () => this.pg.k, g = this.pg = this.hands.add(new Grab({ isGrab: true, reach: 0.34, wide: 1.25, stiff: 26, damp: 8.5, weight: 0.12,
+    const from = () => this.pg.k, g = this.pg = this.hands.add(new Grab({ isGrab: true, sound: 'drag', reach: 0.34, wide: 1.25, stiff: 26, damp: 8.5, weight: 0.12,
       at: t => b.edgeAt(from() + t, g.z ?? 0.35), spots: () => [0.75, 0.35, -0.1, -0.6].map(z => b.edgeAt(from() + g.t, z)),
       rest: (t, v) => t + v * 0.22 > 0.4 ? 1 : 0, set: (t, d) => { b.set(from() + t); st.turned?.(t, d); } })); return g;
   }
@@ -112,11 +112,11 @@ export class Stage {
     await this.until(() => g.t > 0.985 && !g.held, { hint: g, auto: () => { g.goal = 1; }, after: 1.4 }); g.on = false; g.goal = null; this.book.set(k + 1); this.words.clear(); this.sfx('settle'); if (this.room) this.room.year?.(k + 1);
   }
   // fly to a place in the book by itself (wind, or starting in the middle)
-  async fly(to, d = 1.6, riffle = 1, e = smooth) { const a = this.book.at; await this.tween(d, p => this.book.set(a + (to - a) * p, p < 1 ? riffle : 1), e); }
+  async fly(to, d = 1.6, riffle = 1, e = smooth) { const a = this.book.at; if (riffle > 1) this.sfx(Math.abs(to - a) > 1.6 ? 'riffle' : 'leaf', { vol: 0.45 + 0.09 * Math.min(6, Math.abs(to - a)) }); await this.tween(d, p => this.book.set(a + (to - a) * p, p < 1 ? riffle : 1), e); }
 
   async run(from = -1, scripts) {
     for (let i = from; i <= this.spreads.length; i++) {
-      this.at = i; for (let k = 0; k < this.sets.length; k++) if (k < i - 1 || k > i + 1) this.drop(k); this.need(i); this.wait(1.2).then(() => { if (this.at === i) this.need(i + 1); }); this.saveAt?.(i); this.score?.page(i);
+      this.at = i; for (let k = 0; k < this.sets.length; k++) if (k < i - 1 || k > i + 1) this.drop(k); this.need(i); this.wait(1.2).then(() => { if (this.at === i) this.need(i + 1); }); this.saveAt?.(i); this.score?.page(i); this.foley?.page(i);
       if (i < 0) await scripts.cover(this); else if (i >= this.spreads.length) return scripts.back(this); else { const S = this.need(i); await S.play?.(this); S.over = true; if (this.spreads[i].last) return scripts.back(this); await this.turn(); }   // the last one ends with the book shut
     }
   }

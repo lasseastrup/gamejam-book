@@ -8,7 +8,7 @@ const NEED = {
   p9: ['p9'], p10: ['p10', 'p2', 'p10lift'], act4: ['m4'], p11: ['p11'], p12: ['p12', 'th'], act5: ['m5'], p13: ['p13', 'hand', 'p13yes'], p14: ['breaths'], again: ['dawn', 'm1', 'end', 'cover'],
 };
 // what plays when a page has come to rest: [piece, how loud, seconds to wait]
-const BED = { cover: ['cover', 0.9, 0.6], p1: ['p1', 0.85, 0.9], p2: ['p2', 0.9, 0.8], p3: ['p3', 0.95, 1.2], p4: ['p4', 0.95, 0.7], p5: ['p5', 1.0, 2.2], p7: ['p7low', 0.5, 0.8], p8: ['p8', 0.95, 0.8], p10: ['p10', 1.0, 1.0], p11: ['p11', 0.95, 1.4], p12: ['p12', 0.9, 0.6], p13: ['p13', 1.0, 1.6] };
+const BED = { cover: ['cover', 0.9, 0.6], p1: ['p1', 0.85, 0.9], p3: ['p3', 0.95, 1.2], p4: ['p4', 0.95, 0.7], p5: ['p5', 1.0, 2.2], p7: ['p7low', 0.5, 0.8], p10: ['p10', 1.0, 1.0], p11: ['p11', 0.95, 1.4], p12: ['p12', 0.9, 0.6], p13: ['p13', 1.0, 1.6] };
 const hz = n => 440 * 2 ** ((n - 69) / 12), clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
 export class Score {
@@ -25,14 +25,15 @@ export class Score {
   // One playing of a piece. vol, cut (a lid over it: hertz) and rate can be changed while it plays
   play(name, o = {}) {
     const st = this.st, ac = st.ac, me = { name, vol: o.vol ?? 1, cut: o.cut ?? 20000, rate: o.rate ?? 1, gone: false, set() { return me; }, stop() { me.gone = true; } }; if (!ac || !this.out || st.fast) return me;
-    const g = ac.createGain(), lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.3; lp.frequency.value = me.cut; g.gain.value = 0; lp.connect(g); g.connect(o.free ? this.out : this.low); let on = false; this.live.add(me);
+    const t0 = ac.currentTime, g = ac.createGain(), lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.3; lp.frequency.value = me.cut; g.gain.value = 0; lp.connect(g); g.connect(o.free ? this.out : this.low); let on = false; this.live.add(me);
     me.set = (p, tc = 0.12) => {
       const t = ac.currentTime; if (p.vol !== undefined && Math.abs(p.vol - me.vol) > 0.006) { me.vol = p.vol; if (on) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(p.vol, t, tc); } }
       if (p.cut !== undefined && Math.abs(p.cut / me.cut - 1) > 0.02) { me.cut = p.cut; lp.frequency.setTargetAtTime(clamp(p.cut, 60, 20000), t, tc); } if (p.rate !== undefined && Math.abs(p.rate - me.rate) > 0.001) { me.rate = p.rate; me.src?.playbackRate.setTargetAtTime(p.rate, t, tc); } return me;
     };
     me.stop = (fade = 1) => { if (me.gone) return; me.gone = true; this.live.delete(me); if (!me.src) return; const t = ac.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, Math.max(0.008, fade / 4)); try { me.src.stop(t + fade * 1.6 + 0.05); } catch { /* it had not begun */ } };
     this.get(name).then(b => {
-      if (!b || me.gone) return; const s = me.src = ac.createBufferSource(), d = this.man[name], t = Math.max(ac.currentTime + 0.004, o.when ?? 0), off = o.off ?? 0; s.buffer = b; s.playbackRate.value = me.rate; const L = o.loop === true ? d.loop : o.loop; if (L) { s.loop = true; s.loopStart = L[0]; s.loopEnd = L[1]; } s.connect(lp); on = true;
+      if (!b || me.gone) return; const late = o.free && !o.when ? ac.currentTime - t0 : 0; if (late > 0.35 && (o.dur || late > b.duration - 1)) { this.live.delete(me); me.gone = true; return; }      // a note that comes too late is a wrong note
+      const s = me.src = ac.createBufferSource(), d = this.man[name], t = Math.max(ac.currentTime + 0.004, o.when ?? 0), off = (o.off ?? 0) + (late > 0.35 ? late : 0); s.buffer = b; s.playbackRate.value = me.rate; const L = o.loop === true ? d.loop : o.loop; if (L) { s.loop = true; s.loopStart = L[0]; s.loopEnd = L[1]; } s.connect(lp); on = true;
       g.gain.setValueAtTime(o.fade ? 0 : me.vol, t); if (o.fade) g.gain.setTargetAtTime(me.vol, t, o.fade / 3); if (o.dur) { g.gain.setTargetAtTime(0, t + o.dur, (o.out ?? 0.2) / 3); s.start(t, off, o.dur + (o.out ?? 0.2) * 1.6); } else s.start(t, off); s.onended = () => { this.live.delete(me); me.gone = true; lp.disconnect(); g.disconnect(); };
     }); return me;
   }
@@ -55,7 +56,7 @@ export class Score {
     this.air.me.set({ vol: Math.max(0.001, v ** 1.35), cut: 420 * 2 ** (5.2 * v) }, 0.10);
   }
 
-  tick() { const ac = this.st.ac; if (!ac || !this.out) return; const k = this.st.talking ? 0.60 : 1; if (k !== this.talk) { this.talk = k; const g = this.out.gain, t = ac.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(k, t, k < 1 ? 0.09 : 0.45); } }
+  tick() { const ac = this.st.ac; if (!ac || !this.out) return; const k = this.st.talking ? 0.52 : 1; if (k !== this.talk) { this.talk = k; const g = this.out.gain, t = ac.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(k, t, k < 1 ? 0.09 : 0.45); } }
   // a new page lies open: let the old one go, and begin this one's
   page(i) {
     const id = i < 0 ? 'cover' : ORDER[i], next = ORDER[Math.max(0, i + 1)], B = BED[id]; this.id = id; if (!this.st.ac) return; for (const [n, b] of [...this.beds]) if (n !== B?.[0]) { b.stop(3); this.beds.delete(n); } this.breath(null); this.pad(null); if (this.low) { const g = this.low.gain, t = this.st.ac.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(1, t, 0.2); }
@@ -83,6 +84,8 @@ export class Score {
     this.held = notes.map((n, i) => { const g = ac.createGain(), lp = ac.createBiquadFilter(), w = ac.createGain(); lp.type = 'lowpass'; lp.frequency.value = 900 + 500 * k; lp.Q.value = 0.3; g.gain.value = 0; g.gain.setTargetAtTime(0.034 * k, t, 0.55); g.connect(lp); lp.connect(st.bus.music); w.gain.value = 0.8; lp.connect(w); w.connect(st.bus.room);
       const os = [-7, 0, 6].map((c, j) => { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = hz(n); o.detune.value = c + i; const v = ac.createOscillator(), vg = ac.createGain(); v.frequency.value = 4.6 + j * 0.4 + i * 0.13; vg.gain.value = 5; v.connect(vg); vg.connect(o.detune); v.start(t); o.connect(g); o.start(t); o.onended = () => v.stop(); return o; }); return { g, os }; });
   }
-  // the night after the last page
-  rest() { this.id = 'again'; this.hush(2); for (const n of NEED.again) this.get(n); }
+  // the night after the last page, and everybody, at the end
+  rest() { this.id = 'again'; this.hush(2); for (const n of [...this.buf.keys()]) if (!NEED.again.includes(n)) this.buf.delete(n); for (const n of NEED.again) this.get(n); }
+  end() { const me = this.last = this.once('end'); this.st.wait(53).then(() => { if (this.last === me && !me.left) this.bed('cover', { vol: 0.75, fade: 5 }); }); }
+  shut(fade = 2.6) { if (this.last) this.last.left = true; this.last = null; this.hush(fade); }
 }

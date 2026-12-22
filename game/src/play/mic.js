@@ -42,15 +42,17 @@ export class Yours {
   constructor(st, el) { this.st = st; this.el = el; el.addEventListener('click', () => this.tapped?.()); }
   // mark: what the act does to them. loud: said with every letter a capital
   // keep: the name the take is remembered by. actor: who says it when you tap
-  async say({ mark = '.', words = ['one', 'more', 'time'], loud = false, keep = null, actor = 'act1.card', each, pre = '', soft = false, end = true, slow = 0 } = {}) {
+  async say({ mark = '.', words = ['one', 'more', 'time'], loud = false, keep = null, actor = 'act1.card', each, pre = '', soft = false, end = true, slow = 0, answer = null, notes = true } = {}) {
     const st = this.st, el = this.el, W = words.map((w, i) => (loud ? w.toUpperCase() : w) + (i === words.length - 1 ? mark : '')); el.innerHTML = '';
     const b = W.map(w => { const x = document.createElement('b'); x.textContent = w; x.dataset.t = w; el.append(x); return x; }), sm = document.createElement('small'), can = st.mic.on; sm.innerHTML = can ? `<span class="ear"></span>${soft ? 'say it softly, or tap' : slow ? 'say it slowly, or tap' : loud ? 'shout it, or tap' : 'say it, or tap'}` : 'tap'; el.append(sm); void pre;
-    el.className = 'on'; st.duck?.(can ? 0.16 : 0.6); const fill = p => b.forEach((x, i) => x.style.setProperty('--f', clamp(p * W.length - i))); fill(0); let res = null;
+    const note = i => { if (notes) st.score?.word(mark, i + 3 - W.length); };
+    el.className = 'on'; st.duck?.(can ? (loud ? 0.34 : 0.16) : 0.6); const fill = p => b.forEach((x, i) => x.style.setProperty('--f', clamp(p * W.length - i))); fill(0); let res = null;
     const tap = new Promise(ok => { this.tapped = () => { this.tapped = null; ok('tap'); }; if (st.auto) st.wait(1).then(() => this.tapped?.()); });
     if (can) { st.mic.cancel = false; const said = st.mic.listen((l, h) => { el.style.setProperty('--loud', l.toFixed(2)); const p = clamp(h / (slow || 0.85)); fill(p * 0.98); each?.(l, p); }, slow ? { max: slow * 2.2, pause: 1.5 } : {}); const r = await Promise.race([tap, said.then(x => x ?? tap)]); if (r !== 'tap') res = { ...r, mine: true }; else { st.mic.cancel = true; st.mic.stop?.(); } } else await tap;
     this.tapped = null; el.classList.add('said'); fill(res ? 1 : 0);
-    if (res) { if (keep) st.mic.takes[keep] = res; st.sfx('chime'); await st.wait(0.35); }
-    else { const c = st.voice.cues[actor], on = {}, w = c?.lines.flatMap(l => l.words) ?? []; w.forEach((x, i) => { const s = x[0].toLowerCase().replace(/[^a-z0-9']/g, ''); on[s] = () => { fill((i + 1) / w.length); each?.(loud ? 0.9 : 0.4, (i + 1) / w.length); }; }); await st.say(actor, { on, quiet: true, rate: slow ? 0.84 : 1 }); fill(1); res = { loud: loud ? 0.75 : 0.35, dur: 1, mine: false }; }
+    // the book says it back: three words, three notes. On the cards of the acts everybody does
+    if (res) { if (keep) st.mic.takes[keep] = res; st.duck?.(1); if (answer) st.score?.once(answer); else W.forEach((w, i) => { st.wait(0.02 + i * 0.17).then(() => note(i)); }); await st.wait(0.35); }
+    else { const c = st.voice.cues[actor], on = {}, w = c?.lines.flatMap(l => l.words) ?? []; w.forEach((x, i) => { const s = x[0].toLowerCase().replace(/[^a-z0-9']/g, ''); on[s] = () => { fill((i + 1) / w.length); note(i + W.length - w.length); each?.(loud ? 0.9 : 0.4, (i + 1) / w.length); }; }); await st.say(actor, { on, quiet: true, rate: slow ? 0.84 : 1 }); fill(1); st.duck?.(1); if (answer) st.score?.once(answer); res = { loud: loud ? 0.75 : 0.35, dur: 1, mine: false }; }
     st.said++; st.duck?.(1); if (end) { await st.wait(0.45); this.away(); } return res;
   }
   away() { this.el.classList.remove('on', 'said'); }

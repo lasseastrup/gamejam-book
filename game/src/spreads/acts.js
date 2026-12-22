@@ -30,7 +30,7 @@ export const act1 = {
     let kick = 0, vel = 0, goal = 0.5; S.every.push(dt => { vel += ((goal - fan.wide) * 90 - vel * 7.5) * dt; fan.wide += vel * dt; if (abs(vel) > 0.004) fan.draw(); kick *= Math.exp(-dt * 3.4); bar.rotation.z = sin(S.st.t * 34) * kick * 0.05; dot.rotation.z = -bar.rotation.z; bar.position.y = kick * 0.07 * abs(sin(S.st.t * 19)); });
     return { async play(st) {
       st.voice.ready('act1.*', 'p1.*'); st.shot(act1.shot, 2.4); await st.wait(1.1); await st.say('act1.say'); st.words.clear();
-      const r = await st.yours.say({ mark: '!', loud: true, keep: 'first', actor: 'act1.card', each: (l, p) => { goal = 0.5 + 0.28 * p + 0.25 * l; kick = max(kick, l); st.eyes.shake = max(st.eyes.shake, l * 0.6); } });
+      const r = await st.yours.say({ mark: '!', loud: true, keep: 'first', actor: 'act1.card', answer: 'm1', each: (l, p) => { goal = 0.5 + 0.28 * p + 0.25 * l; kick = max(kick, l); st.eyes.shake = max(st.eyes.shake, l * 0.6); } });
       goal = 0.86 + 0.16 * r.loud; kick = 0.6 + r.loud; vel += 6 * r.loud; st.eyes.shake = 0.7 + r.loud; st.sfx('fan'); await st.wait(1.7); goal = 0.93; await st.wait(0.4);
     } };
   },
@@ -49,7 +49,7 @@ export const act2 = {
     draw(0); g.position.y = 0.185; S.every.push((dt, t) => { vel += ((goal - open) * 60 - vel * 8) * dt; open += vel * dt; draw(max(0, min(1.08, open))); lift = max(0, lift - dt); g.rotation.z = sin(t * 1.1) * 0.02 + vel * 0.02; for (const [q, r, o, k] of sway) q.rotation.z = r + sin(t * (0.6 + k * 0.13) + o) * 0.018 + lift * 0.05 * sin(t * 9 + o); });
     return { async play(st) {
       st.voice.ready('act2.*', 'p4.*'); st.shot(act2.shot, 2.6); st.wait(1.6).then(() => st.shot({ p: [0.12, 0.80, 2.35], t: [0.20, 0.38, 0], f: [0.34, 0.5, 0.05], fov: 34, ap: 0.022 }, 6)); await st.wait(1.0); await st.say('act2.say'); st.words.clear();
-      await st.yours.say({ mark: '?', keep: 'question', actor: 'act2.card', each: (l, p) => { goal = max(goal, p * 0.9); lift = max(lift, l); } }); goal = 1; lift = 0.8; st.sfx('fan'); await st.wait(1.8);
+      await st.yours.say({ mark: '?', keep: 'question', actor: 'act2.card', answer: 'm2', each: (l, p) => { goal = max(goal, p * 0.9); lift = max(lift, l); } }); goal = 1; lift = 0.8; st.sfx('fan'); await st.wait(1.8);
     } };
   },
 };
@@ -65,7 +65,7 @@ export const act3 = {
     S.every.push((dt, t) => { sv += (-sw * 60 - sv * 5) * dt; sw += sv * dt; const q = clamp01(k), e = q * q * (3 - 2 * q); if (abs(sw) > 1e-4 || e !== r.k) r.draw(e, (sw + sin(t * 0.9) * 0.006) * (1 - q)); roll *= Math.exp(-dt * 1.6); r.g.rotation.z = 0; r.g.position.x = lerp(0, r.R, smooth(clamp01((e - 0.8) / 0.2))) + sin(t * 5) * roll * 0.02; });
     return { wind, r, states: { rolled: () => { wind.move(1); r.draw(1); } }, async play(st) {
       st.voice.ready('act3.*', 'p7.*'); st.shot(act3.shot, 3.0); await st.wait(1.8); await st.say('act3.change'); await st.wait(0.2); await st.reach(wind, 1, { d: 2.4 }); wind.on = false; st.hands.drop(); wind.goal = 1; await st.until(() => wind.t > 0.985, { auto: () => {} }); roll = 1; st.sfx('settle', { vol: 0.4 }); st.shot({ p: [0.16, 0.66, 1.75], t: [0.0, 0.17, 0], f: [0, 0.08, 0.05], fov: 31, ap: 0.022 }, 4.5); await st.wait(1.6); st.words.clear();
-      await st.yours.say({ mark: '.', actor: 'act3.card' }); await st.wait(1.4);
+      await st.yours.say({ mark: '.', actor: 'act3.card', answer: 'm3' }); await st.wait(3.2);
     } };
   },
 };
@@ -91,7 +91,7 @@ export const act4 = {
       shade.come([-0.16, 0.42], 2.6); st.wait(1.3).then(() => { st.sfx('bump', { vol: 0.7 }); st.eyes.shake = 0.55; }); st.shot({ p: [0.24, 1.42, 1.72], t: [0.52, 0.0, 0.02], fov: 37, ap: 0.010 }, 3.4); await st.say('act4.comma', { lines: [2, 3] });
       const s = st.say('act4.comma', { lines: [3, 5] }); await st.wait(1.2); await st.reach(g, 1, { d: 3.0 }); g.on = false; g.goal = null; g.move(1); st.hands.drop(); bob = 1; st.sfx('catch', { vol: 0.6 }); st.tween(3.2, p => { day = p; }); await s;
       st.shot({ p: [0.50, 2.30, 1.16], t: [0.53, 0, 0.13], fov: 38, ap: 0.006 }, 3.4); await st.wait(0.5); await st.say('act4.comma', { lines: [5, 6] }); await st.wait(1.1); st.words.clear();
-      const r = await st.yours.say({ mark: ',', actor: 'act4.card', each: l => { bob = max(bob, l * 0.6); } }); if (r.mine) await st.say('act4.card', { quiet: true }); st.shot({ p: [0.12, 1.20, 1.90], t: [0.46, 0.06, 0.02], fov: 36, ap: 0.012 }, 4); await st.wait(0.3); await st.say('act4.comma', { lines: [6, 8] }); shade.away(); await st.wait(1.0);
+      const r = await st.yours.say({ mark: ',', actor: 'act4.card', answer: 'm4', each: l => { bob = max(bob, l * 0.6); } }); if (r.mine) await st.say('act4.card', { quiet: true }); st.shot({ p: [0.12, 1.20, 1.90], t: [0.46, 0.06, 0.02], fov: 36, ap: 0.012 }, 4); await st.wait(0.3); await st.say('act4.comma', { lines: [6, 8] }); shade.away(); await st.wait(1.0);
     } };
   },
 };
@@ -110,7 +110,7 @@ export const act5 = {
     let day = 0, dg = 0; S.every.push((dt, t) => { day += (dg - day) * min(1, dt * 1.5); S.own = day < 0.5 ? between(LATE, LOW5, smooth(day * 2)) : between(LOW5, DUSK, smooth(day * 2 - 1)); lamps.forEach((l, i) => { l.k += (l.goal - l.k) * min(1, dt * 2.2); const f = l.k * (1 + 0.05 * sin(t * 3.1 + i * 2) + 0.03 * sin(t * 7.7 + i)); l.r.g.material.uniforms.uGlowIn.value.setRGB(1.9 * f, 9.5 * f, 3.2 * f); l.gl.col[0] = 1.05 * f; l.gl.col[1] = 0.42 * f; l.gl.col[2] = 0.17 * f; }); });
     return { lamps, stand: (a, b) => { dg = day = a; lamps.forEach((l, i) => { l.k = l.goal = clamp01(b * 3 - i); }); }, async play(st) {
       st.voice.ready('act5.*', 'p13.*'); st.shot(act5.shot, 3.0); await st.wait(1.8); await st.say('act5.say'); await st.wait(0.4); st.words.clear(); st.shot({ p: [0.0, 0.52, 2.35], t: [0.0, 0.17, 0.0], fov: 32, ap: 0.018 }, 9);
-      let was = 0; await st.yours.say({ mark: '…', words: ['one…', 'more…', 'time'], slow: 2.6, keep: 'slow', actor: 'act5.card', each: (l, p) => { dg = max(dg, p); lamps.forEach((q, i) => { if (p > (i + 0.5) / 3) { if (!q.goal) { q.goal = 1; st.score?.box?.([69, 71, 69][i], 0.5, { wet: 0.7 }); } } }); was = p; } }); void was; dg = 1; for (const [i, q] of lamps.entries()) if (!q.goal) { q.goal = 1; st.score?.box?.([69, 71, 69][i], 0.5, { wet: 0.7 }); await st.wait(0.9); } await st.wait(3.2);
+      let was = 0; await st.yours.say({ mark: '…', words: ['one…', 'more…', 'time'], slow: 2.6, keep: 'slow', actor: 'act5.card', notes: false, each: (l, p) => { dg = max(dg, p); lamps.forEach((q, i) => { if (p > (i + 0.5) / 3) { if (!q.goal) { q.goal = 1; st.score?.box?.([69, 71, 69][i], 0.5, { wet: 0.7 }); } } }); was = p; } }); void was; dg = 1; st.score?.once('m5'); for (const [i, q] of lamps.entries()) if (!q.goal) { q.goal = 1; st.score?.box?.([69, 71, 69][i], 0.5, { wet: 0.7 }); await st.wait(0.9); } await st.wait(3.2);
     } };
   },
 };

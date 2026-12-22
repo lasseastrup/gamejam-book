@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { cut, put, circ, rect, poly, blob, ring, star, ink, piece, rr, reseed, hole } from '../paper/sheet.js';
 import { windowFrame, curtain, shelf, moon, cloud, stroke, curve, thing, at, sheet, lerp } from '../paper/kit.js';
 import { figure } from '../paper/figure.js';
+import { clamp01, smooth } from '../core/light.js';
 const { sin, cos, PI, max, min, abs } = Math, A = 64;
 
 // her faces are cut out of pictures of the same head, so they all fit the same hole
@@ -49,7 +50,9 @@ export const p1 = {
 
     // ---- how it plays
     let shut = true, holdT = 0, kick = 0, laugh = 0, breeze = 0; const go = { free: false };
+    let still = 0;
     S.every.push((dt, t) => {
+      S.st.score?.mix('p1', { cut: 560 * 2 ** (5.2 * smooth(clamp01(grab.t * 1.15))), vol: (0.95 - 0.10 * grab.t) * (1 - still) }, 0.09);      // two hands over your ears, too
       if (grab.t < 0.12 && !shut) { shut = true; notch++; S.st.sfx('ratchet'); } if (grab.t > 0.5 && shut) { shut = false; breeze = 1; }
       if (!wheel.grab.held) { tv += ((notch - turn) * 160 - tv * 21) * dt; turn += tv * dt; } else tv = 0; wheel.rotation.z = turn / n * 2 * PI;
       if (!grab.held && grab.t > 0.9 && grab.goal === null) { holdT += dt; if (holdT > (go.keep ?? 1.5)) { grab.goal = 0; holdT = 0; } } else if (grab.held) holdT = 0;
@@ -63,8 +66,8 @@ export const p1 = {
         const open = o => st.until(() => grab.t > 0.82, { hint: grab, auto: () => { grab.goal = 1; }, ...o }), closed = () => st.until(() => grab.t < 0.12, { auto: () => { grab.goal = 0; } });
         st.voice.ready('p1.*'); st.shot(p1.shot, 2.6); st.wait(2).then(() => st.shot(near, 7)); await st.wait(1.2); await st.say('p1.intro'); await st.wait(0.3); st.words.clear();
         await st.say('p1.find', { lines: [0, 1] }); grab.on = true; go.keep = 0.9; await open(); await st.wait(0.25); await st.say('p1.find', { lines: [1, 2] }); await closed(); await st.wait(0.2); st.words.clear();
-        go.keep = 2.2; await st.say('p1.find', { lines: [2, 3] }); await open(); kick = 1; st.eyes.shake = 0.8; st.say('p1.boo', { show: true }); st.sfx('boo'); await st.wait(1.7); st.words.clear(); await st.say('p1.find', { lines: [4, 7] }); await closed();
-        await st.say('p1.more', { lines: [0, 1] }); await open(); kick = 1; st.eyes.shake = 1; st.say('p1.boo2', { show: true }); await st.wait(1.3); st.words.clear();
+        go.keep = 2.2; await st.say('p1.find', { lines: [2, 3] }); still = 1; await open(); still = 0; st.score?.once('boo', { vol: 0.55 }); kick = 1; st.eyes.shake = 0.8; st.say('p1.boo', { show: true }); st.sfx('boo'); await st.wait(1.7); st.words.clear(); await st.say('p1.find', { lines: [4, 7] }); await closed();
+        await st.say('p1.more', { lines: [0, 1] }); still = 1; await open(); still = 0; st.score?.once('boo', { vol: 0.62 }); st.sfx('boo'); kick = 1; st.eyes.shake = 1; st.say('p1.boo2', { show: true }); await st.wait(1.3); st.words.clear();
         st.shot({ p: [-0.10, 0.22, 1.66], t: [0.10, 0.86, 0.18], fov: 42, ap: 0.02, roll: 0.24 }, 1.1); breeze = 1; kick = 1.4; st.sfx('tumble'); await st.say('p1.more', { lines: [2, 3] }); await st.wait(0.4); st.shot(near, 2.2);
         await st.say('p1.back'); await st.wait(0.3); st.words.clear(); await st.say('p1.end', { lines: [0, 3], on: { feet: () => { kick = 1.6; }, everything: () => { kick = 2; st.eyes.shake = 0.8; } } });
         await closed(); grab.on = false; const k0 = notch; while (FACES[((notch) % n + n) % n] !== 'mum-tender') { notch++; if (notch - k0 > n) break; } st.words.clear();

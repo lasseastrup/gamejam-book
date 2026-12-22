@@ -25,7 +25,9 @@ export const p2 = {
     const st = S.st, ang = t => lerp(lo, hi, t), tab = S.tab(1, { x: 0.60, y: -0.715, len: 0.34, w: 0.19, out: 0.12, drag: [0, 1, 0.42], reach: 0.2, weight: 0.10, stiff: 70, damp: 9.5, rest: 'back' }), g = tab.grab;
     let up = 0, vy = 0, fast2 = 0, bob = 0, hug = 0, tilt = 0, spin = 0, gold = 0, slow = 0, wob = 0; const state = { ride: 0, lift: 1 }, wt = new THREE.Vector3();
     const place = () => { tg.set(ang(up)); top.position.y = tg.top; }; place();
+    let aloft = 0, sky = null;
     S.every.push((dt, t) => {
+      { const M = st.score, q = smooth(clamp01(g.t * 1.25)); M?.mix('p2', { vol: lerp(0.90, 0.50, q) * (1 - aloft) }, 0.15); M?.mix('p2up', { vol: 0.95 * q * (1 - aloft) }, 0.15); }
       const was = up; up = g.t; vy += ((up - was) / max(dt, 1e-3) - vy) * min(1, dt * 14); wob += (vy * 0.10 - wob) * min(1, dt * 9);
       bob = max(0, bob - dt * 1.6); hug = max(0, hug - dt * 2.4); const rest = 1 - smooth(clamp01(up * 6));
       place(); top.position.y += rest * (0.010 * sin(t * 2.1) + 0.05 * bob * abs(sin(t * 9)));
@@ -45,18 +47,18 @@ export const p2 = {
     // panels of a leaning V keep x along the glue line, so the figure turns to stand along the crease
     const stand = () => { for (const s of [-1, 1]) { const f = sec['fig' + s], a = s * (PI / 2 - 45 * PI / 180); f.rotation.z = -a; const o = new THREE.Vector3(0, base, 0).applyAxisAngle(new THREE.Vector3(0, 0, 1), -a); f.position.copy(o); } }; stand(); const under = k => { const e = clamp01((PI - k.th) / 0.7), b = clamp01(k.th / 1.2); for (const s of [-1, 1]) { sec['fig' + s].visible = k.th < PI - 0.05; sec['fig' + s].scale.z = max(0.04, min(e, b)); } }; for (const s of [-1, 1]) S.press.splice(S.press.indexOf(sec['fig' + s]), 1); S.press.push({ press: (s, k) => under(k) });
 
-    const land = () => { hug = 1; bob = 0.7; st.eyes.shake = 0.5; st.sfx('catch'); };
+    const land = () => { aloft = 0; sky?.stop(0.4); sky = null; st.score?.once('land', { vol: 0.9 }); hug = 1; bob = 0.7; st.eyes.shake = 0.5; st.sfx('catch'); };
     const fall = async (hard = 1) => { g.on = false; g.goal = 0; st.sfx('fall'); await st.until(() => g.t < 0.03, { auto: () => { g.goal = 0; } }); g.goal = null; g.move(0); g.v = 0; land(); void hard; };
     return {
       tab, tg, K, async play(st) {
         const e = st.eyes, ride = on => { e.follow = on ? follow : null; e.time = on ? 0.5 : e.time; };
-        st.voice.ready('p2.*'); st.shot({ p: [0.0, 0.46, 2.12], t: [0.16, 0.46, 0.0], fov: 37, ap: 0.014 }, 2.4); st.wait(2.2).then(() => st.shot({ p: LOW.slice(0, 3), t: [0.30, 0.50, 0.05], f: [0.42, 0.55, 0.36], fov: 34, ap: 0.018 }, 6)); await st.wait(0.9);
+        st.voice.ready('p2.*'); st.wait(0.8).then(() => st.score?.pair('p2', 0.9, 'p2up', 0)); st.shot({ p: [0.0, 0.46, 2.12], t: [0.16, 0.46, 0.0], fov: 37, ap: 0.014 }, 2.4); st.wait(2.2).then(() => st.shot({ p: LOW.slice(0, 3), t: [0.30, 0.50, 0.05], f: [0.42, 0.55, 0.36], fov: 34, ap: 0.018 }, 6)); await st.wait(0.9);
         await st.say('p2.words'); await st.wait(0.2); st.words.clear();
         await st.yours.say({ mark: '!', loud: true, keep: 'four', actor: 'p2.kid', each: l => { bob = max(bob, l * 1.5); } }); bob = 1;
         // the first time: all the way
         g.on = true; ride(true); st.say('p2.up', { lines: [0, 1] }); await st.until(() => g.t > 0.1, { hint: g, auto: () => { g.goal = 0.72; } }); st.sfx('rise'); st.words.clear(); g.min = 0;
         await st.say('p2.up', { lines: [1, 6] }); if (g.t < 0.93) await st.until(() => g.t > 0.93, { hint: g, auto: () => { g.goal = 1; } });
-        st.hands.drop(); g.on = false; g.goal = 1; st.words.clear(); st.time = 0.6; const over = st.tween(5.4, p => { e.spin = p * PI; }); await st.say('p2.up', { lines: [6, 11] }); await over;
+        st.hands.drop(); g.on = false; g.goal = 1; st.words.clear(); aloft = 1; sky = st.score?.once('high'); st.time = 0.6; const over = st.tween(5.4, p => { e.spin = p * PI; }); await st.say('p2.up', { lines: [6, 11] }); await over;
         st.time = 1; st.words.clear(); st.tween(0.55, p => { e.spin = PI * (1 + p); }).then(() => { e.spin = 0; }); await fall(); ride(false); st.shot({ p: [0.10, 0.60, 1.30], t: [0.42, 0.56, 0.12], fov: 32, ap: 0.026 }, 0.9);
         await st.say('p2.up', { lines: [11, 13] }); await st.say('p2.dad.catch'); await st.wait(0.2); st.words.clear(); await st.say('p2.dad.last1', { show: true }); await st.wait(0.15); await st.say('p2.lying1'); await st.wait(0.3);
         // again, seen from the table: a lift as tall as the lamp shoots out of the book
@@ -65,7 +67,7 @@ export const p2 = {
         // and with every letter a capital: this one is your voice alone
         await st.say('p2.capital', { lines: [0, 1] }); const r = await st.yours.say({ mark: '!', loud: true, keep: 'capital', actor: 'p2.kid', each: l => { bob = max(bob, l * 1.8); e.shake = max(e.shake, l * 0.7); } });
         await st.say('p2.capital', { lines: [1, 2] }); await st.say('p2.dad.groan'); st.words.clear(); const high = lerp(0.72, 1, r.loud); state.lift = 0.35;
-        st.shot({ p: [0.86, 0.34, 1.5], t: [0.40, 1.9, 0.1], fov: 52, ap: 0.012 }, 1.5); st.say('p2.capital', { lines: [2, 3] }); await st.wait(0.35); g.stiff = 26; g.goal = high; st.sfx('rise'); await st.wait(1.0); st.time = 0.45; e.follow = goal => { kid.getWorldPosition(wt); goal[3] = wt.x; goal[4] = wt.y * 0.94; goal[5] = wt.z; goal[8] = wt.x; goal[9] = wt.y; goal[10] = wt.z; }; await st.wait(1.7); st.time = 1; g.stiff = 70;
+        st.shot({ p: [0.86, 0.34, 1.5], t: [0.40, 1.9, 0.1], fov: 52, ap: 0.012 }, 1.5); st.say('p2.capital', { lines: [2, 3] }); await st.wait(0.35); g.stiff = 26; g.goal = high; st.sfx('rise'); await st.wait(1.0); aloft = 1; sky = st.score?.once('high'); st.time = 0.45; e.follow = goal => { kid.getWorldPosition(wt); goal[3] = wt.x; goal[4] = wt.y * 0.94; goal[5] = wt.z; goal[8] = wt.x; goal[9] = wt.y; goal[10] = wt.z; }; await st.wait(1.7); st.time = 1; g.stiff = 70;
         e.follow = null; await fall(); state.lift = 1; st.shot({ p: [0.12, 0.60, 1.42], t: [0.40, 0.52, 0.10], fov: 32, ap: 0.024 }, 1.8); await st.wait(0.8); st.words.clear(); await st.say('p2.end'); await st.wait(0.8);
       },
     };

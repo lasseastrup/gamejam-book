@@ -46,9 +46,11 @@ export const p3 = {
     const tiny = s => { const b = bedroom(s, { small: true }); const g = [cut(rect(0.38, 0.51, 0.195, -0.705, 0.01), { t: 0.02 }), cut(rect(0.38, 0.51, -0.195, -0.705, 0.01), { t: 0.02 })]; s.put(b.F.floorR, [cut(rect(0.41, 0.55, 0.206, -0.725, 0.012), { color: ink.red, t: 0.016, z: 0.018 }), g[0].translate(0, 0, 0.034)]); s.put(b.F.floorL, [cut(rect(0.41, 0.55, -0.206, -0.725, 0.012), { color: ink.red, t: 0.016, z: 0.018 }), g[1].translate(0, 0, 0.034)]); return b; };
     const mini = new Mini(S, B.F.top, { z: 0.445, y: 0.022, k: 0.31, spreads: [tiny, WOOD, HILL, s => den(s, true), FOXY] }), fx = mini.sets[4].api, gl = S.glow(mini.sets[0].api.shade, [0.5, 0.3, 0.12], 0.2);
     let mode = 'leaf', u = 0; const M = 5;
-    const leaf = S.grab({ reach: 0.20, wide: 1.25, stiff: 60, damp: 12, weight: 0.07, max: M, at: t => { const k = min(M - 1, Math.floor(leaf ? base : 0)); return mini.edge(clamp01(t - k), 0.14); }, spots: () => [0.21, 0.04, -0.14].map(z => mini.edge(clamp01(leaf.t - base), z)), rest: (t, v) => clamp01(t - base) + v * 0.2 > 0.35 ? base + 1 : base, set: t => { if (mode === 'leaf') mini.leaf(t); } }); let base = 0;
-    const block = S.grab({ reach: 0.20, wide: 1.25, stiff: 46, damp: 11, weight: 0.08, at: t => mini.edge(t, 0.14), spots: () => [0.21, 0.04, -0.14].map(z => mini.edge(block.t, z)), rest: (t, v) => t + v * 0.2 > 0.5 ? 1 : 0, set: t => { if (mode === 'block') { u = t; mini.block(t); } } });
+    const leaf = S.grab({ sound: 'drag', noise: 4, reach: 0.20, wide: 1.25, stiff: 60, damp: 12, weight: 0.07, max: M, at: t => { const k = min(M - 1, Math.floor(leaf ? base : 0)); return mini.edge(clamp01(t - k), 0.14); }, spots: () => [0.21, 0.04, -0.14].map(z => mini.edge(clamp01(leaf.t - base), z)), rest: (t, v) => clamp01(t - base) + v * 0.2 > 0.35 ? base + 1 : base, set: t => { if (mode === 'leaf') mini.leaf(t); } }); let base = 0;
+    const block = S.grab({ sound: 'drag', reach: 0.20, wide: 1.25, stiff: 46, damp: 11, weight: 0.08, at: t => mini.edge(t, 0.14), spots: () => [0.21, 0.04, -0.14].map(z => mini.edge(block.t, z)), rest: (t, v) => t + v * 0.2 > 0.5 ? 1 : 0, set: t => { if (mode === 'block') { u = t; mini.block(t); } } });
+    let drowsy = 0;
     S.every.push((dt, t) => {
+      st.score?.mix('p3', { cut: 240 * 2 ** (6.3 * (1 - st.gfx.look.lid)), vol: 0.95 - 0.40 * drowsy, rate: 1 - 0.055 * drowsy }, 0.15);      // the box runs down, and so do you
       const open = mode === 'leaf' ? clamp01(leaf.t - 4) : u, goal = open > 0.6 ? 1 : 0; foxV += ((goal - foxT) * 190 - foxV * 9.5) * dt; foxT += foxV * dt; if (goal && !hop) { hop = 1; st.sfx('fox'); } if (!goal) hop = 0;
       fx.fox.scale.set(1 + (1 - foxT) * 0.10, max(0.05, foxT), 1); fx.fox.rotation.z = sin(t * 2.2) * 0.02 + foxV * 0.012; B.mum.rotation.z = sin(t * 0.7) * 0.008; void gl;
     });
@@ -66,9 +68,9 @@ export const p3 = {
         st.words.clear(); await turnTo(5); st.shot(foxy, 1.6); st.say('p3.kid.fox'); await st.wait(0.5); await st.say('p3.mum.read', { show: true }); await st.wait(0.4); st.words.clear(); await st.say('p3.fox'); await st.wait(0.5); st.words.clear();
         await st.yours.say({ mark: '.', keep: 'bed', actor: 'p3.kid' }); st.shot(near, 1.8); st.say('p3.again', { lines: [1, 2] }); await sweep(0); await st.say('p3.again', { lines: [2, 3] }); st.words.clear(); await dive(null, 0.7);
         await sweep(1); st.shot(foxy, 2); await st.say('p3.mum.five', { quiet: true }); await st.say('p3.words'); await st.wait(0.3); st.words.clear(); await st.say('p3.kid.sleepy', { show: true }); st.shot(near, 2); await sweep(0); st.words.clear();
-        const dim = st.tween(5, p => { S.own = { ...p3.light, lamp: lerp(0.85, 0.42, p) }; }); await dive(() => { B.kid['kid-awake'].visible = false; B.kid['kid-asleep'].visible = true; }, 1.9); void dim;
+        const dim = st.tween(5, p => { S.own = { ...p3.light, lamp: lerp(0.85, 0.42, p) }; drowsy = p; }); await dive(() => { B.kid['kid-awake'].visible = false; B.kid['kid-asleep'].visible = true; }, 1.9); void dim;
         st.say('p3.sleep', { lines: [0, 2] }); await sweep(1); st.shot({ ...foxy, p: [-0.16, 0.86, 1.80] }, 3); await st.wait(0.4); await st.say('p3.mum.sleepy', { quiet: true, vol: 0.9 }); await st.say('p3.sleep', { lines: [2, 5] }); await st.say('p3.mum.end', { quiet: true, vol: 0.9 });
-        await st.wait(0.9); st.words.clear(); st.shot({ p: [-0.45, 1.55, 3.35], t: [0.05, 0.16, 0.05], fov: 34, ap: 0.012 }, 9); await st.say('p3.end'); await st.wait(1.2);
+        await st.wait(0.9); st.words.clear(); st.score?.drop('p3', 9); st.shot({ p: [-0.45, 1.55, 3.35], t: [0.05, 0.16, 0.05], fov: 34, ap: 0.012 }, 9); await st.say('p3.end'); await st.wait(1.2);
       },
     };
   },
