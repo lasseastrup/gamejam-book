@@ -21,11 +21,11 @@ export const WHOLE = { p: [0.12, 2.3, 2.95], t: [0.04, 0.2, 0.0], fov: 34, ap: 0
 export class Stage {
   constructor({ canvas, words, ui, tier, params }) {
     this.q = params; this.fast = params.get('fast') ? +params.get('fast') : 0; this.auto = params.has('auto'); this.ui = ui;
-    figures.max = tier < 2 ? 704 : 0; this.gfx = new Gfx(canvas, tier); this.words = new Words(words); this.gfx.where = () => this.words.where(); this.voice = new Voice(this); this.mic = new Mic(this); this.yours = new Yours(this, ui.yours); this.hands = new Hands(canvas, this.gfx.cam); this.eyes = new Eyes(this.gfx, this.hands); this.eyes.tilt = this.tilt = new Tilt(this.hands);
+    figures.max = tier < 2 ? 704 : 0; this.gfx = new Gfx(canvas, tier); figures.fine = () => !!this.gfx.t.ultra; figures.swap = (t, f) => (this.gfx.jobs ??= []).push(() => { f(); if (t.image) this.gfx.r.initTexture(t); }); this.words = new Words(words); this.gfx.where = () => this.words.where(); this.voice = new Voice(this); this.mic = new Mic(this); this.yours = new Yours(this, ui.yours); this.hands = new Hands(canvas, this.gfx.cam); this.eyes = new Eyes(this.gfx, this.hands); this.eyes.tilt = this.tilt = new Tilt(this.hands);
     this.hands.taps.push(p => this.tapped(p)); this.waits = new Set(); this.tweens = new Set(); this.t = 0; this.ts = 0; this.time = 1; this.sets = []; this.hour = 6.6; this.own = null; this.lit = blankLight(); this.la = blankLight(); this.lb = blankLight(); this.talking = false; this.said = 0; this.quiet = 0; this.every = []; this.era = 0;
   }
   async load(spreads, title) {
-    this.light = new Light(this.gfx, await loadRoom('assets/room/room.jpg')); this.room = new Room(this.gfx, this); this.dust = new Dust(this.gfx); this.spreads = spreads; this.book = new Book(this.gfx, spreads.length, { title });
+    const [sh] = await Promise.all([loadRoom('assets/room/room.jpg'), this.gfx.view?.ready]); this.light = new Light(this.gfx, sh); this.room = new Room(this.gfx, this); this.dust = new Dust(this.gfx); this.spreads = spreads; this.book = new Book(this.gfx, spreads.length, { title });
     await this.voice.load('assets/voice/manifest.json');
   }
   // sound needs a touch first

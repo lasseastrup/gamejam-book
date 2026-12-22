@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { VFold, Floor, Tent, OnPage, Hinge, DEG } from '../paper/fold.js';
 import { piece, cut, rect, ink, V3 } from '../paper/sheet.js';
 import { figure, forget } from '../paper/figure.js';
-import { halves, lerp } from '../paper/kit.js';
+import { folded, halves, lerp } from '../paper/kit.js';
 import { Grab } from './hands.js';
 import { PW, PH, mark } from '../book/book.js';
 import { PAGES } from './pages.js';
@@ -29,7 +29,7 @@ export class Set3 {
   }
   // a V-fold right across the gutter. Its paper is given flat, x = 0 on the crease, and cut in two there. It is one sheet: the halves reach over each other by a hair (LAP), so no light comes through the crease
   v(o, geos, m = {}) { const v = (o.on ?? this.j).add(new VFold(o)); if (geos) this.across(v, geos, m); return v; }
-  across(v, geos, m = {}) { const A = [], B = []; for (const g of geos.flat(3)) { const [l, r] = halves(g); if (l) A.push(l.translate(LAP, 0, 0)); if (r) B.push(r.translate(-LAP, 0, 0)); } return [A.length && this.put(v.left, A, m), B.length && this.put(v.right, B, m)]; }
+  across(v, geos, m = {}) { const A = [], B = []; for (const g of geos.flat(3)) { const [l, r] = halves(g); if (l) A.push(folded(l).translate(LAP, 0, 0)); if (r) B.push(folded(r).translate(-LAP, 0, 0)); } return [A.length && this.put(v.left, A, m), B.length && this.put(v.right, B, m)]; }
   // one panel standing by itself on the right (1) or left (-1) page
   card(side, o, what, m) { const v = (o.on ?? this.j).add(new VFold(o)), p = side > 0 ? v.right : v.left; p.fold = v; if (what) this.put(p, what, m); return p; }
   floor(o) { return (o.on ?? this.j).add(new Floor(o)); }

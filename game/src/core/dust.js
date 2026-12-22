@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { U } from './material.js';
 import { COMMON, IN_AIR, WINDOW } from './glsl.js';
 import { CLEAR } from './gfx.js';
+import { LATE } from './ultra.js';
 
 const BOX = new THREE.Vector3(4.2, 1.9, 3.4);
 export class Dust {
@@ -11,11 +12,14 @@ export class Dust {
     this.gfx = gfx; const P = new Float32Array(n * 3), S = new Float32Array(n * 4); let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < n * 3; i++) P[i] = rnd(); for (let i = 0; i < n * 4; i++) S[i] = rnd();
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('aSeed', new THREE.BufferAttribute(S, 4)); this.wind = new THREE.Vector3(); this.v = new THREE.Vector3(); this.at = 0; this.k = 0;
-    const u = this.u = { uBox: { value: BOX }, uAt: { value: new THREE.Vector3() }, uWind: { value: this.wind }, uLens: { value: new THREE.Vector4() }, uK: { value: 1 } }; for (const k of ['uSunDir', 'uSunColor', 'uSunVP', 'uSunMap', 'uSunOn', 'uLampPos', 'uLampColor', 'uLampVP', 'uLampMap', 'uLampOn', 'uGlowPos', 'uGlowColor', 'uCookie', 'uWin', 'uTime']) u[k] = U[k];
+    const u = this.u = { uBox: { value: BOX }, uAt: { value: new THREE.Vector3() }, uWind: { value: this.wind }, uLens: { value: new THREE.Vector4() }, uK: { value: 1 } }; for (const k of ['uPre', 'uSunDir', 'uSunColor', 'uSunVP', 'uSunMap', 'uSunOn', 'uLampPos', 'uLampColor', 'uLampVP', 'uLampMap', 'uLampOn', 'uGlowPos', 'uGlowColor', 'uCookie', 'uWin', 'uTime']) u[k] = U[k];
     this.g = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneMinusDstColorFactor, blendDst: THREE.OneFactor, vertexShader: `
 ${COMMON}
 uniform vec3 uSunDir, uSunColor, uLampPos, uLampColor, uCookie, uBox, uAt, uWind; uniform mat4 uSunVP, uLampVP; uniform highp sampler2DShadow uSunMap, uLampMap; uniform float uSunOn, uLampOn, uTime, uK; uniform vec4 uGlowPos[4], uWin, uLens; uniform vec3 uGlowColor[4];
 attribute vec4 aSeed; varying vec3 vC; varying float vSoft;
+#ifdef LATE
+uniform highp sampler2D uPre;
+#endif
 ${WINDOW}${IN_AIR}
 void main() {
   float t = uTime; vec3 h = uBox * 0.5, a = aSeed.xyz * 6.2832;
@@ -28,15 +32,24 @@ void main() {
   float r0 = (0.0009 + 0.0014 * aSeed.x * aSeed.x) * projectionMatrix[1][1] * 0.5 * uLens.z / z, co = clamp(abs(z - uLens.x) / z * uLens.y * uLens.z * 2.0, 0.0, uLens.z * 0.020), R = sqrt(r0 * r0 + co * co + 0.6);
   float glint = pow(abs(sin(t * (0.25 + 0.9 * aSeed.z) + aSeed.w * 40.0)), 14.0);                     // a flake that turns over
   float k = min(r0 * r0 / (R * R), 1.0); k = mix(k, sqrt(k), 0.13);
-  vSoft = clamp(1.2 / R, 0.16, 1.0); vC = c * uK * in1 * k * (0.35 + 3.2 * glint * vSoft) * smoothstep(0.10, 0.45, z); gl_PointSize = R * 2.0 + 1.0; if (max(vC.r, max(vC.g, vC.b)) < 0.002) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+  vSoft = clamp(1.2 / R, 0.16, 1.0); vC = c * uK * in1 * k * (0.35 + 3.2 * glint * vSoft) * smoothstep(0.10, 0.45, z); gl_PointSize = R * 2.0 + 1.0;
+#ifdef LATE
+  { float w = textureLod(uPre, gl_Position.xy / gl_Position.w * 0.5 + 0.5, 0.0).w; vC *= w > 0.0 ? smoothstep(-0.02, 0.01, w - z) : 1.0; }      // it is drawn when everything else is done, so it has to look for itself what it is behind
+#endif
+  if (max(vC.r, max(vC.g, vC.b)) < 0.002) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`, fragmentShader: `
 varying vec3 vC; varying float vSoft;
-void main() { float d = length(gl_PointCoord - 0.5) * 2.0, a = 1.0 - smoothstep(1.0 - vSoft, 1.0, d); if (a <= 0.0) discard; vec3 c = vC * a * mix(0.85 + 0.35 * d, 1.0, vSoft); gl_FragColor = vec4(c / (1.0 + max(c.r, max(c.g, c.b))), 0.0); }` }));
+void main() { float d = length(gl_PointCoord - 0.5) * 2.0, a = 1.0 - smoothstep(1.0 - vSoft, 1.0, d); if (a <= 0.0) discard; vec3 c = vC * a * mix(0.85 + 0.35 * d, 1.0, vSoft);
+#ifdef LATE
+  gl_FragColor = vec4(c, 0.0); return;
+#endif
+  gl_FragColor = vec4(c / (1.0 + max(c.r, max(c.g, c.b))), 0.0); }` }));
     this.g.layers.set(CLEAR); this.g.frustumCulled = false; this.g.renderOrder = 190; gfx.scene.add(this.g);
   }
   // at: how far the book is open. A page on its way pushes the air along
   tick(dt, at) {
-    const G = this.gfx, c = G.cam, w = this.v, d = Math.max(-6, Math.min(6, (at - this.at) / Math.max(dt, 1e-3))); this.at = at; w.x += (-d * 0.22 - w.x) * Math.min(1, dt * 2.2); w.y += (Math.abs(d) * 0.10 - w.y) * Math.min(1, dt * 2.0); w.z += (Math.abs(d) * 0.05 - w.z) * Math.min(1, dt * 1.6); this.wind.addScaledVector(w, dt);
-    const u = this.u, f = Math.min(G.focus, 2.4) * 0.72; c.getWorldDirection(u.uAt.value).multiplyScalar(f).add(c.position); u.uAt.value.y = BOX.y * 0.5 - 0.02; u.uLens.value.set(G.focus, G.aperture, G.H, 0); u.uK.value = Math.min(G.look.air, 4) * 0.85; this.g.visible = u.uK.value > 0.001 && !G.noAir;
+    const G = this.gfx, m = this.g.material, late = !!G.x; if (late !== !!this.late) { this.late = late; if (late) m.defines = { ...m.defines, LATE: '' }; else delete m.defines.LATE; m.blendSrc = late ? THREE.OneFactor : THREE.OneMinusDstColorFactor; m.needsUpdate = true; this.g.layers.set(late ? LATE : CLEAR); }
+    const c = G.cam, w = this.v, d = Math.max(-6, Math.min(6, (at - this.at) / Math.max(dt, 1e-3))); this.at = at; w.x += (-d * 0.22 - w.x) * Math.min(1, dt * 2.2); w.y += (Math.abs(d) * 0.10 - w.y) * Math.min(1, dt * 2.0); w.z += (Math.abs(d) * 0.05 - w.z) * Math.min(1, dt * 1.6); this.wind.addScaledVector(w, dt);
+    const u = this.u, f = Math.min(G.focus, 2.4) * 0.72; c.getWorldDirection(u.uAt.value).multiplyScalar(f).add(c.position); u.uAt.value.y = BOX.y * 0.5 - 0.02; u.uLens.value.set(G.focus, G.aperture, late ? G.H >> 1 : G.H, 0); u.uK.value = Math.min(G.look.air, 4) * 0.85; this.g.visible = u.uK.value > 0.001 && !G.noAir;
   }
 }

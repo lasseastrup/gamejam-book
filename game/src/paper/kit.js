@@ -25,6 +25,9 @@ export function halves(g) {
   });
 }
 
+// tells every point of a half how far it is from the fold (material.js cracks the paper there, in ultra)
+export function folded(g) { const p = g.attributes.position, a = new Float32Array(p.count); for (let i = 0; i < p.count; i++) a[i] = 1 - Math.abs(p.getX(i)); g.setAttribute('aFold', new THREE.BufferAttribute(a, 1)); return g; }
+
 // ---- outlines from a line of path text: M L H V C Q Z, y up, in hundredths
 export function pen(d, k = 0.01) {
   const tk = d.match(/[a-zA-Z]|-?\d*\.?\d+/g), subs = []; let i = 0, c = '', x = 0, y = 0, p = null; const n = () => +tk[i++];

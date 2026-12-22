@@ -91,8 +91,9 @@ export const curl = (g, x0, r) => warp(g, (x, y, z) => { if ((x - x0) * Math.sig
 export function glue(list) {
   const G = list.filter(Boolean); let nv = 0, ni = 0; for (const g of G) { nv += g.attributes.position.count; ni += g.index.count; }
   const out = new THREE.BufferGeometry(), idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
-  for (const [k, s] of [['position', 3], ['normal', 3], ['uv', 2], ['color', 4], ['aEdge', 1]]) {
-    const a = new Float32Array(nv * s); let o = 0; for (const g of G) { a.set(g.attributes[k].array, o); o += g.attributes[k].array.length; }
+  for (const [k, s] of [['position', 3], ['normal', 3], ['uv', 2], ['color', 4], ['aEdge', 1], ['aFold', 1]]) {
+    if (k === 'aFold' && !G.some(g => g.attributes[k])) continue;
+    const a = new Float32Array(nv * s); let o = 0; for (const g of G) { if (g.attributes[k]) a.set(g.attributes[k].array, o); o += g.attributes.position.count * s; }
     out.setAttribute(k, new THREE.BufferAttribute(a, s));
   }
   let vo = 0, io = 0; for (const g of G) { const x = g.index.array; for (let i = 0; i < x.length; i++) idx[io + i] = x[i] + vo; io += x.length; vo += g.attributes.position.count; g.dispose(); }

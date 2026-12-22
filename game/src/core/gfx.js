@@ -3,7 +3,9 @@
 // and then the lens: focus, glow, grade, eyelids.
 import * as THREE from 'three';
 import { U, setTaps } from './material.js';
-import { BALL, COMMON, FULL_VERT, IN_AIR, LIGHT_PARS } from './glsl.js';
+import { BALL, COMMON, FULL_VERT, IN_AIR, LIGHT_PARS, ROOM } from './glsl.js';
+import { Ultra, SQ } from './ultra.js';
+import { View } from './view.js';
 
 const HALF = THREE.HalfFloatType;
 export const SOLID = 0, CASTS = 1, CLEAR = 2;          // what a mesh takes part in
@@ -13,7 +15,9 @@ export const TIERS = [
   { name: 'phone',  h: 760,  block: 5,  soft: 9,  sun: 1536, lamp: 768,  dirs: 2, steps: 4, dof: 20, msaa: 4, air: 9 },
   { name: 'good',   h: 960,  block: 7,  soft: 12, sun: 2048, lamp: 1024, dirs: 2, steps: 5, dof: 28, msaa: 4, air: 14 },
   { name: 'best',   h: 1300, block: 7,  soft: 12, sun: 2560, lamp: 1024, dirs: 2, steps: 5, dof: 28, msaa: 4, air: 14 },      // the same programs as 'good', so the step up costs nothing but pixels
+  { name: 'ultra',  h: 2160, block: 6,  soft: 8,  sun: 3072, lamp: 2048, dirs: 2, steps: 5, dof: 28, msaa: 2, air: 12, ultra: true },      // light gathered over many pictures (ultra.js). How small they may be drawn is worked out for every machine (scale)
 ];
+export const BEST = 3, ULTRA = 4;
 
 const GI_FRAG = /* glsl */`
 ${COMMON}
@@ -148,13 +152,13 @@ void main() {
 const AIR_FRAG = /* glsl */`
 ${COMMON}
 ${LIGHT_PARS}
-uniform vec4 uProj; uniform mat4 uCamWorld; uniform float uTime; varying vec2 vUv;
+uniform vec4 uProj; uniform mat4 uCamWorld; uniform float uTime, uTurn; varying vec2 vUv;
 ${IN_AIR}
 vec3 inBall(vec3 P) { vec3 d = P - uBall.xyz; return ballLight(P, -normalize(d)); }
 void main() {
   float z = texture(uPre, vUv).w; z = z <= 0.0 ? 5.2 : min(z, 5.2);
   vec3 q = vec3((vUv * 2.0 - 1.0) * uProj.xy, -1.0), D = mat3(uCamWorld) * q, C = uCamWorld[3].xyz; float len = length(q); vec3 dir = D / len;
-  float n = ign(gl_FragCoord.xy), st = z / float(AIR); vec3 s = vec3(0.0);
+  float n = ign(turned(gl_FragCoord.xy, uTurn)), st = z / float(AIR); vec3 s = vec3(0.0);
   vec3 sun = uSunColor * uSunOn * ahead(dot(dir, uSunDir)); bool lamp = uLampOn > 0.5, ball = uBall.w > 0.002;
   for (int i = 0; i < AIR; i++) {
     vec3 P = C + D * (float(i) + n) * st; if (P.y < 0.0) break;
@@ -177,6 +181,27 @@ float lens(vec2 p) { float a = uSpecs.w; return rbox(vec2(abs(p.x) - mix(0.385, 
 // The soft edges of shadows are drawn with a handful of samples, turned a little differently at every point. The turns repeat in
 // such a way that any nine neighbours together have all of them: so there, and only there, the nine are laid together, as far as they lie on one sheet.
 uniform highp sampler2D uPre; uniform vec2 uPx;
+#ifdef ULTRA
+uniform highp sampler2D uVel, uTile, uDust; uniform float uShut, uWide, uCrisp, uTurn;
+// a touch sharper, but never past what lies next to it
+vec3 crisp(vec2 uv) {
+  vec3 e = texture(uTex, uv).rgb, a = texture(uTex, uv + vec2(0.0, uPx.y)).rgb, b = texture(uTex, uv - vec2(0.0, uPx.y)).rgb, c = texture(uTex, uv + vec2(uPx.x, 0.0)).rgb, d = texture(uTex, uv - vec2(uPx.x, 0.0)).rgb, lo = min(min(a, b), min(c, d)), hi = max(max(a, b), max(c, d));
+  vec3 p = -lo / (4.0 * hi + 1e-4), q = (1.0 - hi) / (4.0 * lo - 4.0 - 1e-4), r = max(p, q); float k = max(-0.1875, min(max(r.r, max(r.g, r.b)), 0.0)) * uCrisp; return max((k * (a + b + c + d) + e) / (4.0 * k + 1.0), vec3(0.0));
+}
+// what moves while the shutter is open draws a little
+vec3 pic(vec2 uv) {
+  ivec2 hs = textureSize(uPre, 0), tt = textureSize(uTile, 0) - 1, tp = ivec2(uv * vec2(hs)) / SQ; vec2 v = vec2(0.0); float vm = 0.0;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 q = texelFetch(uTile, clamp(tp + ivec2(i, j), ivec2(0), tt), 0).xy; float l = dot(q, q); if (l > vm) { vm = l; v = q; } }
+  vec2 px = v / uPx * uShut; float L = length(px); if (L < 1.2) return dec(crisp(uv));
+  float M = 0.045 / uPx.y; v *= uShut * min(1.0, M / L); L = min(L, M); float z0 = textureLod(uPre, uv, 0.0).w, l0 = min(length(textureLod(uVel, uv, 0.0).xy / uPx) * uShut, M), n = ign(turned(gl_FragCoord.xy, uTurn)) - 0.5; z0 = z0 <= 0.0 ? 40.0 : z0;
+  vec3 s = dec(texture(uTex, uv).rgb); float w = 1.0 / max(l0, 1.0) + 0.06; s *= w;
+  for (int i = 0; i < 14; i++) {
+    float t = (float(i) + 0.5 + n) / 14.0 - 0.5; vec2 o = uv + v * t; float d = abs(t) * L, z = textureLod(uPre, o, 0.0).w, l = min(length(textureLod(uVel, o, 0.0).xy / uPx) * uShut, M); z = z <= 0.0 ? 40.0 : z;
+    float f = clamp(0.5 + (z0 - z) / z0 * 40.0, 0.0, 1.0), k = f * smoothstep(d + 1.0, d - 1.0, l * 0.5) + (1.0 - f) * smoothstep(d + 1.0, d - 1.0, l0 * 0.5); s += dec(textureLod(uTex, o, 0.0).rgb) * k; w += k;
+  }
+  return s / w;
+}
+#endif
 vec3 clean(vec2 uv) {
   vec4 c = texture(uTex, uv); float q = min(min(texture(uTex, uv + uPx * vec2(-0.5, -0.5)).a, texture(uTex, uv + uPx * vec2(0.5, -0.5)).a), min(texture(uTex, uv + uPx * vec2(-0.5, 0.5)).a, texture(uTex, uv + uPx * vec2(0.5, 0.5)).a));
   if (q > 0.985) return c.rgb;
@@ -205,10 +230,18 @@ void main() {
     rimc = vec3(0.17, 0.018, 0.013) * (0.22 + 1.5 * max(dot(n, L), 0.0)) + vec3(1.0, 0.78, 0.55) * pow(max(dot(reflect(-L, n), vec3(0.0, 0.0, 1.0)), 0.0), 18.0) * mix(0.10, 0.5, a);
     gone *= uEyes.y;
   }
+#ifdef ULTRA
+  vec3 c = pic(uv);
+#else
   vec4 df = texture(uDof, uv);
   vec3 c = mix(dec(clean(uv)), df.rgb, clamp(df.a + uSoft, 0.0, 1.0));
+#endif
   float fz = max(gone, uEyes.z); if (fz > 0.001) c = mix(c, texture(uFar, vUv).rgb, fz);
+#ifdef ULTRA
+  c += texture(uDust, uv).rgb;
+#else
   if (uAirK > 0.0) c += texture(uAir, uv).rgb * uAirK;
+#endif
   vec3 bl = texture(uBloom, vUv).rgb;
   c = mix(c, bl, uBloomK) + bl * uDream;
   c = mix(c, rimc, rim);
@@ -221,6 +254,10 @@ void main() {
   c = neutral(c);
   c = clamp(c, 0.0, 1.0);
   vec3 sc = c * c * (3.0 - 2.0 * c); c = mix(c, sc, uGrade.y);
+#ifdef ULTRA
+  // a screen that can show more colours gets them: everything keeps its colour, only the deepest papers (the red strip most of all) go as deep as that screen goes
+  if (uWide > 0.5) { float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b)); vec3 p = mat3(0.8224621, 0.0331941, 0.0170827, 0.1775380, 0.9668058, 0.0723974, 0.0, 0.0, 0.9105199) * c; c = mix(p, c, 0.7 * smoothstep(0.55, 0.97, (mx - mn) / max(mx, 1e-4))); }
+#endif
   c = mix(c * 12.92, 1.055 * pow(max(c, vec3(1e-5)), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
   if (uLid > 0.001) {                     // eyelids
     float x = (vUv.x - 0.5) * 2.0, gap = (1.0 - uLid) * 0.75, y = vUv.y - 0.5;
@@ -263,10 +300,18 @@ const SKY_FRAG = /* glsl */`
 ${COMMON}
 ${BALL}
 uniform sampler2D uEnv; uniform float uEnvTurn; uniform vec3 uGain; uniform float uBlur; varying vec3 vD;
+#ifdef ULTRA
+uniform float uTime;
+${ROOM}
+#endif
 void main() {
   vec3 d = normalize(vD); float u = atan(d.z, d.x) / (2.0 * PI) + 0.5 + uEnvTurn, v = asin(clamp(d.y, -1.0, 1.0)) / PI + 0.5;
   float b = dot(cameraPosition, d), t = -b + sqrt(max(b * b - dot(cameraPosition, cameraPosition) + 11.5, 0.0)); vec3 P = cameraPosition + d * t;   // the walls, about as far as walls are
-  gl_FragColor = vec4(enc(min(textureLod(uEnv, vec2(u, v), uBlur).rgb, vec3(14.0)) * uGain + ballLight(P, -normalize(P)) * vec3(1.9, 1.7, 1.5)), 1.0);
+  vec3 c = min(textureLod(uEnv, vec2(u, v), uBlur).rgb, vec3(14.0)) * uGain;
+#ifdef ULTRA
+  if (uViewOn > 0.5) { vec4 w = roomLook(cameraPosition, d, 1.0); c = mix(c, w.rgb, w.a); }
+#endif
+  gl_FragColor = vec4(enc(c + ballLight(P, -normalize(P)) * vec3(1.9, 1.7, 1.5)), 1.0);
 }`;
 
 export class Gfx {
@@ -294,11 +339,11 @@ export class Gfx {
       up: q(UP_FRAG, { uTex: null, uAdd: null, uPx: V2(), uK: 0.6 }),
       dof: q(DOF_FRAG, { uTex: null, uPre: null, uPx: V2(), uLens: V4() }, { TAPS: 24 }),
       far: q(FAR_FRAG, { uTex: null, uPx: V2(), uR: 12 }, { TAPS: 40 }),
-      air: q(AIR_FRAG, { uProj: V4(), uCamWorld: new THREE.Matrix4() }, { AIR: 12, BLOCK_TAPS: 1, SOFT_TAPS: 1 }),
+      air: q(AIR_FRAG, { uTurn: 0, uProj: V4(), uCamWorld: new THREE.Matrix4() }, { AIR: 12, BLOCK_TAPS: 1, SOFT_TAPS: 1 }),
       tent: q(TENT_FRAG, { uTex: null, uPx: V2() }),
       final: q(FINAL_FRAG, { uTex: null, uPre: null, uPx: V2(), uBloom: null, uDof: null, uGrade: V4(), uShadowTint: new THREE.Color(), uHighTint: new THREE.Color(), uRes: V2(), uTime: 0, uExpo: 1, uLid: 0, uFade: 0, uBloomK: 0.05, uSoft: 0, uDream: 0, uFar: null, uAir: null, uAirK: 0, uSpecs: new THREE.Vector4(0, 1, 0, 0), uEyes: V4() }),
       fiber: q(FIBER_FRAG, {}),
-    };
+    }; this.q = q;
     for (const k of ['uSunDir', 'uSunColor', 'uSunVP', 'uSunMap', 'uSunDepth', 'uSunInfo', 'uSunOn', 'uLampPos', 'uLampColor', 'uLampVP', 'uLampMap', 'uLampDepth', 'uLampInfo', 'uLampOn', 'uLampSize', 'uGlowPos', 'uGlowColor', 'uCookie', 'uWin', 'uBall', 'uBallCol', 'uTime', 'uPre', 'uGI', 'uSH', 'uBounce', 'uScreen', 'uGIOn']) this.m.air.uniforms[k] = U[k];
     // the paper's grain, made once
     const f = new THREE.WebGLRenderTarget(512, 512, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping });
@@ -307,7 +352,7 @@ export class Gfx {
     this.stamp = new THREE.WebGLRenderTarget(64, 36, { depthBuffer: false, generateMipmaps: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); this.stampBuf = new Uint8Array(64 * 36 * 4); this.behind = null; this.where = null;
     // the room far behind everything
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(30, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false,
-      uniforms: { uEnv: U.uEnv, uEnvTurn: U.uEnvTurn, uGain: { value: new THREE.Color(1, 1, 1) }, uBlur: { value: 1.2 }, uBall: U.uBall, uBallCol: U.uBallCol },
+      uniforms: { uEnv: U.uEnv, uEnvTurn: U.uEnvTurn, uGain: { value: new THREE.Color(1, 1, 1) }, uBlur: { value: 1.2 }, uBall: U.uBall, uBallCol: U.uBallCol, uView: U.uView, uViewOn: U.uViewOn, uViewIn: U.uViewIn, uViewOut: U.uViewOut, uViewLamp: U.uViewLamp, uTime: U.uTime },
       vertexShader: 'varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * viewMatrix * vec4(position + cameraPosition, 1.0); }', fragmentShader: SKY_FRAG }));
     this.sky.frustumCulled = false; this.sky.renderOrder = 100; this.sky.layers.set(CLEAR); this.scene.add(this.sky);
     this.setTier(tier);
@@ -316,9 +361,12 @@ export class Gfx {
   pass(mat, target) { this.quad.material = mat; this.r.setRenderTarget(target); this.r.render(this.quadScene, this.quadCam); }
 
   setTier(i) {
-    const r = this.r;
+    const r = this.r, was = this.t;
     this.tier = Math.max(0, Math.min(TIERS.length - 1, i)); const t = this.t = TIERS[this.tier];
-    setTaps(t.block, t.soft);
+    setTaps(t.block, t.soft, !!t.ultra); if (!!t.ultra !== !!was?.ultra) { this.sky.material.defines = t.ultra ? { ULTRA: '' } : {}; this.sky.material.needsUpdate = true; this.view?.dispose(); this.view = t.ultra ? new View(this, 'assets/room/view.webp') : null;
+      // a screen that can show deeper reds than most gets them
+      const gl = r.getContext(); if ('drawingBufferColorSpace' in gl) { const p3 = !!t.ultra && matchMedia('(color-gamut: p3)').matches; gl.drawingBufferColorSpace = p3 ? 'display-p3' : 'srgb'; this.wide = p3 && gl.drawingBufferColorSpace === 'display-p3'; } }
+    if (t.ultra && !this.x) { this.x = new Ultra(this, this.q); const F = this.m.final; this.m.finalU = this.q(FINAL_FRAG, { uVel: null, uTile: null, uDust: null, uShut: 0, uWide: 0, uCrisp: 0.35, uTurn: 0 }, { ULTRA: '', SQ }); Object.assign(this.m.finalU.uniforms, F.uniforms); } if (!t.ultra && was?.ultra) { this.x.dispose(); this.x = null; this.sunRT2?.dispose(); this.sunRT2 = null; this.m.air.uniforms.uTurn.value = 0; U.uFrame.value = 0; }
     const def = (m, o) => { if (Object.keys(o).some(k => m.defines[k] !== o[k])) { Object.assign(m.defines, o); m.needsUpdate = true; } }; def(this.m.gi, { DIRS: t.dirs, STEPS: t.steps }); def(this.m.dof, { TAPS: t.dof }); def(this.m.air, { AIR: t.air });
     const shadow = n => {
       const d = new THREE.DepthTexture(n, n, THREE.UnsignedIntType); d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter;
@@ -329,24 +377,42 @@ export class Gfx {
     this.sunRT = shadow(t.sun); this.lampRT = shadow(t.lamp);
     U.uSunMap.value = this.sunRT.depthTexture; U.uSunDepth.value = this.sunRT.texture;
     U.uLampMap.value = this.lampRT.depthTexture; U.uLampDepth.value = this.lampRT.texture;
+    if (t.ultra) { this.sunRT2?.dispose(); this.sunRT2 = shadow(2560); U.uSunMap2.value = this.sunRT2.depthTexture; U.uSunDepth2.value = this.sunRT2.texture; }
     if (this.cssW) this.resize(this.cssW, this.cssH, this.dpr, true);
   }
 
   resize(w, h, dpr = 1, force = false) {
     this.cssW = w; this.cssH = h; this.dpr = dpr;
-    const H = Math.max(180, Math.round(Math.min(h * dpr, this.t.h) / 2) * 2), W = Math.round(H * w / h / 2) * 2;
-    if (!force && W === this.W && H === this.H) return;
-    this.W = W; this.H = H; const hw = this.hw = W >> 1, hh = this.hh = H >> 1;
+    // budget: how many million points this computer may draw for one picture (pace.js, only in ultra). If the screen has more, every picture is gathered from several smaller ones, down to three fifths of its size; below that it is shown smaller too
+    let high = Math.min(h * dpr, this.t.h); if (this.t.ultra && this.budget) { const k = Math.sqrt(this.budget * 1e6 / (high * high * w / h)); this.scale = Math.min(1, Math.max(0.6, Math.round(k * 20) / 20)); if (k < 0.6) high = Math.max(480, high * k / 0.6); }
+    const H = Math.max(180, Math.round(high / 2) * 2), W = Math.round(H * w / h / 2) * 2;
+    if (!force && W === this.W && H === this.H && this.scale === this.was) return; this.was = this.scale;
+    this.W = W; this.H = H; let hw = this.hw = W >> 1, hh = this.hh = H >> 1;
     this.r.setSize(W, H, false);
     for (const t of [this.main, this.pre, this.gi1, this.gi2, this.dof, this.dof2, this.far1, this.far2, this.air1, this.air2, ...(this.mips || []), ...(this.ups || [])]) t?.dispose();
+    this.mips = []; this.ups = []; this.fresh = !this.x || !this.x.t || this.x.W !== W || this.x.H !== H;
+    if (this.x) { this.main = this.pre = this.gi1 = this.gi2 = this.dof = this.dof2 = this.far1 = this.far2 = this.air1 = this.air2 = null; const k = this.scale ?? 1, w4 = v => Math.max(4, Math.round(v * k / 4) * 4), w = w4(W), h = w4(H); this.x.size(W, H, w, h, this.t.msaa); U.uScreen.value.set(w, h, w >> 1, h >> 1); U.uMip.value = Math.log2(w / W) - 0.4; return; } U.uMip.value = 0;
     const rt = (w, h, o = {}) => new THREE.WebGLRenderTarget(w, h, { type: HALF, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, generateMipmaps: false, ...o });
     this.main = rt(W, H, { depthBuffer: true, samples: this.t.msaa });
     this.pre = rt(hw, hh, { depthBuffer: true, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
     this.gi1 = rt(hw, hh); this.gi2 = rt(hw, hh); this.dof = rt(hw, hh); this.dof2 = rt(hw, hh);
-    this.far1 = rt(hw >> 1, hh >> 1); this.far2 = rt(hw >> 1, hh >> 1); this.air1 = rt(hw >> 1, hh >> 1); this.air2 = rt(hw >> 1, hh >> 1); this.mips = []; this.ups = [];
+    this.far1 = rt(hw >> 1, hh >> 1); this.far2 = rt(hw >> 1, hh >> 1); this.air1 = rt(hw >> 1, hh >> 1); this.air2 = rt(hw >> 1, hh >> 1);
     for (let i = 0, a = hw, b = hh; i < 6 && b >= 4; i++, a >>= 1, b >>= 1) { this.mips.push(rt(a, b)); this.ups.push(rt(a, b)); }
-    this.fresh = true;
     U.uScreen.value.set(W, H, hw, hh);
+  }
+
+  // The sun as a camera: it sees whatever it shines on. at, w: the middle of what it looks at, and half how wide. jx, jy: a part of a point aside
+  sunPass(k, at, w, rt, vp, info, jx = 0, jy = 0) {
+    const r = this.r, d = U.uSunDir.value, e = 2 * w / rt.width;
+    k.left = -w + jx * e; k.right = w + jx * e; k.top = w + jy * e; k.bottom = -w + jy * e; k.near = 0.1; k.far = 6.4; k.up.set(0, Math.abs(d.y) > 0.98 ? 0 : 1, Math.abs(d.y) > 0.98 ? 1 : 0);
+    k.position.copy(at).addScaledVector(d, 3.4); k.lookAt(at); k.updateMatrixWorld(); k.updateProjectionMatrix();
+    vp.multiplyMatrices(k.projectionMatrix, k.matrixWorldInverse); info.set(1 / rt.width, w * 2, k.far - k.near, info.w);
+    r.setClearColor(0xffffff, 1); this.swap('depth'); r.setRenderTarget(rt); r.clear(); r.render(this.scene, k);
+  }
+  lampPass(jx = 0, jy = 0) {
+    const r = this.r, k = this.lampCam, n = this.t.lamp; k.position.copy(U.uLampPos.value); k.up.set(0, 0, -1); k.lookAt(this.lampAim); k.updateMatrixWorld(); k.updateProjectionMatrix(); k.projectionMatrix.elements[8] += 2 * jx / n; k.projectionMatrix.elements[9] += 2 * jy / n;
+    U.uLampVP.value.multiplyMatrices(k.projectionMatrix, k.matrixWorldInverse); U.uLampInfo.value.set(1 / n, Math.tan(k.fov * Math.PI / 360), k.near, k.far);
+    r.setClearColor(0xffffff, 1); this.swap('depth'); r.setRenderTarget(this.lampRT); r.clear(); r.render(this.scene, k);
   }
 
   // hand every mesh the material this pass wants
@@ -357,20 +423,9 @@ export class Gfx {
     s.updateMatrixWorld(); c.updateMatrixWorld(); c.updateProjectionMatrix();
     this.list.length = 0;
     s.traverseVisible(o => { if (o.isMesh && o.material.userData?.pair) this.list.push([o, o.material]); });
-    r.setClearColor(0xffffff, 1);
-
-    if (U.uSunOn.value > 0.5) {
-      const k = this.sunCam, w = this.sunWide, d = U.uSunDir.value;
-      k.left = -w; k.right = w; k.top = w; k.bottom = -w; k.near = 0.1; k.far = 6.4; k.up.set(0, Math.abs(d.y) > 0.98 ? 0 : 1, Math.abs(d.y) > 0.98 ? 1 : 0);
-      k.position.copy(this.sunAt).addScaledVector(d, 3.4); k.lookAt(this.sunAt); k.updateMatrixWorld(); k.updateProjectionMatrix();
-      U.uSunVP.value.multiplyMatrices(k.projectionMatrix, k.matrixWorldInverse); U.uSunInfo.value.set(1 / this.t.sun, w * 2, k.far - k.near, U.uSunInfo.value.w);
-      this.swap('depth'); r.setRenderTarget(this.sunRT); r.clear(); r.render(s, k);
-    }
-    if (U.uLampOn.value > 0.5) {
-      const k = this.lampCam; k.position.copy(U.uLampPos.value); k.up.set(0, 0, -1); k.lookAt(this.lampAim); k.updateMatrixWorld(); k.updateProjectionMatrix();
-      U.uLampVP.value.multiplyMatrices(k.projectionMatrix, k.matrixWorldInverse); U.uLampInfo.value.set(1 / this.t.lamp, Math.tan(k.fov * Math.PI / 360), k.near, k.far);
-      this.swap('depth'); r.setRenderTarget(this.lampRT); r.clear(); r.render(s, k);
-    }
+    if (this.x) { this.x.render(dt); this.fresh = false; return; }
+    if (U.uSunOn.value > 0.5) this.sunPass(this.sunCam, this.sunAt, this.sunWide, this.sunRT, U.uSunVP.value, U.uSunInfo.value);
+    if (U.uLampOn.value > 0.5) this.lampPass();
     // shapes, at half size
     this.swap('pre'); r.setClearColor(0x000000, 0); c.layers.set(SOLID); r.setRenderTarget(this.pre); r.clear(); r.render(s, c);
     c.layers.set(SOLID); c.layers.enable(CLEAR);
@@ -398,15 +453,20 @@ export class Gfx {
     f.uLens.value.set(this.focus, this.aperture * this.hh, Math.min(0.05, this.aperture * 1.2 + 0.004) * this.hh, this.nearK); this.pass(M.dof, this.dof);
     const T = M.tent.uniforms; T.uTex.value = this.dof.texture; T.uPx.value.set(1 / this.hw, 1 / this.hh); this.pass(M.tent, this.dof2);
     // the light on its way through the air
-    const F = M.final.uniforms; F.uAirK.value = this.noAir ? 0 : L.air * 0.030; F.uAir.value = this.air2.texture;
-    if (F.uAirK.value > 0) { const p = c.projectionMatrix.elements, A = M.air.uniforms; U.uPre.value = this.pre.texture; A.uProj.value.set(1 / p[0], 1 / p[5], 0, 0); A.uCamWorld.value.copy(c.matrixWorld); this.pass(M.air, this.air1); T.uTex.value = this.air1.texture; T.uPx.value.set(1 / this.air1.width, 1 / this.air1.height); this.pass(M.tent, this.air2); }
-    F.uTex.value = this.main.texture; F.uPre.value = this.pre.texture; F.uPx.value.set(1 / this.W, 1 / this.H); F.uBloom.value = up.texture; F.uDof.value = this.dof2.texture; F.uGrade.value.set(L.sat, L.contrast, L.grain, L.vig);
-    F.uShadowTint.value.copy(L.shadow); F.uHighTint.value.copy(L.high); F.uTime.value = this.time; F.uExpo.value = L.expo; F.uLid.value = L.lid; F.uFade.value = L.fade; F.uBloomK.value = L.bloom; F.uSoft.value = L.soft; F.uDream.value = L.dream;
-    const G = L.specs, k = G?.k ?? 0; F.uEyes.value.set(k, G?.blur ?? 1, L.wet, 0); if (k > 0) F.uSpecs.value.set(G.y, G.z, G.roll, G.apart); F.uFar.value = this.far2.texture;
-    if (k > 0.001 || L.wet > 0.001) { const W = this.far1.width, H = this.far1.height, E = M.far.uniforms; E.uTex.value = this.mips[1].texture; E.uPx.value.set(1 / W, 1 / H); E.uR.value = H * 0.046 * (G?.far ?? 1); this.pass(M.far, this.far1); T.uTex.value = this.far1.texture; T.uPx.value.set(1 / W, 1 / H); this.pass(M.tent, this.far2); }
-    this.pass(M.final, null);
-    if (!this.peeking && (this.peekAt = (this.peekAt ?? 0) - Math.max(dt, 0.016)) <= 0) this.peek();
+    const F = M.final.uniforms, airK = this.noAir ? 0 : L.air * 0.030; F.uAirK.value = airK; F.uAir.value = this.air2.texture;
+    if (airK > 0) { const p = c.projectionMatrix.elements, A = M.air.uniforms; U.uPre.value = this.pre.texture; A.uProj.value.set(1 / p[0], 1 / p[5], 0, 0); A.uCamWorld.value.copy(c.matrixWorld); this.pass(M.air, this.air1); T.uTex.value = this.air1.texture; T.uPx.value.set(1 / this.air1.width, 1 / this.air1.height); this.pass(M.tent, this.air2); }
+    F.uDof.value = this.dof2.texture; this.finish({ tex: this.main.texture, bloom: up.texture, pre: this.pre.texture, far1: this.far1, far2: this.far2, mip: this.mips[1], dt });
     this.fresh = false;
+  }
+  // the last step: glasses, glow, colours, eyelids
+  finish({ tex, bloom, pre, vel, tile, dust, far1, far2, mip, dt }) {
+    const L = this.look, M = this.m, F = M.final.uniforms, T = M.tent.uniforms, last = vel ? M.finalU : M.final; if (vel) { const u = last.uniforms; u.uVel.value = vel; u.uTile.value = tile; u.uDust.value = dust; u.uWide.value = this.wide ? 1 : 0; u.uShut.value = dt > 0 && !this.noDrag ? Math.min(1, (this.shutter ?? 1 / 66) / dt) : 0; u.uTurn.value = U.uFrame.value; }
+    F.uTex.value = tex; F.uPre.value = pre; F.uPx.value.set(1 / this.W, 1 / this.H); F.uBloom.value = bloom; F.uGrade.value.set(L.sat, L.contrast, L.grain, L.vig);
+    F.uShadowTint.value.copy(L.shadow); F.uHighTint.value.copy(L.high); F.uTime.value = this.time; F.uExpo.value = L.expo; F.uLid.value = L.lid; F.uFade.value = L.fade; F.uBloomK.value = L.bloom; F.uSoft.value = L.soft; F.uDream.value = L.dream;
+    const G = L.specs, k = G?.k ?? 0; F.uEyes.value.set(k, G?.blur ?? 1, L.wet, 0); if (k > 0) F.uSpecs.value.set(G.y, G.z, G.roll, G.apart); F.uFar.value = far2.texture;
+    if (k > 0.001 || L.wet > 0.001) { const W = far1.width, H = far1.height, E = M.far.uniforms; E.uTex.value = mip.texture; E.uPx.value.set(1 / W, 1 / H); E.uR.value = H * 0.046 * (G?.far ?? 1); this.pass(M.far, far1); T.uTex.value = far1.texture; T.uPx.value.set(1 / W, 1 / H); this.pass(M.tent, far2); }
+    this.pass(last, null);
+    if (!this.peeking && (this.peekAt = (this.peekAt ?? 0) - Math.max(dt, 0.016)) <= 0) this.peek(last);
   }
   // What comes next is handed to the graphics card in the quiet moments, a little in every frame: its programs, its pictures, its paper.
   // By the time a hand takes hold of the page nothing is missing any more. alive: is it still wanted?
@@ -414,17 +474,17 @@ export class Gfx {
     const M = [], T = new Set(), r = this.r, q = this.jobs ??= []; root.traverse(o => { if (!o.isMesh || !o.material?.uniforms) return; M.push(o); for (const u of Object.values(o.material.uniforms)) if (u.value?.isTexture && !u.value.isRenderTargetTexture && !u.value.isDepthTexture && u.value.image) T.add(u.value); });
     const cam = this.warmCam ??= (() => { const c = new THREE.PerspectiveCamera(); c.layers.enableAll(); return c; })(), tiny = this.tiny ??= new THREE.WebGLRenderTarget(4, 4, { type: HALF, depthBuffer: true, generateMipmaps: false }), job = f => q.push(() => { if (alive()) f(); });
     const dress = (L, kind, f) => { const was = L.map(o => o.material); L.forEach(o => { const p = o.material.userData.pair; if (kind && p) o.material = p[kind]; }); try { f(); } finally { L.forEach((o, i) => { o.material = was[i]; }); } };
-    for (const kind of ['depth', 'pre', null]) job(() => dress(M, kind, () => r.compile(root, cam, this.scene)));
+    for (const kind of this.t.ultra ? ['depth', 'vel', 'flux', null] : ['depth', 'pre', null]) job(() => dress(M, kind, () => r.compile(root, cam, this.scene)));
     for (const t of T) job(() => r.initTexture(t));
-    const size = g => { let n = g.index?.array.byteLength ?? 0; for (const k in g.attributes) n += g.attributes[k].array?.byteLength ?? 0; return n; }; let L = [], n = 0; const flush = () => { if (!L.length) return; const l = L; L = []; n = 0; job(() => dress(l, 'pre', () => { r.setRenderTarget(tiny); for (const o of l) { const v = o.visible, f = o.frustumCulled, k = o.children; o.visible = true; o.frustumCulled = false; o.children = []; r.render(o, cam); o.visible = v; o.frustumCulled = f; o.children = k; } r.setRenderTarget(null); })); };
+    const size = g => { let n = g.index?.array.byteLength ?? 0; for (const k in g.attributes) n += g.attributes[k].array?.byteLength ?? 0; return n; }; let L = [], n = 0; const flush = () => { if (!L.length) return; const l = L; L = []; n = 0; job(() => dress(l, this.t.ultra ? 'vel' : 'pre', () => { r.setRenderTarget(tiny); for (const o of l) { const v = o.visible, f = o.frustumCulled, k = o.children; o.visible = true; o.frustumCulled = false; o.children = []; r.render(o, cam); o.visible = v; o.frustumCulled = f; o.children = k; } r.setRenderTarget(null); })); };
     for (const o of M) { L.push(o); n += size(o.geometry); if (n > 4e5 || L.length > 9) flush(); } flush();
   }
   work(ms = 2.5) { const q = this.jobs; if (!q?.length) return; const t = performance.now(); do q.shift()(); while (q.length && performance.now() - t < ms); }
 
   // how bright it is where the words float (0..1): the finished picture once more, small as a postage stamp,
   // read back a few times a second and without ever waiting for the graphics card
-  peek() {
-    const W = 64, H = 36, r = this.r; this.peekAt = 0.22; this.pass(this.m.final, this.stamp); r.setRenderTarget(null); this.peeking = true;
+  peek(last = this.m.final) {
+    const W = 64, H = 36, r = this.r; this.peekAt = 0.22; this.pass(last, this.stamp); r.setRenderTarget(null); this.peeking = true;
     r.readRenderTargetPixelsAsync(this.stamp, 0, 0, W, H, this.stampBuf).then(b => {
       let s = 0, n = 0; for (const [x0, y0, x1, y1] of this.where?.() ?? [[0.3, 0.04, 0.7, 0.16]]) for (let y = Math.max(0, Math.floor(y0 * H)); y < Math.min(H, Math.ceil(y1 * H)); y++) for (let x = Math.max(0, Math.floor(x0 * W)); x < Math.min(W, Math.ceil(x1 * W)); x++) { const i = ((H - 1 - y) * W + x) * 4; s += b[i] * 0.30 + b[i + 1] * 0.59 + b[i + 2] * 0.11; n++; }
       if (n) this.behind = s / n / 255;

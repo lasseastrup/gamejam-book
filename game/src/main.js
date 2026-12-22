@@ -6,12 +6,16 @@ import { Foley } from './play/foley.js';
 import { Score } from './play/score.js';
 import { Foxes, LAIRS, face } from './play/foxes.js';
 import { PAGES, nr, named } from './play/pages.js';
+import { Pace, strong } from './play/pace.js';
+import { ULTRA } from './core/gfx.js';
 
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.search), touch = matchMedia('(pointer: coarse)').matches, small = Math.min(innerWidth, innerHeight) < 520;
 const store = { get: k => { try { return JSON.parse(localStorage.getItem('omt.' + k)); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem('omt.' + k, JSON.stringify(v)); } catch { /* private window */ } } };
 const load = p => $('load').style.setProperty('--p', p);
 
-const st = new Stage({ canvas: $('gl'), words: $('words'), ui: { yours: $('yours'), lure: $('lure'), title: $('title'), menu: $('menu'), end: $('end') }, tier: q.has('q') ? +q.get('q') : touch ? (small ? 1 : 2) : 2, params: q });
+// a computer gets ultra if it can (pace.js), a phone or a tablet never: it would be warm and empty in an hour. ?q=0..4 decides it by hand
+const able = touch || q.has('q') ? null : strong(store);
+const st = new Stage({ canvas: $('gl'), words: $('words'), ui: { yours: $('yours'), lure: $('lure'), title: $('title'), menu: $('menu'), end: $('end') }, tier: q.has('q') ? +q.get('q') : touch ? (small ? 1 : 2) : able.ok ? ULTRA : 2, params: q });
 let blank = false; window.game = st; st.store = store; st.reads = store.get('reads') ?? 0; st.foxes = new Foxes(st, store); const size = () => { const r = $('frame').getBoundingClientRect(); st.gfx.resize(r.width, r.height, Math.min(devicePixelRatio || 1, 2)); st.hands.w = r.width; st.hands.h = r.height; blank = true; const u = Math.min(r.width / 100, r.height / 56.25), D = document.documentElement.style; D.setProperty('--u', u + 'px');
   D.setProperty('--off', Math.max(0, r.width / 2 + Math.min(u * 68, Math.max(r.width - 290, r.width * 0.58)) / 2 + 10 - $('menu').offsetLeft) + 'px'); };       // on a small screen the words float a little further left, clear of the buttons
 addEventListener('resize', size); size(); load(0.1);
@@ -29,8 +33,10 @@ let dark = null, push = 0; st.dark = (dt = 1) => {
 // held upright, a phone only asks to be turned (see #rotate). The story waits, as it does behind another app and behind the list of pages
 const upright = matchMedia('(orientation: portrait) and (max-width: 820px) and (pointer: coarse)'), over = $('pages'), away = () => document.hidden || upright.matches || over.classList.contains('on');
 // quality follows the machine: slower than 27 frames a second for a while, one step down. On a big screen that is never late: once, one step up, and back if it can't keep up
+const pace = able?.ok ? new Pace(st, store, able.card) : null; let busy = false;
 let slow = 0, last = 0, warm = 0, up = touch || q.has('q') || store.get('big') === false ? 2 : 0, beat = 0; const D = [], loop = t => {
-  requestAnimationFrame(loop); const dt = Math.min(0.1, (t - last) / 1000 || 0.016); last = t; if (away()) { if (blank && !document.hidden) { blank = false; st.draw(0.001); } return; } blank = false; st.tick(dt); st.draw(dt); st.dark(dt);
+  requestAnimationFrame(loop); const dt = Math.min(0.1, (t - last) / 1000 || 0.016); last = t; if (busy) return; if (away()) { if (blank && !document.hidden) { blank = false; st.draw(0.001); } return; } blank = false; st.tick(dt); st.draw(dt); st.dark(dt);
+  if (st.gfx.tier === ULTRA) { pace?.tick(dt); return; }
   if (++warm > 90 && !q.has('q')) { slow = dt > 0.037 ? slow + dt : Math.max(0, slow - dt * 0.7); if (slow > 2.2 && st.gfx.tier > 0) { st.gfx.setTier(st.gfx.tier - 1); slow = 0; warm = 0; up = 2; } }
   if (up < 2 && warm > 60 && D.push(dt) >= 90) { D.sort((a, b) => a - b); const m = D[45], late = D[84]; D.length = 0; if (up === 0) { if (m < 0.0175 && late < m * 1.35 && st.gfx.tier === 2 && st.gfx.cssH * st.gfx.dpr > 1050) { up = 1; beat = m; st.gfx.setTier(3); } } else if (m > Math.max(beat * 1.3, 0.0172)) { up = 2; store.set('big', false); st.gfx.setTier(2); } }
 };
@@ -77,6 +83,6 @@ let begun = false; const soon = async () => {
 st.room.year(place > 0 ? place : from, true); st.begin = async () => { begun = true; W.hidden = true; if (place > 0) await scripts.open(st, place); st.run(place > 0 ? place : from, scripts); }; st.book.mend(Math.min(7, st.reads));
 // shut, and on the table again. A little more worn than it was
 st.restart = () => { going = false; st.said = 0; st.foley.to('cover', 3); st.book.mend(Math.min(7, st.reads)); st.book.cover.uniforms.uFoil && (st.book.cover.uniforms.uFoil.value = coverFoil(st.reads, st.foxes.n)); st.book.set(-1); st.room.year(-1); if (st.room.old) st.blink(); st.need(0); scripts.title(st); $('menu').classList.remove('on'); $('title').classList.add('on'); st.begin = () => { st.run(-1, scripts); }; };
-load(1); st.tick(0.016); if (!q.has('sim')) st.draw(0.016); $('load').classList.add('done');
+load(0.9); st.tick(0.016); if (!q.has('sim')) { busy = true; await pace?.start().catch(() => {}); st.draw(0.016); busy = false; } load(1); $('load').classList.add('done');
 if (q.has('auto')) start(false); else { $('title').classList.add('on'); soon(); }
 window.ready = true;

@@ -17,18 +17,57 @@ const pic = async (url, srgb) => {
   try { const i = await createImageBitmap(b, o); t = new THREE.Texture(i); t.onUpdate = () => { t.onUpdate = null; i.close?.(); }; } catch { t = await TL.loadAsync(url); }
   t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 4; t.needsUpdate = true; return t;
 };
-export const figures = { base: 'assets/figures/', list: null, max: 0 };      // max: no picture longer than this (a small screen has no use for more, and a small memory neither)
+// max: no picture longer than this (a small screen has no use for more, and a small memory neither). fine: ultra, where everybody has a rounder outline, and
+// whoever comes near gets a larger picture as soon as it has arrived (nobody waits for it). swap: puts it in place in a quiet moment
+export const figures = { base: 'assets/figures/', list: null, max: 0, fine: () => false, swap: (t, f) => f() };
+// the large pictures travel together, one packet for every part of the book (tools/figures/big.py writes them, and reads this list)
+export const PACKS = [
+  'face-away face-boo face-tender face-tongue mum-head mum-hands mum-read dad-putdown dad-up kid-fly kid-awake kid-asleep fox-jump',
+  'kiss-person kiss-you dance dance-parents',
+  'hands-hold newborn your-arms grandkid-pull',
+  'armchair bookshelf floorlamp kid2-door you-old-shout grandkid-fly',
+  'old-two nightlamp oak mum-laugh band',
+  'fox-old',
+].map(s => s.split(' '));
+const packs = new Map(), bytes = s => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; };
+async function larger(id, f) {
+  const n = PACKS.findIndex(p => p.includes(id)); if (n < 0) return; if (!packs.has(n)) packs.set(n, fetch(`${figures.base}big${n + 1}.json`).then(r => r.ok ? r.json() : null).catch(() => null));
+  const two = (await packs.get(n))?.[id]; if (!two || !f.on || !figures.fine()) return;
+  const pics = await Promise.all(two.map(s => createImageBitmap(new Blob([bytes(s)], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })));
+  [f.art, f.nrm].forEach((t, i) => figures.swap(t, () => { if (!f.on) { pics[i].close?.(); return; } t.dispose(); t.source = new THREE.Source(pics[i]); t.anisotropy = 8; t.onUpdate = () => { t.onUpdate = null; pics[i].close?.(); }; t.needsUpdate = true; }));
+}
 
 export async function loadFigure(id) {
   if (cache.has(id)) return cache.get(id);
   const p = (async () => {
     const b = figures.base + id, [d, art, nrm] = await Promise.all([fetch(b + '.json').then(r => { if (!r.ok) throw new Error('no figure ' + id); return r.json(); }), pic(b + '.webp', true), pic(b + '_n.webp', false)]);
-    return { id, d, art, nrm, geos: new Map() };
+    const f = { id, d, art, nrm, geos: new Map(), on: true }; if (figures.fine()) f.more = larger(id, f).catch(() => {}); return f;
   })();
   cache.set(id, p); return p;
 }
-export async function forget(ids) { for (const id of ids) { const p = cache.get(id); if (!p) continue; cache.delete(id); const f = await p.catch(() => null); if (f) { f.art.dispose(); f.nrm.dispose(); for (const g of f.geos.values()) g.dispose(); } } }
+// everybody who is there, in their larger pictures: for whoever takes photographs
+export async function settled() { for (const p of [...cache.values()]) await (await p.catch(() => null))?.more; }
+export async function forget(ids) { for (const id of ids) { const p = cache.get(id); if (!p) continue; cache.delete(id); const f = await p.catch(() => null); if (f) { f.on = false; f.art.dispose(); f.nrm.dispose(); for (const g of f.geos.values()) g.dispose(); } } }
 
+// The outline of somebody who is seen from very near: every side of it becomes three, on a curve that runs through its neighbours too. Real corners stay corners
+export function rounder(d) {
+  const q0 = u16(d.p), tri = u16(d.t), nr = d.rings.reduce((s, r) => s + r[1], 0), q = [], rings = [], mids = new Map(), X = i => q0[i * 3] * d.w, Y = i => q0[i * 3 + 1], at = new Int32Array(d.n), key = (a, b) => a * 65536 + b;
+  for (const [s, len] of d.rings) {
+    const start = q.length / 3, end = i => s + (i % len + len) % len, sharp = i => { const a = end(i - 1), b = end(i), c = end(i + 1), ux = X(b) - X(a), uy = Y(b) - Y(a), vx = X(c) - X(b), vy = Y(c) - Y(b); return ux * vx + uy * vy < 0.80 * Math.hypot(ux, uy) * Math.hypot(vx, vy); }, long = (a, b) => Math.hypot(X(b) - X(a), Y(b) - Y(a)) || 1;
+    for (let i = 0; i < len; i++) {
+      const [z, a, b, c] = [end(i - 1), end(i), end(i + 1), end(i + 2)], L = long(a, b), way = (u, v, k) => [(X(v) - X(u)) * k, (Y(v) - Y(u)) * k], A = sharp(i) ? way(a, b, 1) : way(z, b, L / (long(z, a) + L)), B = sharp(i + 1) ? way(a, b, 1) : way(a, c, L / (L + long(b, c)));
+      at[a] = q.length / 3; q.push(q0[a * 3], q0[a * 3 + 1], q0[a * 3 + 2]); const m = [];
+      for (const t of [1 / 3, 2 / 3]) { const u = 1 - t, h0 = u * u * (1 + 2 * t), h1 = u * u * t, h2 = t * t * (3 - 2 * t), h3 = -t * t * u; m.push(q.length / 3); q.push((h0 * X(a) + h1 * A[0] + h2 * X(b) + h3 * B[0]) / d.w, h0 * Y(a) + h1 * A[1] + h2 * Y(b) + h3 * B[1], q0[a * 3 + 2] * u + q0[b * 3 + 2] * t); }
+      mids.set(key(a, b), m); mids.set(key(b, a), [m[1], m[0]]);
+    }
+    rings.push([start, len * 3]);
+  }
+  for (let i = nr; i < d.n; i++) { at[i] = q.length / 3; q.push(q0[i * 3], q0[i * 3 + 1], q0[i * 3 + 2]); }
+  // a triangle at the edge is cut up like a cake, from the corner across
+  const I = [], cut = (a, b, c, ab, bc, ca) => { if (ab) { cut(c, a, ab[0], ca, null, null); I.push(c, ab[0], ab[1]); cut(c, ab[1], b, null, null, bc); } else if (bc) cut(b, c, a, bc, ca, null); else if (ca) cut(c, a, b, ca, null, null); else I.push(a, b, c); };
+  for (let i = 0; i < tri.length; i += 3) { const a = tri[i], b = tri[i + 1], c = tri[i + 2], e = (u, v) => u < nr && v < nr ? mids.get(key(u, v)) ?? null : null; cut(at[a], at[b], at[c], e(a, b), e(b, c), e(c, a)); }
+  return { w: d.w, n: q.length / 3, rings, q, tri: I };
+}
 // A figure's outline with no more points in it than somebody of its size needs (nowhere further than tol from the real one), and the triangles
 // that fill it and nothing more: for its back, which is flat, and for the shadow it throws, which is a flat card's
 function outlines(d, X, Yy, tol) {
@@ -42,9 +81,9 @@ function outlines(d, X, Yy, tol) {
 }
 // Build the mesh. h: how tall it is in the book. card: only the flat card that throws its shadow
 function build(f, h, { flip = false, deep = 1, back = ink.white, t = 0.006, card = false } = {}) {
-  const { d } = f, q = u16(d.p), tri = u16(d.t), n = d.n, w = h * d.w, P = [], N = [], UV = [], A = [], C = [], E = [], I = [], bc = new THREE.Color(back), sx = flip ? -1 : 1;
+  const d = figures.fine() && !card ? f.round ??= rounder(f.d) : f.d, q = d.q ?? u16(d.p), tri = d.tri ?? u16(d.t), n = d.n, w = h * d.w, P = [], N = [], UV = [], A = [], C = [], E = [], I = [], bc = new THREE.Color(back), sx = flip ? -1 : 1;
   const X = i => (q[i * 3] / 65535 - 0.5) * w * sx, Yy = i => q[i * 3 + 1] / 65535 * h, Z = i => q[i * 3 + 2] / 65535 * 0.2 * h * deep;
-  const rim = new Map(), { rings, way, flat } = outlines(d, X, Yy, 0.0007);
+  const rim = new Map(), { rings, way, flat } = outlines(d, X, Yy, d.q ? 0.00025 : 0.0007);
   if (!card) {
     for (let i = 0; i < n; i++) { P.push(X(i), Yy(i), Z(i) + t / 2); N.push(0, 0, 1); UV.push(X(i), Yy(i)); A.push(q[i * 3] / 65535, 1 - q[i * 3 + 1] / 65535); C.push(1, 1, 1, 0.8); E.push(0); }
     for (let i = 0; i < tri.length; i += 3) if (flip) I.push(tri[i], tri[i + 2], tri[i + 1]); else I.push(tri[i], tri[i + 1], tri[i + 2]);
