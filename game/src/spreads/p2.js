@@ -14,6 +14,8 @@ export const p2 = {
   hour: 10.4, light: LIGHT, shot: { p: [0.0, 0.50, 2.18], t: [0.16, 0.53, 0.0], fov: 37, ap: 0.016 },
   build(S) {
     const K = kitchen(S, { tissue: null });
+    // somebody is outside, looking in
+    S.hide(K.v.left, { x: K.wx + 0.105, y: K.wy - 0.058, z: -0.030 }, { h: 0.185, hop: 0.05 });
     // ---- the table, for scale: it is as tall as you are
     const T = S.card(-1, { z: 0.40, a: KA }), tx = -0.70; S.put(T, [cut(rect(0.50, 0.024, tx, 0.235, 0.01), { t: 0.016, z: 0.02 }), cut(rect(0.44, 0.04, tx, 0.198), { z: 0.012 }), ...[-0.2, 0.2].map(x => cut(poly([[tx + x - 0.016, 0], [tx + x + 0.016, 0], [tx + x + 0.021, 0.2], [tx + x - 0.021, 0.2]]), { z: 0.014, t: 0.012 })), at(thing('bowl', 0.95), tx + 0.05, 0.257, 0.03), ...[[0.0, 0.05, 0.035], [0.1, 0.045, 0.033], [0.05, 0.078, 0.036]].map(([x, y, r]) => cut(circ(r, tx + x, 0.257 + y + 0.045), { z: 0.022 })), at(thing('mug', 0.7), tx - 0.15, 0.257, 0.03)]);
     S.put(T, chair(0.40).map(g => at(g, tx - 0.32, 0, -0.01)));

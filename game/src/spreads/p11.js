@@ -28,7 +28,7 @@ export const p11 = {
     frame(-0.62, 0.575, 0.10, 0.125, 'kid2-swing', 0.118); frame(-0.455, 0.60, 0.125, 0.10, 'newborn', 0.088, { dy: 0.006 }); frame(-0.30, 0.545, 0.10, 0.13, 'dad-carry', 0.122); frame(-0.145, 0.60, 0.10, 0.11, 'dance', 0.100);
     // ---- the two of you in the big chair
     const ch = S.card(-1, { z: 0.02, a: A }), chair = S.put(ch, S.person('armchair', 0.60, { tint: ink.red }), { x: -0.50 }), sh = S.card(-1, { z: -0.075, a: A }); S.put(sh, S.person('bookshelf', 0.70, { tint: ink.white }), { x: -0.955 }); const lc = S.card(-1, { z: -0.055, a: A }), lampF = S.put(lc, S.person('floorlamp', 0.60, { tint: ink.white }), { x: -0.155 }); void lampF;
-    const heart = new THREE.Group(); lc.userData.soft.add(heart); heart.position.set(-0.155, 0.50, 0.04); S.glow(heart, [0.30, 0.19, 0.08], 0.7); const cc = S.card(1, { z: 0.02, a: A }); S.put(cc, S.person('cat', 0.17, { tint: ink.white }), { x: 0.555 });
+    const heart = new THREE.Group(); lc.userData.soft.add(heart); heart.position.set(-0.155, 0.50, 0.04); S.glow(heart, [0.30, 0.19, 0.08], 0.7); const cc = S.card(1, { z: 0.02, a: A }); S.put(cc, S.person('cat', 0.17, { tint: ink.white }), { x: 0.555 }); S.hide(cc, { x: 0.612, y: 0.018, z: -0.026 }, { h: 0.185, r: 0.09, hop: 0.09, deep: 0.4 });
     // ---- the door, and who is behind it
     S.put(v.right, [cut(rect(DW + 0.07, DH + 0.01, DX, 0.030), { color: 0xffe9c4, thin: 1.4, t: 0.003, z: -0.044 })]); const hall = v.right.userData.soft, back = paper({}); void hall;
     const who = new THREE.Group(); v.right.userData.soft.add(who); who.position.set(DX + 0.01, 0.030, -0.030); const kid = S.person('kid2-door', 0.505, { tint: ink.orange, deep: 0.45 }); who.add(kid);

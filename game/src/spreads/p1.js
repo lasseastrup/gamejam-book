@@ -42,7 +42,7 @@ export const p1 = {
     const cr = S.v({ z: 0.70, a: 88 }, [cut(rect(2.1, 0.035, 0, 0.255, 0.016), { t: 0.018 }), cut(rect(2.1, 0.03, 0, 0.02), { t: 0.014 }), ...Array.from({ length: 15 }, (_, i) => cut(rect(0.026, 0.25, -0.98 + i * 0.14, 0.02, 0.01), { t: 0.012, z: -0.004 })), ...[-1.05, 1.05].flatMap(x => [cut(rect(0.05, 0.34, x, 0, 0.012), { t: 0.02 }), cut(circ(0.036, x, 0.365), { t: 0.02 })])]); void cr;
     const feet = [-1, 1].map(s => { const c = S.card(s, { z: 0.86, a: 88 }), g = new THREE.Group(); g.position.set(s * 0.085 - 0.02, 0.0, 0); (S.put(c, cut(rect(0.001, 0.001, s * 0.1, 0))), c.userData.soft).add(g); const f = piece([cut(blob([[-0.045, 0], [0.045, 0], [0.05, 0.12], [0.072, 0.19], [0.066, 0.255], [0.02, 0.285], [-0.03, 0.275], [-0.055, 0.22], [-0.045, 0.12]]), { color: ink.red, t: 0.010 }), cut(blob([[-0.036, 0.13], [0.04, 0.13], [0.06, 0.2], [0.052, 0.25], [0.016, 0.273], [-0.024, 0.262], [-0.044, 0.215]]), { color: ink.red, z: 0.014, t: 0.012 }), cut(blob([[-0.022, 0.15], [0.026, 0.15], [0.042, 0.2], [0.034, 0.24], [0.012, 0.255], [-0.014, 0.246], [-0.03, 0.21]]), { color: ink.red, z: 0.028, t: 0.012 }), cut(rect(0.092, 0.03, 0, 0.055, 0.012), { color: ink.white, z: 0.012, t: 0.012 })]); f.scale.x = s; g.add(f); g.rotation.z = -s * 0.16; f.scale.set(s * 0.62, 0.62, 0.62); return g; });
     // the fox, before he had a book: a toy on the shelf
-    const fox = S.put(v.left, S.person('fox-jump', 0.13, { tint: ink.orange }), { x: -0.215, y: 0.506, z: 0.055 }); let foxy = 0; S.tap(fox, 0.1, () => { foxy = 1; S.st.sfx('fox'); });
+    S.hide(v.left, { x: -0.215, y: 0.506, z: 0.055 }, { h: 0.13, r: 0.1, deep: 1 });
 
     let notch = 0, turn = 0, tv = 0;
     // the rim can be turned by hand as well: another face clicks into place
@@ -58,7 +58,7 @@ export const p1 = {
       if (!grab.held && grab.t > 0.9 && grab.goal === null) { holdT += dt; if (holdT > (go.keep ?? 1.5)) { grab.goal = 0; holdT = 0; } } else if (grab.held) holdT = 0;
       kick = max(0, kick - dt * 0.55); feet.forEach((f, i) => { f.rotation.z = -(i ? 1 : -1) * 0.16 + sin(t * 21 + i * 2.4) * 0.22 * kick; f.position.y = 0.02 * kick * abs(sin(t * 17 + i)); });
       breeze *= Math.exp(-dt * 0.5); hang.forEach((g, i) => { g.rotation.y = sin(t * (1.1 + i * 0.23) + i) * (0.12 + 0.75 * breeze); g.rotation.z = sin(t * (1.9 + i * 0.31) + i * 2) * 0.09 * breeze; });
-      foxy = max(0, foxy - dt * 0.8); fox.rotation.z = sin(foxy * 22) * foxy * 0.24; void laugh;
+      void laugh;
     });
     const near = { p: [0.03, 0.36, 1.62], t: [0.32, 0.628, 0.28], f: [0.36, 0.5, 0.32], fov: 37, ap: 0.024 };
     return {

@@ -40,11 +40,11 @@ S.put(S.card(-1, { z: -0.25, a: 74 }), [...bike(0.46).map(g => at(g, -0.236, 0.0
     const pose = () => { const q = smooth(clamp01(u)), e = E * u, ho = RH * sin(e), vo = RH * (1 - cos(e)); for (const a of [y, p]) { const wx = - a.s * ho + a.s * lerp(0.128, a.s < 0 ? 0.002 : 0.006, q) + (a.s < 0 ? 0.012 : -0.010) * tilt * q, wy = ML - vo, r = a.s * lerp(-0.07, 0.02, q) + (a.s < 0 ? -0.17 : -0.13) * tilt * q, c = cos(e), s = sin(e) * a.s; a.g.position.x = wx * c + wy * s; a.g.position.y = -wx * s + wy * c; a.g.rotation.z = r - e * a.s; } }; pose();
     const hold = S.grab({ sound: 'drag', reach: 0.20, wide: 1.5, weight: 0.10, stiff: 40, damp: 10, rest: 'back', at: t => S.w(S.j.g, (hold?.side ?? 1) * lerp(0.32, 0.17, t), 0.46, 0.12), spots: () => [-1, 1].map(s => S.w(S.j.g, s * lerp(0.32, 0.17, hold.t), 0.46, 0.12)), take: () => { const h = st.hands, c = h.screen(S.w(S.j.g, 0, 0.46, 0.12)); hold.side = h.p.x < c.x ? -1 : 1; }, lureAt: k => S.w(S.j.g, lerp(0.32, 0.17, k), 0.46, 0.12), set: t => { u = t; pose(); st.book.squeeze(E * t); } }); hold.side = 1;
     // the fox keeps dry behind the fence
-    const fc = S.card(1, { z: -0.05, a: A }), fox = S.put(fc, S.person('fox-jump', 0.20, { tint: ink.orange }), { x: 0.80, y: 0.13 }); let foxy = 0; S.tap(fox, 0.1, () => { foxy = 1; st.sfx('fox'); }, 0.1);
+    const fc = S.card(1, { z: -0.05, a: A }); S.hide(fc, { x: 0.80, y: 0.13 }, { h: 0.20, r: 0.1, hop: 0.06, deep: 1 });
     S.every.push((dt, t) => {
       tv += ((tg - tilt) * 60 - tv * 13) * dt; tilt += tv * dt; if (abs(tv) > 0.001) pose(); laugh = max(0, laugh - dt * 0.22); const j = laugh * 0.010; y.f.position.y = y.y0 + j * abs(sin(t * 13)); p.f.position.y = p.y0 + j * abs(sin(t * 12 + 1)); y.f.rotation.z = laugh * 0.05 * sin(t * 6.5); p.f.rotation.z = -laugh * 0.045 * sin(t * 6.1 + 0.6);
       ring2 *= Math.exp(-dt * 1.1); bell.rotation.z = sin(t * 47) * ring2 * 0.35; [...fr, ...vr].forEach((m, i) => { if (m) m.rotation.z = sin(t * 0.9 + i) * 0.006 + push * 0.02 * sin(t * 5 + i); }); push *= Math.exp(-dt * 1.4);
-      warm += ((0.7 + 0.6 * smooth(clamp01(u))) - warm) * min(1, dt * 3); gl.k = warm; foxy = max(0, foxy - dt * 0.8); fox.position.y = 0.13 + 0.05 * abs(sin(foxy * 9)) * foxy; fox.rotation.z = sin(foxy * 20) * foxy * 0.2;
+      warm += ((0.7 + 0.6 * smooth(clamp01(u))) - warm) * min(1, dt * 3); gl.k = warm;
     });
     return {
       hold, y, p, bell, async play(st) {

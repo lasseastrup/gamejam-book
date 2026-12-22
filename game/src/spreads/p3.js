@@ -51,9 +51,10 @@ export const p3 = {
     let drowsy = 0;
     S.every.push((dt, t) => {
       st.score?.mix('p3', { cut: 240 * 2 ** (6.3 * (1 - st.gfx.look.lid)), vol: 0.95 - 0.40 * drowsy, rate: 1 - 0.055 * drowsy }, 0.15);      // the box runs down, and so do you
-      const open = mode === 'leaf' ? clamp01(leaf.t - 4) : u, goal = open > 0.6 ? 1 : 0; foxV += ((goal - foxT) * 190 - foxV * 9.5) * dt; foxT += foxV * dt; if (goal && !hop) { hop = 1; st.sfx('fox'); } if (!goal) hop = 0;
+      const open = mode === 'leaf' ? clamp01(leaf.t - 4) : u, goal = open > 0.6 ? 1 : 0; foxV += ((goal - foxT) * 190 - foxV * 9.5) * dt; foxT += foxV * dt; if (goal && !hop) { hop = 1; st.sfx('fox'); if (S.open > 0.9) st.foxes.find(S.i, { quiet: true }); } if (!goal) hop = 0;
       fx.fox.scale.set(1 + (1 - foxT) * 0.10, max(0.05, foxT), 1); fx.fox.rotation.z = sin(t * 2.2) * 0.02 + foxV * 0.012; B.mum.rotation.z = sin(t * 0.7) * 0.008; void gl;
     });
+    S.tap(fx.fox, 0.13, () => { foxV += 9; st.sfx('fox'); }, 0.12, () => foxT > 0.7);
     // where the camera goes to be in front of the little bed as it was in front of this one
     const inside = (s, d = 1) => { const q = mini.joints[0].g, f = a => { const v = q.localToWorld(new THREE.Vector3(...a)); return [v.x, v.y - st.book.gut, v.z]; }; const p = f(s.p), t = f(s.t); return { ...s, p: p.map((x, i) => lerp(s.p[i], x, d)), t: t.map((x, i) => lerp(s.t[i], x, d)), ap: s.ap * lerp(1, 0.35, d) }; };
     const lid = (a, b, d) => st.tween(d, p => { st.gfx.look.lid = lerp(a, b, p); });

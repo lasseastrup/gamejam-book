@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { cut, put, circ, rect, poly, blob, star, ink, piece, reseed, rr } from '../paper/sheet.js';
 import { stroke, curve, chair, thing, at, lerp } from '../paper/kit.js';
 import { Arms, Spring } from '../paper/lift.js';
+import { outline } from '../paper/figure.js';
 import { kitchen, KA } from './kitchen.js';
 import { between, clamp01, smooth } from '../core/light.js';
 const { sin, cos, PI, max, min, abs } = Math;
@@ -20,6 +21,8 @@ export const p10 = {
   hour: 17, light: EVE, shot: { p: [0.0, 0.86, 2.66], t: [0.0, 0.445, 0.02], fov: 36.5, ap: 0.013 },
   build(S) {
     const st = S.st, K = kitchen(S, { year: 4, tissue: 0xffd9a6, floor: false, lampLit: 0.42 }); reseed(410); K.lamp.scale.y = 0.62;
+    // and there he is again, at the same window. Only his shadow, on the paper
+    const shade = new THREE.Group(); S.put(K.v.left, shade, { x: K.wx + 0.102, y: K.wy - 0.045, z: -0.0275 }); S.ready.push(outline('fox-jump', 0.185, { step: 2 }).then(p => shade.add(piece([cut(poly(p), { color: 0xb87a3c, thin: 2.0, t: 0.0015 })], { noShadow: true }))).catch(() => {})); S.hide(null, null, { fox: shade, h: 0.185, r: 0.1, hop: 0.05 });
     for (const p of [S.R.g, S.L.g]) { const d = p === S.R.g ? 1 : -1, sq = []; for (let i = 0; i < 9; i++) for (let j = 0; j < 6; j++) { if ((i + j) % 2 === (d > 0 ? 0 : 1)) continue; const x = d * (0.062 + i * 0.124), Z = -0.02 + j * 0.0865, edge = -0.09 + abs(x) * cos(KA * PI / 180) / sin(KA * PI / 180) + 0.075; if (Z < edge) continue; sq.push(rect(0.119, 0.082, x, -Z - 0.041, 0.003)); } if (sq.length) S.put(p, cut(sq, { color: 0xe9e2d4, t: 0.003, z: 0.003, seg: 2 })); }
     // ---- a house with somebody in it who is nine: drawings, a school bag on the door, and how tall they were, and when
     const draw = (x, y, a, geos) => [cut(rect(0.092, 0.112, 0, -0.056, 0.003), { t: 0.003 }), ...geos, cut(circ(0.006, 0, 0.046), { color: ink.gold, z: 0.006 })].map(g => put(g, x, y, 0.010, a)), kid = (x, y, c) => [cut(circ(0.009, x, y + 0.040), { z: 0.004, color: c, t: 0.002 }), cut(stroke([[x, y + 0.030], [x, y + 0.010], [x - 0.010, y - 0.006]], 0.0045), { z: 0.004, color: c, t: 0.002 }), cut(stroke([[x, y + 0.010], [x + 0.010, y - 0.006]], 0.0045), { z: 0.004, color: c, t: 0.002 }), cut(stroke([[x - 0.014, y + 0.038], [x, y + 0.022], [x + 0.014, y + 0.038]], 0.0045), { z: 0.004, color: c, t: 0.002 })];

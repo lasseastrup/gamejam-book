@@ -100,7 +100,13 @@ export class Set3 {
   // the part of a strip between its slot and its end
   neck(G, w, color, t) { const m = piece(cut(rect(1, w, 0.5, -w / 2), { color, t })); G.add(m); return x => { m.visible = x > 0.001; m.scale.x = Math.max(0.001, x); }; }
   // tap on something. r: its size
-  tap(obj, r, fn, up = 0) { this.taps.push({ obj, r, fn, up }); }
+  tap(obj, r, fn, up = 0, when = null) { this.taps.push({ obj, r, fn, up, when }); }
+  // one small fox hides on every page. Find him, and he jumps
+  hide(to, at = {}, { h = 0.10, r = 0.085, hop = 0.045, when = null, fox = null, stiff = false, ...o } = {}) {
+    const f = fox ?? this.put(to, this.person('fox-jump', h, { tint: 0xe9812f, deep: 0.5, ...o }), { ...at, stiff }); let k = 0, y0 = 0, z0 = 0;
+    this.tap(f, r, () => { if (!k) { y0 = f.position.y; z0 = f.rotation.z; } k = 1; this.st.foxes.find(this.i); }, h * 0.5, when);
+    this.every.push(dt => { if (!k) return; k = Math.max(0, k - dt * 0.8); f.position.y = y0 + hop * Math.abs(Math.sin(k * 9)) * k; f.rotation.z = z0 + 0.16 * Math.sin(k * 15) * k; }); return f;
+  }
   // light coming off a thing. col: [r, g, b], R: how far it reaches
   glow(obj, col, R = 0.6) { const g = { obj, col, R, k: 1 }; this.glows.push(g); return g; }
   w(obj, x = 0, y = 0, z = 0) { return obj.localToWorld(new THREE.Vector3(x, y, z)); }

@@ -4,16 +4,17 @@ import { spreads, scripts, names } from './spreads/index.js';
 import { coverFoil } from './book/cover-art.js';
 import { Foley } from './play/foley.js';
 import { Score } from './play/score.js';
+import { Foxes, PAGES, face } from './play/foxes.js';
 
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.search), touch = matchMedia('(pointer: coarse)').matches, small = Math.min(innerWidth, innerHeight) < 520;
 const store = { get: k => { try { return JSON.parse(localStorage.getItem('omt.' + k)); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem('omt.' + k, JSON.stringify(v)); } catch { /* private window */ } } };
 const load = p => $('load').style.setProperty('--p', p);
 
 const st = new Stage({ canvas: $('gl'), words: $('words'), ui: { yours: $('yours'), lure: $('lure'), title: $('title'), menu: $('menu'), end: $('end') }, tier: q.has('q') ? +q.get('q') : touch ? (small ? 1 : 2) : 2, params: q });
-window.game = st; st.store = store; st.reads = store.get('reads') ?? 0; const size = () => { const r = $('frame').getBoundingClientRect(); st.gfx.resize(r.width, r.height, Math.min(devicePixelRatio || 1, 2)); st.hands.w = r.width; st.hands.h = r.height; document.documentElement.style.setProperty('--u', Math.min(r.width / 100, r.height / 56.25) + 'px'); };
+window.game = st; st.store = store; st.reads = store.get('reads') ?? 0; st.foxes = new Foxes(st, store); const size = () => { const r = $('frame').getBoundingClientRect(); st.gfx.resize(r.width, r.height, Math.min(devicePixelRatio || 1, 2)); st.hands.w = r.width; st.hands.h = r.height; document.documentElement.style.setProperty('--u', Math.min(r.width / 100, r.height / 56.25) + 'px'); };
 addEventListener('resize', size); size(); load(0.1);
 await Promise.all([document.fonts.load('600 60px Fraunces'), document.fonts.load('italic 600 60px Fraunces'), document.fonts.load('400 20px Fraunces')]); load(0.3);
-await st.load(spreads, coverFoil(st.reads)); load(0.8); st.foley = new Foley(st); st.score = new Score(st); st.onWake = () => { st.foley.start(); st.score.start(); };
+await st.load(spreads, coverFoil(st.reads, st.foxes.n)); load(0.8); st.foley = new Foley(st); st.score = new Score(st); st.onWake = () => { st.foley.start(); st.score.start(); };
 st.saveAt = i => { store.set('at', i); };
 
 // the ink of the words goes by how bright it is behind them
@@ -31,7 +32,9 @@ const start = async (voice, from) => { st.wake(); $('title').classList.remove('o
 const mic = () => $('bMic').classList.toggle('off', !st.mic.on), snd = () => $('bSound').classList.toggle('off', !!st.mute);
 $('goVoice').onclick = () => start(true); $('goTap').onclick = () => start(false);
 $('bMic').onclick = async () => { if (st.mic.on) st.mic.on = false; else await st.mic.ask(); mic(); }; $('bSound').onclick = () => { st.sound(!!st.mute); snd(); };
-const list = document.querySelector('#pages .list'); names.forEach(([a, b], i) => { const e = document.createElement('button'); e.type = 'button'; const s = document.createElement('small'); s.textContent = a; e.append(s, b); e.onclick = () => { store.set('go', i - 1); location.search = ''; location.reload(); }; list.append(e); });
+const list = document.querySelector('#pages .list'), mark = new Map(); names.forEach(([a, b], i) => { const e = document.createElement('button'); e.type = 'button'; const s = document.createElement('small'); s.textContent = a; e.append(s, b); if (PAGES.includes(i - 1)) { e.insertAdjacentHTML('beforeend', face(st.foxes.has(i - 1))); mark.set(i - 1, e.lastElementChild); } e.onclick = () => { store.set('go', i - 1); location.search = ''; location.reload(); }; list.append(e); });
+// one more of them: a row of faces for a moment, and his place in the list
+let shown = 0; st.foxes.seen = i => { mark.get(i)?.classList.add('on'); const F = $('foxes'), n = ++shown; F.innerHTML = PAGES.map(k => face(st.foxes.has(k) && k !== i)).join(''); F.classList.add('on'); const e = F.children[PAGES.indexOf(i)]; setTimeout(() => e.classList.add('on', 'new'), 420); setTimeout(() => { if (n === shown) F.classList.remove('on'); }, 4200); };
 $('bPages').onclick = () => $('pages').classList.add('on'); $('pages').onclick = e => { if (e.target === $('pages') || e.target === list) $('pages').classList.remove('on'); }; addEventListener('keydown', e => { if (e.key === 'Escape') $('pages').classList.remove('on'); });
 addEventListener('visibilitychange', () => { if (st.ac) document.hidden ? st.ac.suspend() : st.ac.resume(); }); addEventListener('pointerdown', () => { if (st.ac && st.ac.state !== 'running') st.ac.resume(); }, true);           // a phone call, another app: the next touch brings the sound back
 
@@ -40,7 +43,7 @@ const go = store.get('go'); store.set('go', null); const from = q.has('p') ? +q.
 if (from >= 0) st.book.set(Math.min(from, spreads.length)); else st.book.set(-1); st.need(Math.max(0, from)); if (from < 0) scripts.title(st); else st.shot((spreads[from] ?? {}).shot ?? { p: [0.12, 2.3, 2.95], t: [0.04, 0.2, 0], fov: 34 }, 0);
 st.room.year(from, true); st.begin = f => { st.run(f ?? from, scripts); }; st.book.mend(Math.min(7, st.reads));
 // shut, and on the table again. A little more worn than it was
-st.restart = () => { st.said = 0; st.foley.to('cover', 3); st.book.mend(Math.min(7, st.reads)); st.book.cover.uniforms.uFoil && (st.book.cover.uniforms.uFoil.value = coverFoil(st.reads)); st.book.set(-1); st.room.year(-1); if (st.room.old) st.blink(); st.need(0); scripts.title(st); $('menu').classList.remove('on'); $('title').classList.add('on'); st.begin = () => { st.run(-1, scripts); }; };
+st.restart = () => { st.said = 0; st.foley.to('cover', 3); st.book.mend(Math.min(7, st.reads)); st.book.cover.uniforms.uFoil && (st.book.cover.uniforms.uFoil.value = coverFoil(st.reads, st.foxes.n)); st.book.set(-1); st.room.year(-1); if (st.room.old) st.blink(); st.need(0); scripts.title(st); $('menu').classList.remove('on'); $('title').classList.add('on'); st.begin = () => { st.run(-1, scripts); }; };
 load(1); st.tick(0.016); if (!q.has('sim')) st.draw(0.016); $('load').classList.add('done');
 if (q.has('auto')) start(false); else if (from >= 0 && go === null) { const b = $('title'); b.classList.add('on'); } else $('title').classList.add('on');
 window.ready = true;

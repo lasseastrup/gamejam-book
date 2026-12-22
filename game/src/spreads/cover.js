@@ -4,6 +4,7 @@ import { clamp01, smooth, between } from '../core/light.js';
 import { Shade } from '../play/shade.js';
 import { Grab } from '../play/hands.js';
 import { again, MORNING } from './again.js';
+import { PAGES, face } from '../play/foxes.js';
 
 const { min, max } = Math;
 
@@ -44,10 +45,10 @@ export async function back(st) {
   // you know what to do. And it falls open where it has been opened most
   const g = st.pageGrab(); g.k = -1; g.t = 0; g.v = 0; g.goal = null; g.on = true; st.shot({ p: [0.36, 1.95, 2.75], t: [0.18, 0.20, 0.02], fov: 34, ap: 0.010 }, 3); await st.until(() => g.t > 0.5, { hint: g, auto: () => { g.goal = 1; }, after: 1.4 }); g.on = false; st.hands.drop(); g.goal = null; who.away(1.2);
   const a = b.at, ease = p => p * p * (3 - 2 * p); st.sfx('riffle'); st.shot(again.shot, 3.0); await st.tween(2.7, p => { b.set(a + (K - a) * p, p < 1 ? 1 + 6 * min(1, p * 5, (1 - p) * 9) : 1); }, ease); st.sfx('settle'); st.sfx('fox');
-  await st.say('back.fox', { show: true }); st.score?.once('m1', { vol: 0.75 }); S.leap(0.6); who.come([-0.34, 0.60], 1.6); st.wait(1.0).then(() => { who.laugh = 1; }); await st.wait(1.7); st.words.clear(); await st.say('back.comes'); st.score?.end?.(); await st.wait(3.2); st.words.clear();
+  await st.say('back.fox', { show: true }); st.score?.once('m1', { vol: 0.75 }); S.leap(0.6); S.wave(0.8, 0.16); who.come([-0.34, 0.60], 1.6); st.wait(1.0).then(() => { who.laugh = 1; }); await st.wait(1.7); st.words.clear(); await st.say('back.comes'); st.score?.end?.(); await st.wait(3.2); st.words.clear();
   // the last page stays open for as long as you like. He jumps whenever you ask him to
-  let n = 0, busy = false; const PITCH = [1.0, 1.07, 0.95, 1.12, 0.90]; S.tap(S.fox, 0.42, async () => { S.leap(1); st.sfx('fox'); if (busy) return; busy = true; who.laugh = 1; await st.say('back.fox', { quiet: true, rate: PITCH[n++ % 5] }); busy = false; }, 0.42);
-  const E = st.ui.end, reads = st.reads + 1, times = st.said; st.reads = reads; st.store?.set('reads', reads); st.store?.set('at', -1); E.innerHTML = `<b>One more time</b><p>${times > 1 ? `You said it ${times} times. ` : ''}${reads === 1 ? 'You have read this book once.' : `You have read this book ${reads} times.`}</p><small>Close it, and it will wait.</small>`; E.classList.add('on'); st.shot({ p: [0.0, 0.76, 3.08], t: [0.0, 0.79, 0.0], fov: 34, ap: 0.010 }, 6);
+  let n = 0, busy = false; const PITCH = [1.0, 1.07, 0.95, 1.12, 0.90]; S.tap(S.fox, 0.42, async () => { S.leap(1); st.sfx('fox'); if (st.foxes.all) S.dance(); else S.wave(); if (busy) return; busy = true; who.laugh = 1; await st.say('back.fox', { quiet: true, rate: PITCH[n++ % 5] }); busy = false; }, 0.42);
+  const E = st.ui.end, reads = st.reads + 1, times = st.said; st.reads = reads; st.store?.set('reads', reads); st.store?.set('at', -1); E.innerHTML = `<b>One more time</b><p>${times > 1 ? `You said it ${times} times. ` : ''}${reads === 1 ? 'You have read this book once.' : `You have read this book ${reads} times.`}</p><small>Close it, and it will wait.</small>${st.foxes.n ? `<div class="foxes">${PAGES.map(i => face(st.foxes.has(i))).join('')}</div>` : ''}`; E.classList.add('on'); if (st.foxes.all) st.wait(4).then(S.dance); st.shot({ p: [0.0, 0.76, 3.08], t: [0.0, 0.79, 0.0], fov: 34, ap: 0.010 }, 6);
   const at = t => b.edgeAt(K - t, 0.35), c = st.hands.add(new Grab({ isGrab: true, sound: 'drag', reach: 0.34, wide: 1.3, stiff: 26, damp: 8.5, weight: 0.12, at, spots: () => [0.7, 0.35, -0.1, -0.5].map(z => b.edgeAt(K - c.t, z)), rest: (t, v) => t + v * 0.22 > 0.4 ? 1 : 0, set: t => b.set(K - t * 0.999) })); c.on = true; await st.until(() => c.t > 0.55, { hint: c, auto: () => { c.goal = 1; }, after: 9 }); c.on = false; st.hands.drop(); c.goal = null; st.hands.remove(c); E.classList.remove('on'); st.score?.shut?.(3);
   // and the whole life runs back under your thumb
   const z = b.at; who.away(1.4); st.sfx('riffle'); st.shot(SHUT, 3.4); await st.tween(3.0, p => { b.set(z + (-1 - z) * p, p < 1 ? 1 + 6 * min(1, p * 9, (1 - p) * 5) : 1); }, ease); st.sfx('shut'); await st.wait(1.6); await st.tween(1.8, p => { L.fade = p; }); who.gone(); st.every.length = 0; st.drop(K); st.restart?.(); await st.tween(1.6, p => { L.fade = 1 - p; });

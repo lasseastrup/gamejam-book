@@ -67,6 +67,15 @@ body.night #yours b::after { color: #ff7a5c; }
 #pages .list { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: calc(var(--u) * .9) calc(var(--u) * 1.2); width: min(92%, 1100px); max-height: 88%; overflow: auto; touch-action: pan-y; }
 #pages button { text-align: left; border: 0; border-radius: 12px; padding: .7em .9em; cursor: pointer; background: rgba(255, 246, 230, .1); color: #fff3e0; font: 400 max(calc(var(--u) * 1.32), 12.5px)/1.25 Fraunces, serif; } #pages button:hover, #pages button:focus-visible { background: rgba(255, 246, 230, .24); outline: none; }
 #pages button small { display: block; opacity: .6; font: 700 .72em/1.5 Nunito, sans-serif; }
+#pages button { position: relative; } #pages .fox { position: absolute; right: .62em; top: .5em; width: 1.18em; height: 1.18em; }
+
+/* ---- the foxes: one hides on every page */
+.fox { overflow: visible; fill: none; stroke: currentColor; stroke-width: 9; stroke-linejoin: round; opacity: .38; } .fox .v, .fox .n { display: none; }
+.fox.on { fill: #f0923a; stroke: #fff3df; stroke-width: 11; paint-order: stroke; opacity: 1; } .fox.on .v { display: block; fill: #fff9ee; stroke: none; } .fox.on .n { display: block; fill: #3a2620; stroke: none; }
+#foxes { position: absolute; left: 0; right: 0; bottom: calc(var(--u) * 2.2); display: flex; justify-content: center; gap: calc(var(--u) * .5); pointer-events: none; color: var(--ink); opacity: 0; transform: translateY(12px); transition: opacity .6s ease, transform .8s cubic-bezier(.2, .8, .2, 1); }
+#foxes.on { opacity: 1; transform: none; } #foxes .fox { width: max(calc(var(--u) * 1.75), 17px); height: max(calc(var(--u) * 1.75), 17px); } #foxes .new { animation: hop .9s cubic-bezier(.3, .7, .3, 1); }
+@keyframes hop { 0% { transform: none; } 30% { transform: translateY(-85%) scale(1.5); } 62% { transform: translateY(0) scale(1.12, .92); } 78% { transform: translateY(-18%) scale(1.1); } 100% { transform: none; } }
+#end .foxes { margin-top: .5em; display: flex; justify-content: center; gap: .42em; } #end .fox { width: max(calc(var(--u) * 1.5), 14px); height: max(calc(var(--u) * 1.5), 14px); }
 #load { position: absolute; inset: 0; display: grid; place-items: center; background: #0d0b0a; color: #f5dfb8; font: italic max(calc(var(--u) * 2), 16px) Fraunces, Georgia, serif; transition: opacity 1.4s; z-index: 9; }
 #load.done { opacity: 0; pointer-events: none; }
 #load i { display: block; width: calc(var(--u) * 14); height: 2px; margin: 1em auto 0; background: rgba(245, 223, 184, .2); } #load i::after { content: ''; display: block; height: 100%; width: calc(var(--p, 0) * 100%); background: #f5dfb8; transition: width .4s; }

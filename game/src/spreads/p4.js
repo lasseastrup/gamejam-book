@@ -17,6 +17,9 @@ export const p4 = {
     const st = S.st, rows = [], V = (z, g) => S.v({ z, a: A }, g);
     // ---- seven rows of sea
     [[-0.46, 0.225, 0.045], [-0.33, 0.215, 0.048], [-0.12, 0.195, 0.052], [0.13, 0.165, 0.055], [0.41, 0.140, 0.055], [0.60, 0.105, 0.050], [0.78, 0.065, 0.045]].forEach(([z, h, amp], i) => { const v = S.v({ z, a: A }), r = S.across(v, waves(2.30, h, { n: 6 + i % 3, amp, color: SEA[i], seed: i + 3, thin: 1.5 })); rows.push({ v, r, z, h, i }); });
+    // somebody has gone to sea in a sheet of paper
+    const boat = new THREE.Group(), BX = -0.655; S.put(rows[4].v.left, boat, { x: BX, y: 0.118, z: -0.030 }); boat.add(piece([cut(poly([[-0.052, 0], [0.052, 0], [0.118, 0.078], [0.040, 0.066], [-0.040, 0.066], [-0.118, 0.078]]), { t: 0.005, z: 0.010 }), cut(poly([[-0.046, 0.004], [0.046, 0.004], [0.030, 0.062], [-0.030, 0.062]]), { t: 0.004, z: 0.015, color: 0xf1ece2 }), cut(poly([[-0.050, 0.004], [0.050, 0.004], [0.108, 0.070], [-0.108, 0.070]]), { t: 0.004, z: -0.012 })])); S.hide(boat, { y: 0.034, z: -0.003 }, { h: 0.150, r: 0.12, hop: 0.05, stiff: true });
+    S.every.push((dt, t) => { boat.position.y = 0.118 + 0.008 * sin(t * 1.18 + 5.2); boat.rotation.z = 0.075 * sin(t * 0.9); });
     // ---- far away: hills, a lighthouse, a boat, clouds on their own card
     const far = S.card(-1, { z: -0.58, a: A }); S.put(far, [...hills(0.62, 0.34, { seed: 5, n: 1.2 }).map(g => at(g, -0.86, 0, 0)), at(cut(poly([[-0.028, 0], [0.028, 0], [0.019, 0.24], [-0.019, 0.24]])), -0.98, 0.29, 0.006), at(cut(rect(0.050, 0.012, 0, 0.24)), -0.98, 0.29, 0.010), at(cut(rect(0.026, 0.036, 0, 0.252)), -0.98, 0.29, 0.008), at(cut(poly([[-0.024, 0.288], [0.024, 0.288], [0, 0.318]])), -0.98, 0.29, 0.010)]);
     // the sun: a gold disc with a fringe, on a slide behind the first wave

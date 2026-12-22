@@ -53,7 +53,7 @@ export const p6 = {
       for (let q = Math.ceil(from - 1e-6); q < to; q++) { if (q >= BEATS && q < BEATS + 3) continue; const b = q < BEATS ? q : (q - 3) % BEATS, far = q >= BEATS ? dream : 0; if (b % 3 < 2) st.score?.slice('p6', floor(b / 3) * 2 + b % 3, { vol: (1 - 0.35 * ugly) * (1 - 0.45 * far), cut: ugly > 0.4 ? 2600 : 20000 }); } if (floor(from * 8) !== floor(to * 8)) st.sfx('ratchet', { vol: 0.12 }); };
     S.pluck = (n, v, b, mem) => { st.score?.box(n, mem ? v * 0.7 * (0.3 + 0.7 * dream) : v, { wet: mem ? 0.9 : wet, soft: mem ? 0.8 : 0 }); played = 1; beatAt = b; };
     const gA = S.glow(bc, [0.9, 0.62, 0.34], 1.1), gB = S.glow(pin, [1.0, 0.62, 0.20], 0.7); { const o = new THREE.Group(); o.position.set(0, 0.42, 0.30); S.j.g.add(o); gB.obj = o; }
-    const fox = S.put(fl.right, S.person('fox-jump', 0.10, { tint: ink.orange }), { x: 0.44, y: 0.912 }); let foxy = 0; S.tap(fox, 0.09, () => { foxy = 1; st.sfx('fox'); }, 0.05);
+    S.hide(fl.right, { x: 0.44, y: 0.912 }, { h: 0.10, deep: 1 });
     let vis = 0, tw = 0, own = 0;
     S.every.push((dt, t) => {
       const sp0 = (bt - vis) / max(dt, 1e-3); vis += (bt - vis) * min(1, dt * 12); rate += (min(2.5, sp0) / 2.5 - rate) * min(1, dt * 4); const b = vis;
@@ -62,7 +62,6 @@ export const p6 = {
       S.ball.turn = b * 0.021; ball.rotation.y = b * 0.13; par.rotation.z = 0.055 * sin(b * PI / 3) * (1 - ugly * 0.6); un.rotation.z = 0.03 * sin(b * PI / 1.5 + 1) * (1 - ugly); un.position.y = 0.008 * abs(sin(b * PI / 3)) * (1 - ugly);
       for (const c of flips) { const e = smooth(clamp01((b - c.at) / 2.2)); c.p.rotation.z = -c.s * -PI * e; if (e > 0.98 && !c.done) { c.done = 1; st.sfx('bump', { vol: 0.35 }); } }
       own += (ugly - own) * min(1, dt * 14); if (abs(own - (S.neon ?? 0)) > 0.02) { S.neon = own; st.foley?.breeze?.({ neon: 1.4 * own }, 0.02); } S.own = between(WARM, UGLY, own); gA.k = (0.8 + 0.5 * glowK) * (1 - own); gB.k = (0.55 + 0.9 * dream) * (1 - own * 0.85); S.ball.k = (0.62 + 0.55 * dream) * (1 - own); tw += dt; lamps.forEach((m, i) => { m.rotation.z = sin(tw * 0.8 + i * 1.7) * 0.03; });
-      foxy = max(0, foxy - dt * 0.8); fox.position.y = 0.912 + 0.04 * abs(sin(foxy * 9)) * foxy;
     });
     return {
       crank, get beat() { return bt; }, feed, async play(st) {
