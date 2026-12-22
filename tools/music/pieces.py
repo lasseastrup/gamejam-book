@@ -267,17 +267,19 @@ def p8dad():
 
 @piece
 def p9():
-    """One bar for every day you tear off. Whoever is nearest plays it"""
-    q = 0.40; D = 3.9; B = Bus(16 * D, tail=0.5); at = []
-    who_ = ['fl gl', 'bn', 'fl cl', 'hnm', 'cl', 'bn gl', 'cello', 'box', 'vn1 fl', 'vnp cls', 'vn2', 'va', 'gt', 'ob', 'vn1 cl', 'box']
-    for i in range(16):
-        t0 = i * D + 0.12; at.append(round(t0, 3)); t = lambda b, t0=t0: t0 + b * q * (1.0 if i < 13 else 1.12); c = CHORD[i]
-        who('cbp').note(B, t(0), BASS[i], 1, 0.50); [who('vap').note(B, t(k), m, 0.4, 0.40) for k in (1, 2) for m in PAH[i]] if i not in (3, 7, 10, 11, 15) else None; [who('hp').note(B, t(0) + 0.09 * k, m + 12, 3, 0.34) for k, m in enumerate(c[2:])] if i in (2, 7, 8, 10, 11, 14, 15) else None
-        for p in who_[i].split():
-            tr = {'fl': 12, 'gl': 12, 'bn': -12, 'cello': -12, 'box': 12, 'hnm': -12, 'vn1': 12}.get(p, 0); pl = P.setdefault('cello9', Player('CelloEnsSusVib', pan=0.24, send=0.36, gain=1.0, width=0.3)) if p == 'cello' else who(p); last = None
-            for b, m, d in [(b, m, d) for b, m, d in MEL if i * 3 <= b < i * 3 + 3] or [(i * 3, 74, 3)]: b -= i * 3; pl.note(B, t(b), m + tr, (min(b + d, 3.6) - b) * q * (0.96 if d < 3 else 1.2), 0.56 if p not in ('gl', 'box') else 0.50, soft=last == b); last = b + d
-        te = TENOR[i][0] if isinstance(TENOR[i], tuple) else TENOR[i]; chord(B, t(0), 3 * q + 0.5, {'vc': [BARI[i]], 'va': [te], 'vn2': [ALTO[i]]}, curve((0, 0.12), (0.4, 0.34 if i < 10 else 0.44), (1, 0.05)))
-    return dict(x=B.done(at='studio'), at=at, beat=q, lufs=-23, rate='96k')
+    """The pad of days. A guitar and a few low strings that go on from the first leaf you turn until your father's; and over them, in step, the tune. It is handed round:
+    every two bars belong to whoever was nearest that day. The game lets it come forward while leaves turn, and sends it back while somebody remembers"""
+    T = Time(0.52, 96, lilt=0.045, breath={11: 1.03, 23: 1.06, 35: 1.03, 47: 1.10, 71: 1.06, 95: 1.12}); B = Bus(T.end); H = Bus(T.end); P.setdefault('cello9', Player('CelloEnsSusVib', pan=0.24, send=0.36, gain=1.0, width=0.3))
+    arps(B, T, 'gt', dyn=0.42, ring='bar', pat=(0, 2, 3, 4, 3, 2)); arps(B, T, 'gt', at=48, dyn=0.40, ring='bar', pat=(0, 3, 2, 4, 3, 4)); arps(B, T, 'hp', at=48, dyn=0.26, tr=12, pat=(2, 4, 5), step=1.0)
+    strings(B, T, 0.25, parts='va vc cb', swell=0.05); strings(B, T, 0.27, at=48, parts='vn2 va vc cb', swell=0.05)
+    hand = [('fl', 12, 0, 6, 0.56), ('cl', 0, 6, 12, 0.56), ('cello9', -12, 12, 18, 0.58), ('ob', 0, 18, 24, 0.52), ('solo', 0, 24, 30, 0.56), ('hn', -12, 30, 36, 0.54), ('vn1', 12, 36, 42, 0.52), ('box', 12, 42, 48, 0.56),
+            ('mb', 0, 48, 54, 0.60), ('bn', -12, 54, 60, 0.58), ('cl', 0, 60, 66, 0.54), ('box', 12, 66, 72, 0.56), ('vn1', 0, 72, 78, 0.56), ('fl', 12, 78, 84, 0.56), ('cello9', -12, 84, 90, 0.58), ('gl', 12, 90, 96, 0.42)]
+    for p, tr, a, z, v in hand: mel(H, T, p if p != 'cello9' else P[p], dyn=v, tr=tr, a=a % 48, z=z - a // 48 * 48, at=a, swell=0.08 if p not in ('box', 'mb', 'gl') else 0)
+    for p, tr, a, z, v in [('gt', 0, 48, 54, 0.50), ('cl', 0, 72, 84, 0.34), ('solo', 0, 36, 42, 0.34), ('vn1', 12, 84, 90, 0.34)]: mel(H, T, p, dyn=v, tr=tr, a=a % 48, z=z - a // 48 * 48, at=a, swell=0)
+    for at in (0, 48): oompah(H, T, 'cbp', 'vap', 0, 16, at=at, dyn=0.40); mel(H, T, 'hnm', COUNTER, dyn=0.32, at=at)
+    E = Bus(13); t = Time(0.80, 12, lilt=0.05, t0=0.15, breath={4: 1.1, 6: 1.2}); mel(E, t, 'boxs', dyn=0.60, tr=12, a=36, z=48, swell=0); mel(E, t, P['cello9'], dyn=0.34, tr=-12, a=36, z=48); strings(E, t, 0.22, 12, 15, 0, 'va vc cb', swell=0.05)                # the last leaf
+    chord(E, t(9), 4.6, {'vc': [50], 'va': [57, 62], 'cb': [38]}, curve((0, 0.10), (0.3, 0.26), (1, 0.0)))
+    return [dict(name='p9', x=B.done(at='studio', room=1.1, loop=T.end), loop=T.end, lufs=-25), dict(name='p9up', x=H.done(at='studio', room=1.15, loop=T.end), loop=T.end, lufs=-20), dict(name='p9end', x=E.done(room=1.3), lufs=-25)]
 
 
 @piece

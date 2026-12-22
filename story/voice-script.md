@@ -252,7 +252,8 @@ The narration is the poem from [the story](one-more-time.md). The other lines be
 
 ### p4.june · narrator
 - Off the end of the pier in June.
-- Off the harbour wall. Off the high board.
+- Off the harbour wall.
+- Off the high board.
 - Off the edge of every map they ever gave you,
 
 ### p4.jump · narrator

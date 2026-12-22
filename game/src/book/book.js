@@ -98,6 +98,7 @@ export class Book {
     // every pop-up opens as far as its two pages do
     for (let i = 0; i < K; i++) {
       const j = this.joints[i], aL = ang[i], aR = ang[i + 1], th = Math.max(0, Math.min(PI, aL - aR)), on = th > 0.012 && !j.off; j.g.visible = on; if (!on) continue;
+      j.up[0] = LEAF / 2 * (1 + Math.abs(Math.cos(aL)) * Math.cos(aL)); j.up[1] = LEAF / 2 * (1 - Math.abs(Math.cos(aR)) * Math.cos(aR));      // what is glued flat on a page lies on its face, also while the page is in the air
       j.g.position.y = G; j.g.rotation.z = (aL + aR) / 2 - PI / 2; j.pose(th);
     }
     U.uGut.value.set(G, PW, PH / 2, LEAF / 2); for (const v of U.uAir.value) v.z = 0; fly.forEach((a, j) => { if (a !== null) U.uAir.value[j & 7].set(Math.cos(a), Math.sin(a), j + 1, Math.max(0.25, Math.min(1, Math.abs(Math.cos(a)) * 4))); });      // the pages in the air press what is under them

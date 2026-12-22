@@ -3,7 +3,7 @@
 // of the book and into the real room, where the sun is.
 import * as THREE from 'three';
 import { cut, put, circ, rect, poly, blob, ring, ink, piece, reseed, rr } from '../paper/sheet.js';
-import { stroke, curve, thing, chair, at, lerp } from '../paper/kit.js';
+import { stroke, curve, thing, chair, fruit, at, lerp } from '../paper/kit.js';
 import { tongs } from '../paper/tongs.js';
 import { kitchen, KA } from './kitchen.js';
 import { clamp01, smooth } from '../core/light.js';
@@ -17,8 +17,8 @@ export const p2 = {
     // somebody is outside, looking in
     S.hide(K.v.left, { x: K.wx + 0.105, y: K.wy - 0.058, z: -0.030 }, { h: 0.185, hop: 0.05 });
     // ---- the table, for scale: it is as tall as you are
-    const T = S.card(-1, { z: 0.40, a: KA }), tx = -0.70; S.put(T, [cut(rect(0.50, 0.024, tx, 0.235, 0.01), { t: 0.016, z: 0.02 }), cut(rect(0.44, 0.04, tx, 0.198), { z: 0.012 }), ...[-0.2, 0.2].map(x => cut(poly([[tx + x - 0.016, 0], [tx + x + 0.016, 0], [tx + x + 0.021, 0.2], [tx + x - 0.021, 0.2]]), { z: 0.014, t: 0.012 })), at(thing('bowl', 0.95), tx + 0.05, 0.257, 0.03), ...[[0.0, 0.05, 0.035], [0.1, 0.045, 0.033], [0.05, 0.078, 0.036]].map(([x, y, r]) => cut(circ(r, tx + x, 0.257 + y + 0.045), { z: 0.022 })), at(thing('mug', 0.7), tx - 0.15, 0.257, 0.03)]);
-    S.put(T, chair(0.40).map(g => at(g, tx - 0.32, 0, -0.01)));
+    const T = S.card(-1, { z: 0.40, a: KA }), tx = -0.70; S.put(T, [cut(rect(0.50, 0.024, tx, 0.235, 0.01), { t: 0.016, z: 0.02, color: 0xdfc096 }), cut(rect(0.44, 0.04, tx, 0.198), { z: 0.012, color: 0xd2ae80 }), ...[-0.2, 0.2].map(x => cut(poly([[tx + x - 0.016, 0], [tx + x + 0.016, 0], [tx + x + 0.021, 0.2], [tx + x - 0.021, 0.2]]), { z: 0.014, t: 0.012, color: 0xd2ae80 })), ...fruit(0.95, { bowl: 0xf2c6bb, colors: [0xf4da98, 0xcbdaa2, 0xd8e2b2], leaf: 0x8aa274 }).map(g => at(g, tx + 0.05, 0.257, 0.034)), at(thing('mug', 0.7, 0xa9cfe0), tx - 0.15, 0.257, 0.03)]);
+    S.put(T, chair(0.40, 0xd9b88c).map(g => at(g, tx - 0.32, 0, -0.01)));
     // ---- your father, and the tongs behind his back
     const M = S.card(1, { z: 0.15, a: KA }), X = 0.47, dh = 0.62, dad = S.put(M, new THREE.Group(), { x: X }), knees = S.body(dad, 'dad-up', dh, { tint: ink.green }), N = 12, SL = 0.225, lo = 0.155, hi = 1.10, y0 = 0.245;
     const tg = tongs({ n: N, L: SL, w: 0.024 }), G = new THREE.Group(); G.position.set(X + 0.004, y0, -0.020); (M.userData.soft).add(G); G.add(tg); const top = new THREE.Group(); G.add(top);
@@ -57,7 +57,7 @@ export const p2 = {
         const e = st.eyes, face = () => kid.localToWorld(wf.set(0, 0.225, 0.03)), ride = on => { e.follow = on ? follow : null; e.face = face; e.time = on ? 0.5 : e.time; };
         st.voice.ready('p2.*'); st.wait(0.8).then(() => st.score?.pair('p2', 0.9, 'p2up', 0)); st.shot({ p: [0.0, 0.84, 2.46], t: [0.18, 0.436, 0.03], fov: 37, ap: 0.014 }, 2.4); st.wait(2.2).then(() => st.shot({ p: [0.05, 0.90, 2.36], t: [0.24, 0.415, 0.05], f: [0.42, 0.55, 0.36], fov: 37, ap: 0.016 }, 6)); await st.wait(0.9);
         await st.say('p2.words'); await st.wait(0.2); st.words.clear();
-        await st.yours.say({ mark: '!', loud: true, keep: 'four', actor: 'p2.kid', each: l => { bob = max(bob, l * 1.5); } }); bob = 1;
+        await st.three('p2.kid', { mark: '!', loud: 0.9, each: l => { bob = max(bob, l * 1.5); } }); bob = 1;
         // the first time: all the way
         g.on = true; ride(true); st.say('p2.up', { lines: [0, 1] }); await st.until(() => g.t > 0.1, { hint: g, auto: () => { g.goal = 0.72; } }); st.sfx('rise'); st.words.clear(); g.min = 0;
         await st.say('p2.up', { lines: [1, 6] }); if (g.t < 0.93) await st.until(() => g.t > 0.93, { hint: g, auto: () => { g.goal = 1; } });
@@ -67,11 +67,11 @@ export const p2 = {
         // again, seen from the table: a lift as tall as the lamp shoots out of the book
         st.words.clear(); state.lift = 0.12; st.shot({ p: [-0.66, 1.05, 4.95], t: [0.24, 1.02, 0], fov: 38, ap: 0.006 }, 1.6); g.on = true; g.max = 1; let best = 0; await st.until(() => { best = max(best, g.t); return best > 0.9 || (best > 0.35 && !g.held && g.t < best - 0.1); }, { hint: g, auto: () => { g.goal = 1; } }); st.sfx('rise');
         await st.wait(0.7); await fall(); st.shot({ p: [0.10, 0.62, 1.44], t: [0.42, 0.705, 0.12], fov: 36, ap: 0.024 }, 1.5); await st.wait(0.7); await st.say('p2.dad.last2', { show: true }); await st.say('p2.lying2'); await st.wait(0.3); st.words.clear();
-        // and with every letter a capital: this one is your voice alone
-        await st.say('p2.capital', { lines: [0, 1] }); const r = await st.yours.say({ mark: '!', loud: true, keep: 'capital', actor: 'p2.kid', each: l => { bob = max(bob, l * 1.8); e.shake = max(e.shake, l * 0.7); } });
-        await st.say('p2.capital', { lines: [1, 2] }); await st.say('p2.dad.groan'); st.words.clear(); const high = lerp(0.72, 1, r.loud); state.lift = 0.35;
-        st.shot({ p: [0.86, 0.40, 1.9], t: [0.40, 1.30, 0.1], fov: 54, ap: 0.012 }, 1.5); st.say('p2.capital', { lines: [2, 3] }); await st.wait(0.35); g.stiff = 26; g.goal = high; st.sfx('rise'); await st.wait(1.0); aloft = 1; sky = st.score?.once('high'); st.time = 0.45; e.follow = goal => { kid.getWorldPosition(wt); goal[3] = wt.x; goal[4] = wt.y * 0.94 + 0.16; goal[5] = wt.z; goal[8] = wt.x; goal[9] = wt.y; goal[10] = wt.z; }; e.face = face; await st.wait(1.7); st.time = 1; g.stiff = 70;
-        e.follow = null; await fall(); state.lift = 1; st.shot({ p: [0.12, 0.62, 1.54], t: [0.40, 0.69, 0.10], fov: 35, ap: 0.022 }, 1.8); await st.wait(0.8); st.words.clear(); await st.say('p2.end'); await st.wait(0.8);
+        // and with every letter a capital. This time you see it from below
+        await st.say('p2.capital', { lines: [0, 1] }); await st.three('p2.kid', { mark: '!', loud: 0.95, each: l => { bob = max(bob, l * 1.8); e.shake = max(e.shake, l * 0.7); } });
+        await st.say('p2.capital', { lines: [1, 2] }); await st.say('p2.dad.groan'); st.words.clear(); state.lift = -0.74; st.shot({ p: [0.05, 0.90, 2.36], t: [0.24, 0.415, 0.05], f: [0.42, 0.55, 0.36], fov: 37, ap: 0.016 }, 1.5); g.on = true; g.max = 1; await st.until(() => g.t > 0.12, { hint: g, auto: () => { g.goal = 1; } }); st.sfx('rise');
+        st.shot({ p: [0.86, 0.40, 1.9], t: [0.40, 1.30, 0.1], fov: 54, ap: 0.012 }, 1.3); st.say('p2.capital', { lines: [2, 3] }); await st.until(() => g.t > 0.88, { hint: g, auto: () => { g.goal = 1; } }); st.hands.drop(); g.on = false; g.stiff = 26; g.goal = 1; await st.wait(0.3); aloft = 1; sky = st.score?.once('high'); st.time = 0.45; e.follow = goal => { kid.getWorldPosition(wt); goal[3] = wt.x; goal[4] = wt.y + 0.06 + 0.17 * (1 - clamp01(up)); goal[5] = wt.z; goal[0] = 0.72; goal[1] = 0.98; goal[2] = 1.42; goal[6] = 40; goal[8] = wt.x; goal[9] = wt.y; goal[10] = wt.z; }; e.face = face; await st.wait(1.7); st.time = 1; g.stiff = 70;
+        const quick = e.time; e.time = 0.2; await fall(); e.time = quick; e.follow = null; state.lift = 1; st.shot({ p: [0.12, 0.62, 1.54], t: [0.40, 0.69, 0.10], fov: 35, ap: 0.022 }, 1.8); await st.wait(0.8); st.words.clear(); await st.say('p2.end'); await st.wait(0.8);
       },
     };
   },

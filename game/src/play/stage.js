@@ -10,8 +10,7 @@ import { Book, PW, PH } from '../book/book.js';
 import { Hands, Grab } from './hands.js';
 import { Eyes } from './camera.js';
 import { Tilt } from './tilt.js';
-import { Voice, Words } from './voice.js';
-import { Mic, Yours, route } from './mic.js';
+import { Voice, Words, bare } from './voice.js';
 import { Set3 } from './set.js';
 import { figures } from '../paper/figure.js';
 import { knife } from '../paper/sheet.js';
@@ -19,11 +18,13 @@ import { knife } from '../paper/sheet.js';
 const HINT = 30, gv = new THREE.Vector3(), gd = new THREE.Vector3();
 // the whole book, to turn a page by
 export const WHOLE = { p: [0.12, 2.3, 2.95], t: [0.04, 0.2, 0.0], fov: 34, ap: 0.01 };
+// A phone wants to know what the sound is for: a book that reads aloud is heard with the ringer off too
+const aloud = () => { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* then the phone decides */ } };
 export class Stage {
   constructor({ canvas, words, ui, tier, params }) {
     this.q = params; this.fast = params.get('fast') ? +params.get('fast') : 0; this.auto = params.has('auto'); this.ui = ui;
-    figures.max = tier < 2 ? 704 : 0; this.gfx = new Gfx(canvas, tier); knife.fine = figures.fine = () => !!this.gfx.t.ultra; figures.swap = (t, f) => (this.gfx.jobs ??= []).push(() => { if (f() !== false && t.image) this.gfx.r.initTexture(t); }); this.words = new Words(words); this.gfx.where = () => this.words.where(); this.voice = new Voice(this); this.mic = new Mic(this); this.yours = new Yours(this, ui.yours); this.hands = new Hands(canvas, this.gfx.cam); this.eyes = new Eyes(this.gfx, this.hands); this.eyes.tilt = this.tilt = new Tilt(this.hands);
-    this.hands.taps.push(p => this.tapped(p)); this.waits = new Set(); this.tweens = new Set(); this.t = 0; this.ts = 0; this.time = 1; this.sets = []; this.hour = 6.6; this.own = null; this.lit = blankLight(); this.la = blankLight(); this.lb = blankLight(); this.talking = false; this.said = 0; this.quiet = 0; this.every = []; this.era = 0;
+    figures.max = tier < 2 ? 704 : 0; this.gfx = new Gfx(canvas, tier); knife.fine = figures.fine = () => !!this.gfx.t.ultra; figures.swap = (t, f) => (this.gfx.jobs ??= []).push(() => { if (f() !== false && t.image) this.gfx.r.initTexture(t); }); this.words = new Words(words); this.gfx.where = () => this.words.where(); this.voice = new Voice(this); this.hands = new Hands(canvas, this.gfx.cam); this.eyes = new Eyes(this.gfx, this.hands); this.eyes.tilt = this.tilt = new Tilt(this.hands);
+    this.hands.taps.push(p => this.tapped(p)); this.waits = new Set(); this.tweens = new Set(); this.t = 0; this.ts = 0; this.time = 1; this.sets = []; this.hour = 6.6; this.own = null; this.lit = blankLight(); this.la = blankLight(); this.lb = blankLight(); this.talking = false; this.quiet = 0; this.every = []; this.era = 0;
   }
   async load(spreads, title) {
     const [sh] = await Promise.all([loadRoom('assets/room/room.jpg'), this.gfx.view?.ready]); this.light = new Light(this.gfx, sh); this.room = new Room(this.gfx, this); this.dust = new Dust(this.gfx); this.spreads = spreads; this.book = new Book(this.gfx, spreads.length, { title });
@@ -31,7 +32,7 @@ export class Stage {
   }
   // sound needs a touch first
   wake() {
-    if (this.ac) { this.ac.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; route('playback'); const ac = this.ac = new A({ latencyHint: 'interactive' }); ac.resume(); const g = (v, to) => { const n = ac.createGain(); n.gain.value = v; n.connect(to); return n; };
+    if (this.ac) { this.ac.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; aloud(); const ac = this.ac = new A({ latencyHint: 'interactive' }); ac.resume(); const g = (v, to) => { const n = ac.createGain(); n.gain.value = v; n.connect(to); return n; };
     const lim = ac.createDynamicsCompressor(); lim.threshold.value = -9; lim.ratio.value = 6; lim.attack.value = 0.004; lim.release.value = 0.25; lim.connect(ac.destination);
     const all = g(this.mute ? 0 : 1, lim), low = g(1, all), room = ac.createConvolver(), n = Math.floor(ac.sampleRate * 1.5), ir = ac.createBuffer(2, n, ac.sampleRate);
     for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let k = 0; k < n; k++) { const t = k / n; lp += ((Math.random() * 2 - 1) - lp) * (0.55 - 0.42 * t); d[k] = lp * Math.pow(1 - t, 3.2) * (k < 300 ? k / 300 : 1); } } room.buffer = ir; room.connect(g(0.5, all));
@@ -100,12 +101,18 @@ export class Stage {
   async lead(g, to, d = 1.2) { const a = g.t; let mine = true; g.goal = null; await this.tween(d, p => { if (g.held) mine = false; if (mine) g.move(a + (to - a) * p); }); }
   // The space bar, for whoever can't drag: the hand that plays the book by itself does whatever the book is waiting for. Every place that waits knows how
   step() {
-    if (this.yours.tapped) { this.yours.tapped(); return true; } let any = false;
+    let any = false;
     for (const w of [...this.waits]) { if (!w.auto) continue; any = true; if (w.busy) continue; w.busy = true; Promise.resolve(w.auto()).then(() => { w.busy = false; }); } if (any) this.hands.touched = performance.now(); return any;
   }
   // wait until a grab has been brought to a place
   reach(g, to, o = {}) { const up = to >= g.t; g.on = true; g.lureTo = to; return this.until(() => up ? g.t >= to - 0.015 : g.t <= to + 0.015, { hint: g, auto: () => this.lead(g, to + (up ? 0.02 : -0.02), o.d ?? 1.3), ...o }); }
   say(id, o) { return this.voice.say(id, o); }
+  // The three words, whoever says them. Every one has its note, and the page may listen: each(how loud, how far)
+  // mark: what the chapter does to them, and with it the tune they go to. answer: a phrase of music that comes after them
+  async three(id, { mark = '.', loud = 0.4, each = null, answer = null, notes = true, ...o } = {}) {
+    const W = this.voice.cues[id]?.lines.flatMap(l => l.words) ?? [], n = Math.min(3, W.length), on = {}; W.slice(0, n).forEach((w, i) => { on[bare(w[0])] = () => { if (notes) this.score?.word(mark, i + 3 - n); each?.(loud, (i + 1) / n); }; });
+    this.duck(0.6); await this.say(id, { show: true, on, ...o }); this.duck(1); if (answer) this.score?.once(answer);
+  }
   shot(s, t = s.time ?? 1.8) { this.eyes.shot(s, t); return this.wait(t); }
   sfx(name, o) { this.foley?.play(name, o); }
 
@@ -144,7 +151,7 @@ export class Stage {
   // ---- to another page, from the list
   // Whatever was going on is over, and nothing that was still waiting for something ever goes on
   halt() {
-    this.hands.drop(); this.era++; this.lives = (this.lives ?? 0) + 1; this.waits.clear(); this.tweens.clear(); this.voice.halt(); this.mic.halt(); this.yours.halt(); this.score?.halt(); this.duck(1);
+    this.hands.drop(); this.era++; this.lives = (this.lives ?? 0) + 1; this.waits.clear(); this.tweens.clear(); this.voice.halt(); this.score?.halt(); this.duck(1);
     for (const g of [...this.hands.grabs]) { g.on = false; g.goal = null; g.lure = 0; g.v = 0; if (g !== this.pg) this.hands.remove(g); }
   }
   // You shut your eyes. When they open, the book lies shut on the table of that age, and it falls open at page k

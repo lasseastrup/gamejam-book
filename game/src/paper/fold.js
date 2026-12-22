@@ -15,7 +15,7 @@ const m4 = new THREE.Matrix4(), ez = V(), t1 = V(), t2 = V();
 export function setFrame(o, p, ex, ey) { ez.crossVectors(ex, ey).normalize(); m4.makeBasis(ex, ey, ez).setPosition(p); o.matrix.copy(m4); o.matrixAutoUpdate = false; o.matrixWorldNeedsUpdate = true; }
 
 export class Joint {
-  constructor(name = '') { this.g = new THREE.Group(); this.g.name = name; this.items = []; this.th = PI; }
+  constructor(name = '') { this.g = new THREE.Group(); this.g.name = name; this.items = []; this.th = PI; this.up = [0, 0]; }     // up: how far the faces of the two pages lie above their middle (a page in the air has a thickness)
   add(...ms) { for (const m of ms) { this.items.push(m); this.g.add(m.g); m.joint = this; } return ms[0]; }
   pose(th) { this.th = th; const s = sin(th / 2), c = cos(th / 2); const k = { th, s, c, R: V(s, c, 0), L: V(-s, c, 0), open: th / PI }; for (const m of this.items) m.pose(k); }
 }
@@ -25,7 +25,7 @@ export class Joint {
 export class OnPage {
   constructor(side) { this.side = side; this.g = new THREE.Group(); this.g.name = side > 0 ? 'pageR' : 'pageL'; }
   add(...o) { this.g.add(...o); return o[0]; }
-  pose(k) { const ex = this.side > 0 ? k.R.clone() : k.L.clone().negate(); setFrame(this.g, V(), ex, V(0, 0, -1)); this.k = k; this.then?.(k); }
+  pose(k) { const ex = this.side > 0 ? k.R.clone() : k.L.clone().negate(), u = this.joint?.up[this.side > 0 ? 1 : 0] ?? 0; setFrame(this.g, V(-ex.y * u, ex.x * u, 0), ex, V(0, 0, -1)); this.k = k; this.then?.(k); }
 }
 
 // The V-fold: two panels that meet in a crease over the gutter and are glued

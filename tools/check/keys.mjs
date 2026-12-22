@@ -9,10 +9,10 @@ for (let i = from; i <= to; i++) {
   await p.goto(`${base}index.html?sim&q=0${i < 0 ? '' : `&p=${i}`}`); await p.waitForFunction('window.ready', null, { timeout: 90000, polling: 200 });
   const r = await p.evaluate(async i => {
     const st = game, key = k => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })), here = () => st.at ?? -1, t0 = st.t; let n = 0, wait = 0, seen = 0, done = false; const at = [];
-    await Promise.all(st.need(Math.max(0, i))?.ready ?? []); document.getElementById('goTap').click(); await new Promise(r => setTimeout(r, 60)); const again = st.restart; st.restart = () => { done = true; again(); };
+    await Promise.all(st.need(Math.max(0, i))?.ready ?? []); document.getElementById('go').click(); await new Promise(r => setTimeout(r, 60)); const again = st.restart; st.restart = () => { done = true; again(); };
     for (let k = 1; st.t - t0 < 700 && !done; k++) {
       st.tick(1 / 30); if (k % 4 === 0) await new Promise(r => setTimeout(r, 0)); if (here() !== i) { done = true; break; }
-      if (k % 15) continue; const w = [...st.waits].filter(w => w.auto && !w.busy && w.t > 0.8); if (!w.length && !st.yours.tapped) continue;        // it waits: one press, then a while to see what comes of it
+      if (k % 15) continue; const w = [...st.waits].filter(w => w.auto && !w.busy && w.t > 0.8); if (!w.length) continue;        // it waits: one press, then a while to see what comes of it
       if (st.t - wait < 1.6) continue; wait = st.t; key(' '); n++; if (at.length < 60) at.push(Math.round(st.t - t0)); void seen;
     }
     return { done, n, t: Math.round(st.t - t0), at, left: done ? '' : [...st.waits].map(w => w.test.toString().slice(0, 120) + ' | ' + (w.auto?.toString().slice(0, 80) ?? 'no step')).join(' ;; ') };

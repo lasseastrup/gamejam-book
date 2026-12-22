@@ -1,13 +1,13 @@
 // The five cards between the acts. The words never change, the punctuation does.
 import * as THREE from 'three';
 import { cut, put, circ, poly, ring, ink, rr, rnd, reseed, piece, blob, rect } from '../paper/sheet.js';
-import { honey, ballProfile, fern, sheet, stroke, curve, lerp, at } from '../paper/kit.js';
+import { honey, ballProfile, fern, sheet, stroke, curve, lerp, at, pine } from '../paper/kit.js';
 import { clamp01, smooth } from '../core/light.js';
 import { Ribbon, Coil } from '../paper/ribbon.js';
 import { paper } from '../core/material.js';
 import { between } from '../core/light.js';
 import { Shade } from '../play/shade.js';
-const { sin, cos, PI, max, min, abs } = Math;
+const { sin, cos, PI, max, min, abs, floor } = Math;
 
 // A pleated fan that springs from the gutter: glued to both pages, folds up
 // like an accordion. spread: how far round it goes (1 = flat on the pages either side)
@@ -22,16 +22,18 @@ function sunburst(S, { r = 1.15, n = 26, color = ink.white, tip = ink.gold, z = 
 
 export const act1 = {
   hour: 8, light: { leaf: 0.2 },
-  shot: { p: [0.0, 1.55, 2.9], t: [0, 0.52, -0.15], fov: 34, ap: 0.014 },
+  shot: { p: [0.0, 1.55, 2.98], t: [0, 0.47, -0.10], fov: 34, ap: 0.012 },
   build(S) {
     const fan = sunburst(S, { r: 1.02, n: 24, z: -0.32 }); S.j.items.push(fan); S.j.g.add(fan.g); fan.wide = 0.5;
     // the mark: a bar and a ball, sliced like a honeycomb so it can lie flat
     const bar = honey([[0.03, 0.30], [0.075, 0.32], [0.10, 0.42], [0.155, 0.98], [0.16, 1.05], [0.13, 1.10], [0.05, 1.125]], { n: 30, color: ink.red }), dot = honey(ballProfile(0.105, 0.03, 12), { n: 26, color: ink.red }); for (const m of [bar, dot]) S.round(m, { z: 0.05 });
     let kick = 0, vel = 0, goal = 0.5; S.every.push(dt => { vel += ((goal - fan.wide) * 90 - vel * 7.5) * dt; fan.wide += vel * dt; if (abs(vel) > 0.004) fan.draw(); kick *= Math.exp(-dt * 3.4); bar.rotation.z = sin(S.st.t * 34) * kick * 0.05; dot.rotation.z = -bar.rotation.z; bar.position.y = kick * 0.07 * abs(sin(S.st.t * 19)); });
-    return { async play(st) {
-      st.voice.ready('act1.*', 'p1.*'); st.shot(act1.shot, 2.4); await st.wait(1.1); await st.say('act1.say'); st.words.clear();
-      const r = await st.yours.say({ mark: '!', loud: true, keep: 'first', actor: 'act1.card', answer: 'm1', each: (l, p) => { goal = 0.5 + 0.28 * p + 0.25 * l; kick = max(kick, l); st.eyes.shake = max(st.eyes.shake, l * 0.6); } });
-      goal = 0.86 + 0.16 * r.loud; kick = 0.6 + r.loud; vel += 6 * r.loud; st.eyes.shake = 0.7 + r.loud; st.sfx('fan'); await st.wait(1.7); goal = 0.93; await st.wait(0.4);
+    // a red tab spreads the fan, as wide as you pull it
+    const tab = S.tab(1, { x: 0.40, y: -0.34, len: 0.28, w: 0.19, out: 0.12, reach: 0.2, weight: 0.10, rest: (t, v) => t + v * 0.2 > 0.55 ? 1 : 0, also: (t, d) => { goal = 0.5 + 0.30 * t; if (floor(t * 14) !== floor((t - d) * 14)) S.st.sfx('ratchet', { vol: 0.22 }); } }), g = tab.grab;
+    return { tab, states: { wide: () => { g.move(1); fan.wide = 0.93; goal = 0.93; vel = 0; fan.draw(); } }, async play(st) {
+      st.voice.ready('act1.*', 'p1.*'); st.shot(act1.shot, 2.4); await st.wait(1.1); const said = st.say('act1.say'); await st.wait(0.7); await st.reach(g, 1, { d: 1.1 }); g.on = false; g.goal = 1; st.hands.drop(); st.sfx('fan'); await said; st.words.clear();
+      vel += 4; await st.three('act1.card', { mark: '!', loud: 0.9, answer: 'm1', each: (l, p) => { goal = 0.80 + 0.22 * p; kick = max(kick, l); st.eyes.shake = max(st.eyes.shake, l * 0.6); } });
+      goal = 1.0; kick = 1.4; st.eyes.shake = 1.2; await st.wait(1.7); goal = 0.93; await st.wait(0.4);
     } };
   },
 };
@@ -47,9 +49,11 @@ export const act2 = {
     let mesh = null, now = -1, open = 0, goal = 0, vel = 0, lift = 0; const ss = q => { q = max(0, min(1, q)); return q * q * (3 - 2 * q); }; const draw = k => { if (abs(k - now) < 0.004) return; now = k; const w = max(0, 1 - k), N = 90, L = lerp(1.24, 1.34, w), p = [[0, 0]]; let x = 0, y = 0; for (let i = 1; i <= N; i++) { const t = i / N, u = max(0, (t - 0.26) / 0.74), e = lerp(0.62, 1.30, w), a = t < 0.13 ? PI / 2 : u <= 0 ? lerp(PI / 2, e, ss((t - 0.13) / 0.13)) : e + lerp((PI + 0.42) * u, (PI * 5.6) * u ** 1.7, w), q = L / N * lerp(1, 0.10 + 0.90 * (1 - u) ** 1.2, w); x += cos(a) * q; y += sin(a) * q; p.push([x, y]); }
       const geo = cut(stroke(p, 0.066, { w1: lerp(0.052, 0.030, w) }), { color: ink.red, t: 0.016 }), lf = []; for (let i = 5; i < 24; i += 6) for (const m of [-1, 1]) lf.push(at(cut(blob([[0, 0], [0.03, 0.013], [0.072, 0.0], [0.03, -0.010]]), { color: ink.red, t: 0.004 }), p[i][0], p[i][1], 0.0, Math.atan2(p[i + 1][1] - p[i][1], p[i + 1][0] - p[i][0]) + m * 0.9)); const q = piece([geo, ...lf]); if (mesh) { mesh.geometry.dispose(); mesh.geometry = q.geometry; } else { mesh = q; g.add(q); } };
     draw(0); g.position.y = 0.185; S.every.push((dt, t) => { vel += ((goal - open) * 60 - vel * 8) * dt; open += vel * dt; draw(max(0, min(1.08, open))); lift = max(0, lift - dt); g.rotation.z = sin(t * 1.1) * 0.02 + vel * 0.02; for (const [q, r, o, k] of sway) q.rotation.z = r + sin(t * (0.6 + k * 0.13) + o) * 0.018 + lift * 0.05 * sin(t * 9 + o); });
-    return { async play(st) {
-      st.voice.ready('act2.*', 'p4.*'); st.shot(act2.shot, 2.6); st.wait(1.6).then(() => st.shot({ p: [0.12, 0.80, 2.35], t: [0.20, 0.38, 0], f: [0.34, 0.5, 0.05], fov: 34, ap: 0.022 }, 6)); await st.wait(1.0); await st.say('act2.say'); st.words.clear();
-      await st.yours.say({ mark: '?', keep: 'question', actor: 'act2.card', answer: 'm2', each: (l, p) => { goal = max(goal, p * 0.9); lift = max(lift, l); } }); goal = 1; lift = 0.8; st.sfx('fan'); await st.wait(1.8);
+    // it is wound up over a thread, and the thread ends in a red tab right in front of it: pull, and it unrolls
+    const tab = S.tab(1, { x: 0.13, y: -0.115, dir: 0, len: 0.27, w: 0.17, out: 0.12, reach: 0.2, weight: 0.11, rest: (t, v) => t + v * 0.2 > 0.55 ? 1 : 0, also: (t, d) => { goal = t; if (floor(t * 12) !== floor((t - d) * 12)) S.st.sfx('ratchet', { vol: 0.18 }); } }), G = tab.grab;
+    return { tab, states: { asked: () => { G.move(1); open = goal = 1; vel = 0; draw(1); } }, async play(st) {
+      st.voice.ready('act2.*', 'p4.*'); st.shot(act2.shot, 2.6); st.wait(1.6).then(() => st.shot({ p: [0.12, 0.96, 2.35], t: [0.20, 0.36, 0], f: [0.34, 0.4, 0.05], fov: 34, ap: 0.020 }, 6)); await st.wait(1.0); const said = st.say('act2.say'); await st.wait(0.7);
+      await st.reach(G, 1, { d: 1.5 }); G.on = false; G.goal = 1; st.hands.drop(); await said; await st.wait(0.35); st.words.clear(); lift = 0.8; st.sfx('fan'); await st.three('act2.card', { mark: '?', answer: 'm2', each: l => { lift = max(lift, l); } }); await st.wait(1.8);
     } };
   },
 };
@@ -65,7 +69,7 @@ export const act3 = {
     S.every.push((dt, t) => { sv += (-sw * 60 - sv * 5) * dt; sw += sv * dt; const q = clamp01(k), e = q * q * (3 - 2 * q); if (abs(sw) > 1e-4 || e !== r.k) r.draw(e, (sw + sin(t * 0.9) * 0.006) * (1 - q)); roll *= Math.exp(-dt * 1.6); r.g.rotation.z = 0; r.g.position.x = lerp(0, r.R, smooth(clamp01((e - 0.8) / 0.2))) + sin(t * 5) * roll * 0.02; });
     return { wind, r, states: { rolled: () => { wind.move(1); r.draw(1); } }, async play(st) {
       st.voice.ready('act3.*', 'p7.*'); st.shot(act3.shot, 3.0); await st.wait(1.8); await st.say('act3.change'); await st.wait(0.2); await st.reach(wind, 1, { d: 2.4 }); wind.on = false; st.hands.drop(); wind.goal = 1; await st.until(() => wind.t > 0.985, { auto: () => {} }); roll = 1; st.sfx('settle', { vol: 0.4 }); st.shot({ p: [0.16, 0.66, 1.75], t: [0.0, 0.17, 0], f: [0, 0.08, 0.05], fov: 31, ap: 0.022 }, 4.5); await st.wait(1.6); st.words.clear();
-      await st.yours.say({ mark: '.', actor: 'act3.card', answer: 'm3' }); await st.wait(3.2);
+      await st.three('act3.card', { mark: '.', answer: 'm3' }); await st.wait(3.2);
     } };
   },
 };
@@ -91,26 +95,31 @@ export const act4 = {
       shade.come([-0.16, 0.42], 2.6); st.wait(1.3).then(() => { st.sfx('bump', { vol: 0.7 }); st.eyes.shake = 0.55; }); st.shot({ p: [0.24, 1.42, 1.74], t: [0.52, 0.0, -0.165], fov: 38, ap: 0.010 }, 3.4); await st.say('act4.comma', { lines: [2, 3] });
       const s = st.say('act4.comma', { lines: [3, 5] }); await st.wait(1.2); await st.reach(g, 1, { d: 3.0 }); g.on = false; g.goal = null; g.move(1); st.hands.drop(); bob = 1; st.sfx('catch', { vol: 0.6 }); st.tween(3.2, p => { day = p; }); await s;
       st.shot({ p: [0.50, 2.30, 1.16], t: [0.53, 0, 0.13], fov: 38, ap: 0.006 }, 3.4); await st.wait(0.5); await st.say('act4.comma', { lines: [5, 6] }); await st.wait(1.1); st.words.clear();
-      const r = await st.yours.say({ mark: ',', actor: 'act4.card', answer: 'm4', each: l => { bob = max(bob, l * 0.6); } }); if (r.mine) await st.say('act4.card', { quiet: true }); st.shot({ p: [0.12, 1.20, 1.90], t: [0.46, 0.06, 0.02], fov: 36, ap: 0.012 }, 4); await st.wait(0.3); await st.say('act4.comma', { lines: [6, 8] }); shade.away(); await st.wait(1.0); st.eyes.face = null;
+      await st.three('act4.card', { mark: ',', answer: 'm4', each: l => { bob = max(bob, l * 0.6); } }); st.shot({ p: [0.12, 1.20, 1.90], t: [0.46, 0.06, 0.02], fov: 36, ap: 0.012 }, 4); await st.wait(0.3); await st.say('act4.comma', { lines: [6, 8] }); shade.away(); await st.wait(1.0); st.eyes.face = null;
     } };
   },
 };
-// Act V: three full stops in a row. The sun goes down as slowly as you say it, and they light up, one for every word
+// Act V: three full stops in a row, and a fourth in the sky. The sun goes down as slowly as you pull it, and they light up, one for every word
 const LATE = { az: -76, el: 21, leaf: 0, size: 0.030, sun: [2.1, 1.30, 0.62], sky: [0.30, 0.29, 0.35], room: [0.60, 0.42, 0.30], expo: 1.0, bloom: 0.08, vig: 0.42, sat: 1.05 };
 const LOW5 = { ...LATE, el: 8, sun: [1.35, 0.52, 0.20], sky: [0.20, 0.19, 0.28], room: [0.32, 0.20, 0.18] };
 const DUSK = { ...LATE, el: 6, sun: [0.03, 0.02, 0.03], sky: [0.070, 0.088, 0.165], room: [0.055, 0.065, 0.12], bloom: 0.16, vig: 0.50 };
 export const act5 = {
-  hour: 19, light: LATE, shot: { p: [0.0, 0.92, 2.55], t: [0.0, 0.20, 0.0], fov: 33, ap: 0.016 },
+  hour: 19, light: LATE, shot: { p: [0.0, 0.98, 2.80], t: [0.0, 0.30, 0.0], fov: 33, ap: 0.014 },
   build(S) {
     const st = S.st, lamps = [], R = 0.135, len = PI * R * R / 0.0145; [-0.62, 0, 0.62].forEach((x, i) => {
       const r = new Ribbon([[0, 0], [0, len]], { deep: 0.17, pitch: 0.0145, n: 420, t: 0.0055, mat: paper({ thin: 0.85 }) }); r.draw(1); const rr0 = r.R, o = new THREE.Group(); o.add(r.g); r.g.position.x = -r.end[0]; let host;
       if (x) { const p = S.prop(x > 0 ? 1 : -1, { x, y: -0.04 + i * 0.0, h: 2 * rr0, lean: PI / 2, z: 0.004 }); p.up.add(o); host = p; } else { const p = S.pin({ z: 0.04, y: 0.004, w: rr0, low: 0.06, R: rr0 }); p.add(o); p.parts.push(o); host = p; } if (x) S.press.push({ press: s => { o.scale.z = max(0.05, s); } });
       const heart = new THREE.Group(); heart.position.set(0, rr0, 0.10); o.add(heart); const gl = S.glow(heart, [0, 0, 0], 1.15); lamps.push({ r, o, gl, host, k: 0, goal: 0 });
     });
-    let day = 0, dg = 0; S.every.push((dt, t) => { day += (dg - day) * min(1, dt * 1.5); S.own = day < 0.5 ? between(LATE, LOW5, smooth(day * 2)) : between(LOW5, DUSK, smooth(day * 2 - 1)); lamps.forEach((l, i) => { l.k += (l.goal - l.k) * min(1, dt * 2.2); const f = l.k * (1 + 0.05 * sin(t * 3.1 + i * 2) + 0.03 * sin(t * 7.7 + i)); l.r.g.material.uniforms.uGlowIn.value.setRGB(1.9 * f, 9.5 * f, 3.2 * f); l.gl.col[0] = 1.05 * f; l.gl.col[1] = 0.42 * f; l.gl.col[2] = 0.17 * f; }); });
-    return { lamps, stand: (a, b) => { dg = day = a; lamps.forEach((l, i) => { l.k = l.goal = clamp01(b * 3 - i); }); }, async play(st) {
-      st.voice.ready('act5.*', 'p13.*'); st.shot(act5.shot, 3.0); await st.wait(1.8); await st.say('act5.say'); await st.wait(0.4); st.words.clear(); st.shot({ p: [0.0, 0.52, 2.35], t: [0.0, 0.17, 0.0], fov: 32, ap: 0.018 }, 9);
-      let was = 0; await st.yours.say({ mark: '…', words: ['one…', 'more…', 'time'], slow: 2.6, keep: 'slow', actor: 'act5.card', notes: false, each: (l, p) => { dg = max(dg, p); lamps.forEach((q, i) => { if (p > (i + 0.5) / 3) { if (!q.goal) { q.goal = 1; st.score?.box?.([69, 71, 69][i], 0.5, { wet: 0.7 }); } } }); was = p; } }); void was; dg = 1; st.score?.once('m5'); for (const [i, q] of lamps.entries()) if (!q.goal) { q.goal = 1; st.score?.box?.([69, 71, 69][i], 0.5, { wet: 0.7 }); await st.wait(0.9); } await st.wait(3.2);
+    // the sun is held up by an arm of paper, on a rivet behind the hills. You bring it down
+    const sky = S.card(-1, { z: -0.60, a: 97 }), RX = -0.30, RY = 0.085, AL = 0.53; S.put(sky, cut(rect(0.30, 0.13, RX, 0, 0.02)));
+    const ridge = curve([[1.15, 0.045], [0.94, 0.10], [0.66, 0.225], [0.40, 0.165], [0.10, 0.145], [-0.18, 0.215], [-0.44, 0.255], [-0.70, 0.305], [-0.86, 0.322], [-1.01, 0.225], [-1.15, 0.06]]), hill = S.v({ z: -0.47, a: 97 }, [cut(poly([[-1.15, 0], [1.15, 0], ...ridge])), ...[[0.60, 0.205, 0.13], [0.68, 0.205, 0.17], [0.76, 0.185, 0.11]].flatMap(([x, y, h]) => pine(h, { n: 4 }).map(g => at(g, x, y - 0.012, 0.004)))]); void hill;
+    const sun = S.pivot(sky, { at: [RX, RY, 0.012], from: 1.36 - PI / 2, to: PI - 0.09 - PI / 2, handle: [0, AL, 0], sound: 'drag', reach: 0.2, wide: 1.25, weight: 0.20, also: t => { dg = t; } }), disc = new THREE.Group(); disc.position.set(0, AL, 0.006); sun.add(piece([cut(rect(0.030, AL, 0, 0, 0.010), { t: 0.005 })]), disc); disc.add(piece([cut(circ(0.128, 0, 0), { color: ink.red, t: 0.010, seg: 40, thin: 1.6 }), cut(ring(0.128, 0.012, 0, 0), { color: ink.red, z: 0.006, t: 0.004, seg: 40 })])); const sg = S.glow(disc, [0.9, 0.30, 0.10], 0.55), G = sun.grab;
+    let day = 0, dg = 0; S.every.push((dt, t) => { sg.k = 1 - smooth(clamp01(G.t * 1.5 - 0.3)); lamps.forEach((l, i) => { const on = G.t > (i + 0.62) / 3 ? 1 : 0; if (on && !l.goal && G.on) { S.st.score?.box?.([69, 71, 69][i], 0.5, { wet: 0.7 }); three?.spans[i].classList.add('on'); } if (G.on) l.goal = on; }); day += (dg - day) * min(1, dt * 1.5); S.own = day < 0.5 ? between(LATE, LOW5, smooth(day * 2)) : between(LOW5, DUSK, smooth(day * 2 - 1)); lamps.forEach((l, i) => { l.k += (l.goal - l.k) * min(1, dt * 2.2); const f = l.k * (1 + 0.05 * sin(t * 3.1 + i * 2) + 0.03 * sin(t * 7.7 + i)); l.r.g.material.uniforms.uGlowIn.value.setRGB(1.9 * f, 9.5 * f, 3.2 * f); l.gl.col[0] = 1.05 * f; l.gl.col[1] = 0.42 * f; l.gl.col[2] = 0.17 * f; }); });
+    let three = null; return { lamps, sun, states: { set: () => { G.move(1); } }, stand: (a, b) => { dg = day = a; G.move(a); lamps.forEach((l, i) => { l.k = l.goal = clamp01(b * 3 - i); }); }, async play(st) {
+      st.voice.ready('act5.*', 'p13.*'); st.shot(act5.shot, 3.0); await st.wait(1.8); await st.say('act5.say'); await st.wait(0.3); st.words.clear(); st.shot({ p: [0.0, 0.76, 2.72], t: [-0.02, 0.33, 0.0], fov: 32, ap: 0.014 }, 5);
+      // the words come as slowly as the lights do
+      three = st.words.line([['one…', ''], ['more…', ''], ['time…', '']], false, true); await st.reach(G, 1, { d: 5 }); G.on = false; G.goal = 1; st.hands.drop(); for (const s of three.spans) s.classList.add('on'); for (const q of lamps) q.goal = 1; await st.wait(0.5); st.score?.once('m5'); await st.three('act5.card', { quiet: true, notes: false, rate: 0.84 }); three = null; await st.wait(2.9);
     } };
   },
 };

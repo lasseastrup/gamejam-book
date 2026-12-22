@@ -9,6 +9,10 @@ down so the game can light it, and write
     OUT/<id>_n.webp   which way the paper faces at every point
     OUT/<id>.json     the shape: a relief with a cut edge and an even, round rim
                       (relief.py finishes it), 2000 to 3500 points
+A picture that is hard to cut out can bring its own scissors: <picture>.a.png is what to keep of it (white), and
+<picture>.keep.png where a colour is grey on purpose (hair, a moustache) and must not be lifted to white. With an .a.png
+the frame of the picture stays the frame of the figure.
+
 Models (not in the repo): Depth-Anything-V2-Small (Apache 2.0) and BiRefNet lite
 as ONNX (MIT). MODELS says where they are.
 """
@@ -74,13 +78,14 @@ def simplify(c, eps):                       # Ramer-Douglas-Peucker on a closed 
 def make(path, out):
     name = os.path.splitext(os.path.basename(path))[0]; im = Image.open(path)
     has = im.mode in ('RGBA', 'LA') and np.asarray(im.convert('RGBA'))[..., 3].min() < 200
-    rgba = im.convert('RGBA'); a = np.asarray(rgba)[..., 3].astype(np.float32) / 255 if has else cutout(im)
+    side = lambda e: (lambda f: np.asarray(Image.open(f).convert('L').resize(im.size), np.float32) / 255 if os.path.exists(f) else None)(os.path.splitext(path)[0] + e); mine, keep_ = side('.a.png'), side('.keep.png')
+    rgba = im.convert('RGBA'); a = np.asarray(rgba)[..., 3].astype(np.float32) / 255 if has else mine if mine is not None else cutout(im)
     # drop crumbs, close pinholes
     m = a > 0.5; lab, n = nd.label(m); s = nd.sum(m, lab, range(1, n + 1)); keep = np.isin(lab, [i + 1 for i in range(n) if s[i] > s.max() * 0.004]); hl, hn = nd.label(~keep); hs = nd.sum(~keep, hl, range(1, hn + 1))
     fill = np.isin(hl, [i + 1 for i in range(hn) if hs[i] < keep.sum() * 0.0004]); a = np.where(keep, a, 0); a = np.where(fill, 1, a)
     ys, xs = np.where(a > 0.5); y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
     edge = {'bottom': bool((a[-3:] > 0.5).any()), 'left': bool((a[:, :3] > 0.5).any()), 'right': bool((a[:, -3:] > 0.5).any())}
-    pad = 6; box = (x0 - pad, y0 - pad, x1 + pad, y1 + pad); k = (SIDE) / max(box[2] - box[0], box[3] - box[1]); size = (round((box[2] - box[0]) * k), round((box[3] - box[1]) * k))
+    pad = 6; box = (x0 - pad, y0 - pad, x1 + pad, y1 + pad) if mine is None else (0, 0, im.width, im.height); k = (SIDE) / max(box[2] - box[0], box[3] - box[1]); size = (round((box[2] - box[0]) * k), round((box[3] - box[1]) * k))
     grey = Image.new('RGBA', im.size, (142, 146, 150, 255))
     if has: grey.alpha_composite(rgba); flat = grey.convert('RGB')
     else: flat = im.convert('RGB')
@@ -98,6 +103,7 @@ def make(path, out):
     # colours: lift the shadows that were photographed in
     col = bleed(own.astype(np.float32) / 255, inner) ** 2.2; L = col.mean(2); shade = nd.gaussian_filter(L, SIDE / 50) ; up = np.clip((np.percentile(L[solid], 90) + 0.02) / (L + 0.10), 1, 1.0 + 0.55); sat = (col.max(2) - col.min(2)) / (col.max(2) + 1e-4)
     white = np.clip(1 - sat * 3.2, 0, 1) * np.clip((L - 0.12) / 0.25, 0, 1); gain = 1 + (np.clip(0.86 / (L + 0.02), 1, 1.75) - 1) * white * 0.72; void = (up, shade)
+    if keep_ is not None: gain = 1 + (gain - 1) * (1 - np.asarray(Image.fromarray((keep_ * 255).astype(np.uint8)).crop(box).resize(size, Image.BILINEAR), np.float32) / 255)
     col = np.clip(col * gain[..., None], 0, 0.93); col = col ** (1 / 2.2)
     os.makedirs(out, exist_ok=True)
     Image.fromarray((col * 255 + 0.5).astype(np.uint8)).save(f'{out}/{name}.webp', quality=84, method=6)

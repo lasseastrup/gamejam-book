@@ -3,7 +3,7 @@
 // When the tab goes in for the last time, all that is left of it is a full stop.
 import * as THREE from 'three';
 import { cut, put, circ, rect, poly, blob, star, ink, piece, reseed, rr } from '../paper/sheet.js';
-import { stroke, curve, chair, thing, at, lerp } from '../paper/kit.js';
+import { stroke, curve, chair, thing, fruit, at, lerp } from '../paper/kit.js';
 import { Arms, Spring } from '../paper/lift.js';
 import { outline } from '../paper/figure.js';
 import { kitchen, KA } from './kitchen.js';
@@ -24,13 +24,14 @@ export const p10 = {
     const st = S.st, K = kitchen(S, { year: 4, tissue: 0xffd9a6, floor: false, lampLit: 0.42 }); reseed(410); K.lamp.scale.y = 0.62;
     // and there he is again, at the same window. Only his shadow, on the paper
     const shade = new THREE.Group(); S.put(K.v.left, shade, { x: K.wx + 0.102, y: K.wy - 0.045, z: -0.0275 }); S.ready.push(outline('fox-jump', 0.185, { step: 2 }).then(p => shade.add(piece([cut(poly(p), { color: 0xb87a3c, thin: 2.0, t: 0.0015 })], { noShadow: true }))).catch(() => {})); S.hide(null, null, { fox: shade, h: 0.185, r: 0.1, hop: 0.05 });
-    for (const p of [S.R.g, S.L.g]) { const d = p === S.R.g ? 1 : -1, sq = []; for (let i = 0; i < 9; i++) for (let j = 0; j < 6; j++) { if ((i + j) % 2 === (d > 0 ? 0 : 1)) continue; const x = d * (0.062 + i * 0.124), Z = -0.02 + j * 0.0865, edge = -0.09 + abs(x) * cos(KA * PI / 180) / sin(KA * PI / 180) + 0.075; if (Z < edge) continue; sq.push(rect(0.119, 0.082, x, -Z - 0.041, 0.003)); } if (sq.length) S.put(p, cut(sq, { color: 0xe9e2d4, t: 0.003, z: 0.003, seg: 2 })); }
+    for (const p of [S.R.g, S.L.g]) { const d = p === S.R.g ? 1 : -1, sq = []; for (let i = 0; i < 9; i++) for (let j = 0; j < 6; j++) { if ((i + j) % 2 === (d > 0 ? 0 : 1)) continue; const x = d * (0.062 + i * 0.124), Z = -0.02 + j * 0.0865, edge = -0.09 + abs(x) * cos(KA * PI / 180) / sin(KA * PI / 180) + 0.075; if (Z < edge) continue; sq.push(rect(0.119, 0.082, x, -Z - 0.041, 0.003)); } if (sq.length) S.put(p, cut(sq, { color: K.paint.floor, t: 0.003, z: 0.003, seg: 2 })); }
     // ---- a house with somebody in it who is nine: drawings, a school bag on the door, and how tall they were, and when
     const draw = (x, y, a, geos) => [cut(rect(0.092, 0.112, 0, -0.056, 0.003), { t: 0.003 }), ...geos, cut(circ(0.006, 0, 0.046), { color: ink.gold, z: 0.006 })].map(g => put(g, x, y, 0.010, a)), kid = (x, y, c) => [cut(circ(0.009, x, y + 0.040), { z: 0.004, color: c, t: 0.002 }), cut(stroke([[x, y + 0.030], [x, y + 0.010], [x - 0.010, y - 0.006]], 0.0045), { z: 0.004, color: c, t: 0.002 }), cut(stroke([[x, y + 0.010], [x + 0.010, y - 0.006]], 0.0045), { z: 0.004, color: c, t: 0.002 }), cut(stroke([[x - 0.014, y + 0.038], [x, y + 0.022], [x + 0.014, y + 0.038]], 0.0045), { z: 0.004, color: c, t: 0.002 })];
     S.put(K.v.left, [...draw(-0.27, 0.50, 0.06, [...kid(-0.016, -0.012, ink.orange), ...kid(0.018, -0.012, ink.red)]), ...draw(-0.145, 0.535, -0.08, [cut(circ(0.018, 0.016, 0.018), { color: ink.yellow, z: 0.004, t: 0.002 }), cut(poly([[-0.034, -0.036], [0.010, -0.036], [0.010, -0.006], [-0.012, 0.014], [-0.034, -0.006]]), { color: ink.red, z: 0.004, t: 0.002 })]), ...draw(-0.20, 0.375, 0.03, [cut(star(0.028, 0.013, 5, 0, 0.0), { color: ink.orange, z: 0.004, t: 0.002 })])]);
     const bag = [cut(blob([[-0.056, 0], [0.056, 0], [0.060, 0.07], [0.050, 0.125], [-0.050, 0.125], [-0.060, 0.07]]), { color: ink.orange, t: 0.026 }), cut(poly([[-0.050, 0.060], [0.050, 0.060], [0.050, 0.122], [-0.050, 0.122]]), { color: 0xd8661a, z: 0.018, t: 0.006 }), cut(rect(0.018, 0.024, 0, 0.048, 0.003), { color: ink.gold, z: 0.023, t: 0.004 }), cut(stroke(curve([[-0.030, 0.12], [-0.012, 0.175], [0.012, 0.175], [0.030, 0.12]]), 0.008), { color: 0xd8661a, z: -0.002 })];
     S.put(K.v.right, bag.map(g => at(g, 0.352, 0.128, 0.050))); S.put(K.v.right, [0.24, 0.285, 0.325, 0.37, 0.405, 0.445].map((y, i) => cut(rect(0.030, 0.0045, 0.088, y), { z: 0.016, t: 0.002, color: i === 5 ? ink.orange : 0xb9a98f })));
-    const C = S.card(1, { z: 0.05, a: KA }); S.put(C, S.person('cat', 0.19, { tint: ink.white }), { x: 0.60 }); const T = S.card(-1, { z: 0.14, a: KA }), tx = -0.74; S.put(T, [cut(rect(0.42, 0.022, tx, 0.225, 0.01), { t: 0.016, z: 0.02 }), ...[-0.17, 0.17].map(x => cut(rect(0.030, 0.225, tx + x, 0), { z: 0.014, t: 0.012 })), at(thing('bowl', 0.85), tx, 0.246, 0.03), ...[[-0.03, 0.040, 0.030], [0.035, 0.038, 0.030], [0.002, 0.066, 0.031]].map(([x, y, r], i) => cut(circ(r, tx + x, 0.246 + y + 0.035), { z: 0.022, color: i === 1 ? ink.orange : ink.white })), at(thing('mug', 0.6), tx + 0.14, 0.246, 0.03)]); S.put(T, chair(0.36).map(g => at(g, tx + 0.29, 0, -0.01)));
+    const C = S.card(1, { z: 0.05, a: KA }); S.put(C, S.person('cat', 0.19, { tint: ink.white }), { x: 0.60 }); const T = S.card(-1, { z: 0.14, a: KA }), tx = -0.74; S.put(T, [cut(rect(0.42, 0.022, tx, 0.225, 0.01), { t: 0.016, z: 0.02, color: 0xd9b88c }), ...[-0.17, 0.17].map(x => cut(rect(0.030, 0.225, tx + x, 0), { z: 0.014, t: 0.012, color: 0xc9a67a })),
+      ...fruit(0.85, { bowl: 0x9fc3d6 }).map(g => at(g, tx, 0.246, 0.032)), at(thing('mug', 0.6, 0xa7cfc0), tx + 0.14, 0.246, 0.03)]); S.put(T, chair(0.36, 0xd2ad82).map(g => at(g, tx + 0.29, 0, -0.01)));
     // ---- somebody long, mostly elbows
     const Z0 = 0.02, Z1 = 0.345, HK = 0.62, kv = S.v({ z: Z0, a: KA }), kb = S.bent(kv, { y: 0, z: 0 }), laugh = []; for (const s of [-1, 1]) { const f = S.person('kid2-nine', HK, { half: s, tint: ink.orange, deep: 0.9 }); (s < 0 ? kb.L : kb.R).add(f); kb.parts.push(f); laugh.push(f); }
     const av = S.v({ z: 0.465, a: KA }), arms = new Arms(S, av, { h: 0.60 }), sb = S.bent(kv, { y: 0, z: -0.012 }), spring = new Spring(sb);
@@ -42,7 +43,7 @@ export const p10 = {
       const q = g.t; now.run = put_ ? clamp01(q / T1) : clamp01((q - T0) / (T1 - T0)); now.up = clamp01((q - T1) / (1 - T1)); vy += ((q - last) / max(dt, 1e-3) - vy) * min(1, dt * 8); last = q;
       const r = smooth(now.run), u = now.up, hop = abs(sin(now.run * 15)) * 0.030 * sin(PI * now.run), rise = 0.47 * smooth(u) * (0.35 + 0.65 * u) / 1; kv.z = lerp(Z0, Z1, r); if (kv.k) kv.pose(kv.k);
       sway += ((u > 0.05 ? 0.05 * sin(t * 1.7) + 0.02 * sin(t * 3.9) : 0) - sway) * min(1, dt * 4); const open = S.open > 0.995; kb.position.y = hop + rise + 0.004 * sin(t * 2.0) * (1 - u); kb.rotation.z = open ? sway + 0.10 * sin(now.run * 15 + 0.6) * sin(PI * now.run) : 0; spring.set(max(0.02, rise + 0.22)); const got = smooth(clamp01((now.run - 0.72) / 0.28));
-      arms.set(lerp(0.285, 0.130, got), lerp(0.30, 0.325, got) + rise + 0.006 * sin(t * 1.3) - 0.62 * sink, lerp(0.62, 0.36, got) + 0.012 * sin(t * 1.4)); for (const a of arms.both) a.g.visible = sink < 0.99;
+      arms.set(lerp(0.285, 0.130, got), lerp(0.30, 0.325, got) + rise + 0.006 * sin(t * 1.3) * (1 - sink), lerp(0.62, 0.36, got) + 0.012 * sin(t * 1.4) * (1 - sink), smooth(sink));
       lampV += (-lampA * 16 - lampV * 0.9) * dt; lampA += lampV * dt; K.lamp.rotation.z = open ? lampA : 0;
     };
     S.every.push((dt, t) => {
@@ -78,7 +79,7 @@ export const p10 = {
         }
         slip = 0; push.on = false; g.goal = null; st.hands.drop(); st.words.clear(); st.score?.drop('p10lift', 3); st.sfx('settle', { vol: 0.4 }); await st.wait(0.5); await st.say('p10.down', { lines: [0, 1] }); put_ = 1; g.min = 0; g.max = T1; g.weight = 0.10; e.follow = null; st.shot({ p: [0.10, 0.95, 2.28], t: [0.12, 0.392, 0.10], fov: 42, ap: 0.014 }, 3.0);
         g.lureTo = 0; await st.until(() => g.t < 0.012, { hint: g, auto: () => st.lead(g, 0, 2.6) }); g.on = false; g.move(0); g.lock = true; st.hands.drop(); st.sfx('switch', { vol: 0.6 }); await st.say('p10.down', { lines: [1, 2] }); await st.wait(0.4);
-        st.tween(2.4, p => { sink = p; }); st.shot({ p: [TX - 0.01, 0.95, 1.12], t: [TX, 0.0, 0.545], fov: 26, ap: 0.02 }, 2.6); await st.wait(1.9); await st.say('p10.stop'); await st.wait(1.6); st.words.clear(); st.shot({ p: [0.0, 0.62, 1.95], t: [0.0, 0.40, 0.0], fov: 37, ap: 0.016, f: [0, 0.4, 0] }, 2.6); await st.wait(1.9); await st.say('p10.kid', { quiet: true }); await st.wait(3.0);
+        st.tween(2.4, p => { sink = p; }); st.shot({ p: [TX - 0.006, 0.70, 0.86], t: [TX, 0.0, 0.535], fov: 21.5, ap: 0.014 }, 2.6); await st.wait(1.9); await st.say('p10.stop'); await st.wait(1.6); st.words.clear(); st.shot({ p: [0.0, 0.68, 2.20], t: [0.0, 0.395, 0.0], fov: 38, ap: 0.014, f: [0, 0.4, 0] }, 2.6); await st.wait(1.9); await st.say('p10.kid', { quiet: true }); await st.wait(3.0);
       },
     };
   },

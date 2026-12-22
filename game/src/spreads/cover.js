@@ -17,11 +17,12 @@ export async function cover(st) {
   const b = st.book, lit = b.cover.uniforms.uFoilLit.value; st.coverLight = EARLY;
   st.wait(0.45).then(() => st.need(0));       // the first page is folded in now, while nobody is looking
   st.voice.ready('cover.*', 'act1.*'); st.shot(NEAR, 5); await st.wait(1.6);
-  await st.say('cover.1'); await st.wait(0.5); await st.say('cover.yours'); await st.wait(0.2);
-  st.words.clear(); const on = [0, 0, 0], glow = (l, p) => { for (let i = 0; i < 3; i++) on[i] = Math.max(on[i], clamp01(p * 3 - i)); lit.set(...on.map(x => x * 1.5)); };
-  await st.yours.say({ mark: '', keep: 'cover', actor: 'act1.card', each: glow }); await st.tween(0.9, p => { lit.setScalar(1.5 + Math.sin(p * Math.PI) * 1.6); });
+  await st.say('cover.1'); await st.wait(0.5); st.words.clear();
+  // the sun finds the gold: one word, the next, the next. Each of them has a note
+  const on = [0, 0, 0]; for (const i of [0, 1, 2]) { st.score?.word('.', i); st.tween(0.5, p => { on[i] = p; lit.set(...on.map(x => x * 1.5)); }); await st.wait(i < 2 ? 0.52 : 0.7); }
+  await st.tween(0.9, p => { lit.setScalar(1.5 + Math.sin(p * Math.PI) * 1.6); });
   // the gold goes out again, and now the book is yours to open
-  st.tween(3, p => lit.setScalar(1.5 * (1 - p))); st.words.clear(); st.shot(SHUT, 2.4); st.wait(0.8).then(() => st.say('cover.3'));
+  st.tween(3, p => lit.setScalar(1.5 * (1 - p))); st.shot(SHUT, 2.4); st.wait(0.8).then(() => st.say('cover.3'));
   await st.turn();
 }
 
@@ -48,14 +49,14 @@ export async function back(st) {
   // little feet
   const who = st.ghost = new Shade({ st, every: st.every, bin: [] }, 'curls'); st.sfx('feet'); await st.wait(1.7); st.shot({ p: [0.86, 1.92, 2.05], t: [0.66, 0.13, 0.08], fov: 32, ap: 0.012 }, 4.5); who.come([0.74, 0.26], 1.7); await st.wait(2.3);
   const knock = async () => { st.sfx('knock'); st.eyes.shake = max(st.eyes.shake, 0.10); st.tween(0.12, p => { b.front.position.y += 0.004 * Math.sin(p * Math.PI); }); await st.wait(0.24); }; await knock(); await knock(); await st.wait(0.9);
-  st.tween(0.8, p => lit.setScalar(1.7 * Math.sin(p * Math.PI))); await st.mic.play('first', { rate: 1.22, vol: 0.95, far: 0.12, actor: 'back.kid' }); await st.wait(0.4);
+  st.tween(0.8, p => lit.setScalar(1.7 * Math.sin(p * Math.PI))); await st.three('back.kid', { mark: '!' }); await st.wait(0.4); st.words.clear();
   // you know what to do. And it falls open where it has been opened most
   const g = st.pageGrab(); g.k = -1; g.z = undefined; g.t = 0; g.v = 0; g.goal = null; g.on = true; st.shot({ p: [0.36, 1.95, 2.75], t: [0.18, 0.20, 0.02], fov: 34, ap: 0.010 }, 3); await st.until(() => g.t > 0.5, { hint: g, auto: () => { g.goal = 1; }, after: 1.4 }); g.on = false; st.hands.drop(); g.goal = null; who.away(1.2);
   st.sfx('riffle', { vol: 0.7 }); st.shot(WIDE, 1.6).then(() => st.wait(0.9)).then(() => st.shot(again.shot, 2.6)); await thumb(st, K, 4.4); st.sfx('settle'); st.sfx('fox');
   await st.say('back.fox', { show: true }); st.score?.once('m1', { vol: 0.75 }); S.leap(0.6); S.wave(0.8, 0.16); who.come([-0.34, 0.60], 1.6); st.wait(1.0).then(() => { who.laugh = 1; }); await st.wait(1.7); st.words.clear(); await st.say('back.comes'); st.score?.end?.(); await st.wait(3.2); st.words.clear();
   // the last page stays open for as long as you like. He jumps whenever you ask him to
   let n = 0, busy = false; const PITCH = [1.0, 1.07, 0.95, 1.12, 0.90]; S.tap(S.fox, 0.42, async () => { S.leap(1); st.sfx('fox'); if (st.foxes.all) S.dance(); else S.wave(); if (busy) return; busy = true; who.laugh = 1; await st.say('back.fox', { quiet: true, rate: PITCH[n++ % 5] }); busy = false; }, 0.42);
-  const E = st.ui.end, reads = st.reads + 1, times = st.said; st.reads = reads; st.store?.set('reads', reads); st.store?.set('at', null); E.innerHTML = `<b>One more time</b><p>${times > 1 ? `You said it ${times} times. ` : ''}${reads === 1 ? 'You have read this book once.' : `You have read this book ${reads} times.`}</p><small>Close it, and it will wait.</small>${st.foxes.n ? `<div class="foxes">${LAIRS.map(p => face(st.foxes.has(p))).join('')}</div>` : ''}`; E.classList.add('on'); if (st.foxes.all) st.wait(4).then(S.dance); st.shot({ p: [0.0, 0.85, 3.56], t: [0.0, 0.882, 0.0], fov: 34, ap: 0.010 }, 6);
+  const E = st.ui.end, reads = st.reads + 1; st.reads = reads; st.store?.set('reads', reads); st.store?.set('at', null); E.innerHTML = `<b>One more time</b><p>${reads === 1 ? 'You have read this book once.' : `You have read this book ${reads} times.`}</p><small>Close it, and it will wait.</small>${st.foxes.n ? `<div class="foxes">${LAIRS.map(p => face(st.foxes.has(p))).join('')}</div>` : ''}`; E.classList.add('on'); if (st.foxes.all) st.wait(4).then(S.dance); st.shot({ p: [0.0, 0.85, 3.56], t: [0.0, 0.882, 0.0], fov: 34, ap: 0.010 }, 6);
   const edge = (t, z) => b.edgeAt(K - t, z, K - 1), at = t => edge(t, c.z ?? -0.25), c = st.hands.add(new Grab({ isGrab: true, sound: 'drag', reach: 0.34, wide: 1.3, stiff: 26, damp: 8.5, weight: 0.12, at, spots: () => [-0.25, 0.1, 0.35, 0.7, -0.6].map(z => edge(c.t, z)), lureAt: k => { const p = edge(0, -0.25).lerp(edge(1, -0.25), k); p.y += 0.30 * Math.sin(Math.PI * k); return p; }, take: h => { c.z = h.along(z => edge(c.t, z), -0.8, 0.85); }, rest: (t, v) => t + v * 0.22 > 0.4 ? 1 : 0, set: t => b.set(K - t * 0.999) })); c.on = true; await st.until(() => c.t > 0.55, { hint: c, auto: () => { c.goal = 1; }, after: 9 }); c.on = false; st.hands.drop(); c.goal = null; st.hands.remove(c); E.classList.remove('on'); st.score?.shut?.(3);
   // and the whole life runs back under your thumb
   who.away(1.4); st.sfx('riffle', { vol: 0.7 }); st.shot(WIDE, 1.5).then(() => st.wait(0.8)).then(() => st.shot(SHUT, 2.8)); await thumb(st, -1, 4.6, { up: 8, down: 6 }); st.sfx('shut'); await st.wait(1.6); await st.tween(1.8, p => { L.fade = p; }); who.gone(); st.ghost = null; st.every.length = 0; st.only(); st.restart?.(); await st.tween(1.6, p => { L.fade = 1 - p; });

@@ -77,7 +77,7 @@ export const p1 = {
         st.shot({ p: [-0.10, 0.22, 1.66], t: [0.10, 0.86, 0.18], fov: 42, ap: 0.02, roll: 0.24 }, 1.1); breeze = 1; kick = 1.4; st.sfx('tumble'); await st.say('p1.more', { lines: [2, 3] }); await st.wait(0.4); st.words.clear(); st.shot(near, 2.2); await st.wait(1.1); await st.say('p1.laugh', { show: true }); go.keep = 0; await st.wait(0.9); st.words.clear();
         await st.say('p1.back'); await st.wait(0.3); st.words.clear(); await st.say('p1.end', { lines: [0, 3], on: { feet: () => { kick = 1.6; }, everything: () => { kick = 2; st.eyes.shake = 0.8; } } });
         await closed(); grab.on = false; const k0 = notch; while (FACES[((notch) % n + n) % n] !== 'face-tender') { notch++; if (notch - k0 > n) break; } st.words.clear();
-        await st.yours.say({ words: ['more'], mark: '!', loud: true, keep: 'more', actor: 'p1.you', each: l => { kick = max(kick, l * 1.6); } }); go.keep = 5; grab.goal = 1; await st.until(() => grab.t > 0.8, { auto: () => {} }); st.say('p1.boo4'); st.shot({ ...near, p: [0.12, 0.42, 1.34], fov: 32 }, 4); await st.wait(3.2); grab.on = true; go.keep = 1.5;
+        await st.three('p1.you', { mark: '!', loud: 0.9, each: l => { kick = max(kick, l * 1.6); } }); grab.on = true; go.keep = 5; await open(); st.words.clear(); st.say('p1.boo4'); st.shot({ ...near, p: [0.12, 0.42, 1.34], fov: 32 }, 4); await st.wait(3.2); grab.on = true; go.keep = 1.5;
       },
     };
   },

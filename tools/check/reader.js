@@ -13,8 +13,8 @@ const { chromium } = require('playwright');
     const ev = (type, x, y) => cv.dispatchEvent(new PointerEvent(type, { clientX: x + R.left, clientY: y + R.top, pointerId: 1, isPrimary: true, pointerType: touch ? 'touch' : 'mouse', bubbles: true, cancelable: true }));
     let ti = 0; let T = 0, act = null, rest = 0.6, yo = 0; const tries = new Map(), rnd = () => Math.random() * 2 - 1, name = g => { const S = st.here, i = S ? S.grabs.indexOf(g) : -1; return g === st.pg ? 'page' : i >= 0 ? 'g' + i : 'other'; };
     window.robot = dt => {
-      T += dt; const y = document.getElementById('yours'); if (y.classList.contains('on') && !y.classList.contains('said')) { yo += dt; if (yo > 0.7) { yo = -9; y.click(); } } else yo = 0;
-      if (document.getElementById('title').classList.contains('on') && T > 5) { ti += dt; if (ti > 3) { ti = -99; log.push({ note: 'the book is shut again; begin once more', reads: st.reads, T: +T.toFixed(1) }); document.getElementById('goTap').click(); } }
+      T += dt;
+      if (document.getElementById('title').classList.contains('on') && T > 5) { ti += dt; if (ti > 3) { ti = -99; log.push({ note: 'the book is shut again; begin once more', reads: st.reads, T: +T.toFixed(1) }); document.getElementById('go').click(); } }
       if (document.getElementById('end').classList.contains('on') && !window.fx) { window.fx = (window.fx ?? 0) + 1; const S = st.here; log.push({ note: 'end card: ' + document.getElementById('end').innerText.replace(/\n+/g, ' / '), T: +T.toFixed(1), taps: S.taps.length }); const x = S.taps[0]; if (x) { const v = x.obj.getWorldPosition(new (Object.getPrototypeOf(st.gfx.cam.position).constructor)()); v.y += x.up || 0; const q = H.screen(v); ev('pointerdown', q.x, q.y); ev('pointerup', q.x, q.y); log.push({ note: 'tapped the fox', x: Math.round(q.x), y: Math.round(q.y) }); } }
       if (act) {
         const a = act, g = a.g; a.t += dt; const k = Math.min(1, a.t / a.d), e = k * k * (3 - 2 * k); let q;
@@ -38,7 +38,7 @@ const { chromium } = require('playwright');
     };
   }, { sloppy: +(process.env.SLOPPY || 14), touch: !!process.env.TOUCH, line: process.env.WAY === 'line', bow: +(process.env.BOW || 0) });
   // begin as a reader does
-  await p.evaluate(w => { window.wantShot = w; document.getElementById('goTap').click(); }, !!process.env.POSE); let npose = 0, nshot = 0, offs = 0, seen = 0, last = from, lt = 0, total = 0; const t0 = Date.now();
+  await p.evaluate(w => { window.wantShot = w; document.getElementById('go').click(); }, !!process.env.POSE); let npose = 0, nshot = 0, offs = 0, seen = 0, last = from, lt = 0, total = 0; const t0 = Date.now();
   for (;;) {
     const r = await p.evaluate(async () => { for (let i = 0; i < 150 && !window.posed; i++) { robot(1 / 30); game.tick(1 / 30); if (i % 2 === 0) await new Promise(r => setTimeout(r, 0)); } const w = [...game.waits].map(w => String(w.test).slice(0, 60)); const posed = window.posed; window.posed = null; return { posed, at: game.book.at, run: game.at, log: rlog.splice(0), waits: w, said: game.said }; }); total += 5; lt += 5;
     if (r.posed) { await p.evaluate(async () => { await Promise.all(game.sets.filter(Boolean).flatMap(s => s.ready)); for (let i = 0; i < 2; i++) game.draw(0.016); game.dark(); const m = document.createElement('div'); m.id = 'mk'; m.style.cssText = 'position:fixed;width:26px;height:26px;border:3px solid #f0f;border-radius:50%;z-index:99;transform:translate(-50%,-50%)'; document.body.append(m); }); await p.evaluate(q => { const m = document.getElementById('mk'), R = document.getElementById('gl').getBoundingClientRect(); m.style.left = q.x + R.left + 'px'; m.style.top = q.y + R.top + 'px'; }, r.posed); const f = `${process.env.POSE}-${r.run}-${++npose}.png`; await p.screenshot({ path: f }); await p.evaluate(() => document.getElementById('mk').remove()); }

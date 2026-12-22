@@ -6,7 +6,7 @@ import { PAGES } from './pages.js';
 const DIR = 'assets/music/';
 const NEED = {
   cover: ['cover'], first: ['first'], act1: ['m1'], p1: ['p1', 'boo'], p2: ['p2', 'p2up', 'high', 'land'], p3: ['p3'], act2: ['m2'], p4: ['p4', 'high', 'p4eve'], p5: ['p5', 'oops', 'p5yes'], p6: ['p6', 'bars'], act3: ['m3'], p7: ['p7low', 'p7light'], p8: ['p8', 'p8up', 'high', 'land', 'p8dad'],
-  p9: ['p9'], p10: ['p10', 'p2', 'p10lift'], act4: ['m4'], p11: ['p11'], p12: ['p12', 'th'], act5: ['m5'], p13: ['p13', 'hand', 'p13yes'], p14: ['breaths'], again: ['dawn', 'm1', 'end', 'cover'],
+  p9: ['p9', 'p9up', 'p9end'], p10: ['p10', 'p2', 'p10lift'], act4: ['m4'], p11: ['p11'], p12: ['p12', 'th'], act5: ['m5'], p13: ['p13', 'hand', 'p13yes'], p14: ['breaths'], again: ['dawn', 'm1', 'end', 'cover'],
 };
 // what plays when a page has come to rest: [piece, how loud, seconds to wait]
 const BED = { cover: ['cover', 0.9, 0.6], p1: ['p1', 0.85, 0.9], p3: ['p3', 0.95, 1.2], p4: ['p4', 0.95, 0.7], p5: ['p5', 1.0, 2.2], p7: ['p7low', 0.5, 0.8], p10: ['p10', 1.0, 1.0], p11: ['p11', 0.95, 1.4], p12: ['p12', 0.9, 0.6], p13: ['p13', 1.0, 1.6] };

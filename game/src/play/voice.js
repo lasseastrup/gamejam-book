@@ -1,11 +1,12 @@
 // The voices of the poem, and the words that float up as they are spoken.
-const strip = w => w.toLowerCase().replace(/[^a-z0-9']/g, '');
+export const bare = w => w.toLowerCase().replace(/[^a-z0-9']/g, '');
 
 export class Words {
   constructor(el) { this.el = el; this.lines = []; this.max = 2; }
   // a line comes in below, the older ones move up out of its way, and only then let go. Never more than two rows: they float above the paper, not over it
-  line(words, big) {
-    const d = document.createElement('div'); d.className = 'line' + (big ? ' big' : ''); const spans = words.map(([t, style]) => { const s = document.createElement('span'); s.className = 'w' + (style ? ' ' + style : ''); s.textContent = t; d.append(s, ' '); return s; });
+  // big: a shout, or a line of very few words. three: the three words this book is about, and they are red
+  line(words, big, three) {
+    const d = document.createElement('div'); d.className = 'line' + (big ? ' big' : '') + (three ? ' three' : ''); const spans = words.map(([t, style]) => { const s = document.createElement('span'); s.className = 'w' + (style ? ' ' + style : ''); s.textContent = t; d.append(s, ' '); return s; });
     d.style.transition = 'none'; this.el.append(d); const h = d.offsetHeight; for (const l of this.lines) l.y -= h; const me = { d, y: 0, spans, h }; this.lines.push(me); d.style.transform = 'translate(-50%, 0)'; void d.offsetWidth; d.style.transition = ''; this.lay(); return me;
   }
   lay() { const n = this.lines.length, room = this.el.offsetTop * 0.92; this.lines.forEach((l, i) => { const age = n - 1 - i; l.d.style.transform = `translate(-50%, ${l.y}px)`; if (age >= this.max || (age && l.h - l.y > room)) this.leave(l); else if (age >= 1) l.d.classList.add('old'); }); this.lines = this.lines.filter(l => !l.gone); }
@@ -32,8 +33,8 @@ export class Voice {
     const L = lines ? c.lines.slice(lines[0], lines[1]) : c.lines, k0 = lines ? lines[0] : 0, t0 = k0 > 0 ? Math.max(0, (c.lines[k0 - 1].end + L[0].start) / 2) : 0, t1 = lines && lines[1] < c.lines.length ? (L[L.length - 1].end + c.lines[lines[1]].start) / 2 : c.duration;
     let live = null; const era = st.era, b = await this.get(id); if (era !== st.era) return new Promise(() => {}); const words = (c.speaker === 'narrator' || show) && !quiet, seen = {}, ev = [];
     L.forEach((l, i) => {      // a line is laid down a moment before its first word, so that the one above is out of the way when that word comes
-      ev.push([l.start - 0.20, () => { if (!words) return; if (i && l.stanza !== L[i - 1].stanza) st.words.clear(); l.el = st.words.line(l.words, l.words.length < 4 && l.words.some(w => /b/.test(w[1]) || /^[“"]?[A-Z]{2,}[^a-z]*$/.test(w[0]))); }]);
-      l.words.forEach((w, k) => { const s = strip(w[0]); seen[s] = (seen[s] ?? 0) + 1; const f = on[s + '#' + seen[s]] ?? (seen[s] === 1 ? on[s] : null); ev.push([w[2] - 0.04, () => { if (words) l.el?.spans[k].classList.add('on'); f?.(); }]); });
+      ev.push([l.start - 0.20, () => { if (!words) return; if (i && l.stanza !== L[i - 1].stanza) st.words.clear(); l.el = st.words.line(l.words, l.words.length < 4 && l.words.some(w => /b/.test(w[1]) || /^[“"]?[A-Z]{2,}[^a-z]*$/.test(w[0])), show && /^one more time/.test(l.words.map(w => bare(w[0])).join(' '))); }]);
+      l.words.forEach((w, k) => { const s = bare(w[0]); seen[s] = (seen[s] ?? 0) + 1; const f = on[s + '#' + seen[s]] ?? (seen[s] === 1 ? on[s] : null); ev.push([w[2] - 0.04, () => { if (words) l.el?.spans[k].classList.add('on'); f?.(); }]); });
     });
     if (on.end) ev.push([t1 - 0.02, on.end]); ev.sort((a, b2) => a[0] - b2[0]);
     if (b && st.ac.state === 'running' && !st.fast) {
