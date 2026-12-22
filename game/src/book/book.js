@@ -4,7 +4,7 @@
 // Everything in between is a page on its way over. As you read, the pile on
 // the right gets thin and the pile on the left grows.
 import * as THREE from 'three';
-import { solid, paper } from '../core/material.js';
+import { solid, paper, U } from '../core/material.js';
 import { SOLID, CASTS } from '../core/gfx.js';
 import { cut, rect, piece, ink, reseed, rr, warp, glue } from '../paper/sheet.js';
 import { Joint } from '../paper/fold.js';
@@ -46,7 +46,7 @@ export class Book {
     // leaves
     reseed(11); this.leaves = []; const lm = paper({ thin: 0.2, leaf: true }), geos = [0, 1, 2].map(() => leafGeo());
     for (let i = 0; i < L; i++) { const m = piece(geos[i % 3].clone(), { mat: lm }); m.name = 'leaf'; this.g.add(m); this.leaves.push(m); m.userData.off = [rr(-0.0035, 0.0035), rr(-0.0035, 0.0035)]; }
-    this.joints = Array.from({ length: K }, (_, i) => { const j = new Joint('spread' + i); j.g.position.y = this.gut; j.g.visible = false; j.i = i; this.g.add(j.g); return j; });
+    this.joints = Array.from({ length: K }, (_, i) => { const j = new Joint('spread' + i); j.g.position.y = this.gut; j.g.visible = false; j.i = i; mark(j.g, i); this.g.add(j.g); return j; });
     this.set(-1);
   }
   // a loved book: one more strip of tape for every time it has been read
@@ -100,6 +100,7 @@ export class Book {
       const j = this.joints[i], aL = ang[i], aR = ang[i + 1], th = Math.max(0, Math.min(PI, aL - aR)), on = th > 0.012 && !j.off; j.g.visible = on; if (!on) continue;
       j.g.position.y = G; j.g.rotation.z = (aL + aR) / 2 - PI / 2; j.pose(th);
     }
+    U.uGut.value.set(G, PW, PH / 2, LEAF / 2); for (const v of U.uAir.value) v.z = 0; fly.forEach((a, j) => { if (a !== null) U.uAir.value[j & 7].set(Math.cos(a), Math.sin(a), j + 1, Math.max(0.25, Math.min(1, Math.abs(Math.cos(a)) * 4))); });      // the pages in the air press what is under them
     this.k = k; this.p = p; this.psi = psi; if (this.sq > 1e-4) this.fold(ang);
   }
   // Close the open book a little, both halves at once, the way two hands do it. e: how far each side comes up
@@ -111,6 +112,8 @@ export class Book {
   }
 }
 const Q1 = new THREE.Quaternion();
+// everything in a spread knows which spread it is in: the last number of its matrix, always 1, is a hair more (see pressed() in material.js)
+export function mark(g, i) { g.updateMatrix = function () { THREE.Object3D.prototype.updateMatrix.call(this); this.matrix.elements[15] = 1 + (i + 1) / 1048576; }; }
 // a leaf: thick, dead flat where the pop-ups stand, dipping into the gutter at its inner edge, and a little past it, so no light comes through when the book is half shut
 function leafGeo() {
   const xs = [-0.013, 0, 0.006, 0.014, 0.024, 0.036, 0.052, 0.075, 0.2, PW], ys = [-PH / 2, 0, PH / 2], P = [], N = [], U = [], C = [], E = [], I = [], c = new THREE.Color(ink.white), t = LEAF / 2;

@@ -15,7 +15,7 @@ And there is one thing it knows from the first page and only shows you on the la
 ## Six rules
 
 1. **The book is white. Colour is people.** Every dyed paper in the book belongs to somebody, and comes and goes with them.
-2. **Everything folds.** Every pop-up is a real mechanism, solved from the angle between its two pages. Shut the book and all of it lies flat. Nothing pops up on an open page by itself. Paper never passes through paper, and it never stretches: a paper fox jumps up a strip, a father gives at the knees because he is two cards, a splash rises out of its slot, a swing goes out through a round sun cut right through the page.
+2. **Everything folds.** Every pop-up is a real mechanism, solved from the angle between its two pages. Shut the book and all of it lies flat. Nothing pops up on an open page by itself: it takes a hand, or, on the first page, a strip of red paper that pulls up whatever it runs past. Paper never passes through paper (a page that goes over presses flat whatever is under it, as a hand would), and it never stretches: a paper fox jumps up a strip, a father gives at the knees because he is two cards, a splash rises out of its slot, a swing goes out through a round sun cut right through the page.
 3. **Turning the page turns the day.** The light swings with the page while you drag it: the sun goes over, night comes, and it stops where you stop.
 4. **You can go inside.** The camera goes from the table right in among the paper, and comes back out for the page turn. It never cuts. It only blinks. On a phone the book is a thing you hold: tilt it, and you look round the paper.
 5. **The real room lives the life too.** A glass of milk and crayons. Headphones and pictures from the pier. Coffee that went cold, twice, and a bottle at body temperature. Reading glasses on top of what they are for. Tea, a flower somebody picked, a picture in a frame. They change between the acts, while you blink, and leave their marks in the wood. On the last morning there is milk again, and new crayons.
@@ -48,6 +48,8 @@ A waltz in D. Three beats to a bar, three words, three notes. The same sixteen b
 
 **The punctuation is the third note.** `!` leaps up; `?` hangs in the air; `.` lands on the home note; `,` stops on a step that has to go on; `…` comes again, softer, and never lands. When you say your three words a music box answers with the three notes, and that is how you know the book heard you.
 
+On the first page every thing that gets up brings its own instrument, and all of them hold their breath while the voice speaks. When everybody does it at once, it is the first time you hear the whole orchestra.
+
 On page 6 the song is a strip of punched paper. The crank is yours, so the tune goes as fast as your hand, and the dancers and the mirror ball with it. When the holes run out, keep turning.
 
 The sounds around it are paper: pages that riffle, card that slides on card, tape, cloth; and a room by a window with its clock, birds, rain, crickets and air.
@@ -69,7 +71,14 @@ One or two rows at a time, floating above the book, word by word with the voice.
 ## The spreads
 
 ### Cover — dawn
-Red book cloth, title in foil, a small fox. You say the three words and the gold catches the light. A gust from the open window throws the cover open and **riffles the whole life past you**: pier, shed, wedding, hospital, kitchen, bed stand up for a second each while the poem names them, one note of the tune for every page, and it falls shut. *Ready? Open the book.*
+Red book cloth, title in foil, a small fox. You say the three words and the gold catches the light. *Ready? Open the book.* What is in it, it keeps to itself.
+
+### The first page — *one red line*
+White from edge to edge, with a few cuts in it you hardly see, and a small roll of red paper. It rocks, and it runs. The poem says where you'll say your three words, and the red strip draws one line across both pages while it does. **Whatever it runs past gets up, each thing in a way of its own:** a pair of shoes is laced shut; a cake is blown up like a bellows, tier after tier; birds are let go out of the holes they were cut from, and circle; a pier stands up plank by plank, right under the roll and right across the fold, over a sea of paper scales; a shed folds itself up round a bicycle; the moon comes out of a slit, and it has hands: two in the morning, and the page is full of pinholes; a hospital cut from a single sheet opens like a card, and in front of it the line jumps, once, like a heart; a pot fans out all the way round, and its lid rides on the steam; and at last the roll lies down on a pillow, and the pillow gives. In half a minute a whole day has gone by.
+
+*Something different every time:* one after the other they do it again, no two alike. *The same thing every time:* all of them together, three times. One. More. Time. Then the page is yours: whatever you touch does it once more, and every touch is the next note of the waltz.
+
+This page gives nothing away. These are only the words of the poem, as small as toys: nobody who lives in the book is here, no scene from a later page, and not a hint of the two things it keeps for the end.
 
 ### Act I `!`
 A pleated paper fan opens behind a tall red exclamation mark. *Say it like you're four.*

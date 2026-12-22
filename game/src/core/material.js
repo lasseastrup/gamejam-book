@@ -24,6 +24,7 @@ export const U = {
   uFiber: { value: null },
   uEnv: { value: null }, uEnvGain: { value: 1 }, uEnvTurn: { value: 0 },
   uAge: { value: 0 },
+  uAir: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, uGut: { value: new THREE.Vector4(0, 1.3, 0.9, 0.0043) },      // the pages in the air (book.js)
   uExposureAll: { value: 1 },
 };
 
@@ -56,6 +57,24 @@ void bendSheet(inout vec3 p, inout vec3 n) {
 }
 `;
 
+// Paper never comes through paper. A page that goes over lies down on everything under it and presses it flat: whatever stands in a spread stays
+// on its own side of the two pages it stands between, and what is too thick for the room that is left ends just inside the page, where nobody sees it.
+// Which spread something belongs to is written in the corner of its matrix that is always 1 (see mark() in book.js): the room and the pages themselves are in none
+const PRESS = /* glsl */`
+uniform vec4 uAir[8];     // a page in the air: which way it points from the gutter (cos, sin), its number + 1 (0: it isn't in the air), how deep it dips into the fold
+uniform vec4 uGut;        // the height of the gutter, how wide a page is, half of how high, half of how thick
+vec4 pressed(vec4 q) {
+  vec3 w = q.xyz; int n = int(floor((modelMatrix[3][3] - 1.0) * 1048576.0 + 0.5));
+  if (n > 0) for (int s = 0; s < 2; s++) {
+    int j = n - 1 + s; vec4 A = uAir[j & 7]; if (int(A.z + 0.5) != j + 1) continue;      // the page on its left, the page on its right
+    vec2 m = s == 0 ? vec2(A.y, -A.x) : vec2(-A.y, A.x), p = w.xy - vec2(0.0, uGut.x); float x = dot(p, A.xy); bool on = m.y < 0.0; if (x < (on ? -0.3 : -0.012) || x > uGut.y + (on ? 0.1 : 0.0) || abs(w.z) > uGut.z + (on ? 0.1 : 0.0)) continue;      // what lies on top presses a little further than its own edges: nothing may lap over them
+    float d = 1.0 - clamp(x / 0.075, 0.0, 1.0), mid = uGut.w * A.x * A.x + 0.0105 * d * d * A.w;
+    w.xy += m * (on ? 1.0 : clamp(A.y * 6.0 - 0.2, 0.0, 1.0)) * max((on ? mid : -mid) + uGut.w - 0.0005 - dot(p, m), 0.0);      // what lies under a thing lifts it only once it is up itself
+  }
+  return vec4(w, 1.0);
+}
+`;
+
 // how a normal turns with paper that is pressed flat or slanted, not only moved
 const TURN = /* glsl */`
 vec3 turnN(vec3 n) { mat3 m = mat3(modelMatrix); vec3 a = cross(m[1], m[2]); return (n.x * a + n.y * cross(m[2], m[0]) + n.z * cross(m[0], m[1])) * (dot(m[0], a) < 0.0 ? -1.0 : 1.0); }
@@ -77,11 +96,11 @@ varying vec4 vLeaf;         // a page of the book: where this would be if it did
 varying vec3 vP, vN;
 varying vec4 vC;
 varying vec2 vU;
-${BEND}${TURN}
+${BEND}${TURN}${PRESS}
 void main() {
   vec3 p = position, n = normal;
   bendSheet(p, n);
-  vec4 w = modelMatrix * vec4(p, 1.0);
+  vec4 w = pressed(modelMatrix * vec4(p, 1.0));
   vP = w.xyz;
   vN = turnN(n);
   vC = color;
@@ -233,9 +252,9 @@ void main() {
 const SOLID_VERT = /* glsl */`
 varying vec3 vP, vN, vT;
 varying vec2 vU;
-${TURN}
+${TURN}${PRESS}
 void main() {
-  vec4 w = modelMatrix * vec4(position, 1.0);
+  vec4 w = pressed(modelMatrix * vec4(position, 1.0));
   vP = w.xyz; vN = turnN(normal); vU = uv;
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
@@ -349,7 +368,7 @@ varying vec3 vN; varying float vZ;
 #ifdef SLICE
 varying vec2 vU;
 #endif
-${BEND}${TURN}
+${BEND}${TURN}${PRESS}
 void main() {
 #ifdef SLICE
   vU = uv;
@@ -358,7 +377,7 @@ void main() {
 #ifdef CARD
   p.z = min(p.z, 0.003);            // a relief throws its shadow as the flat card it is, and never onto itself
 #endif
-  vec4 mv = viewMatrix * modelMatrix * vec4(p, 1.0);
+  vec4 mv = viewMatrix * pressed(modelMatrix * vec4(p, 1.0));
   vN = mat3(viewMatrix) * turnN(n); vZ = -mv.z;
   gl_Position = projectionMatrix * mv;
 }`;
@@ -378,7 +397,7 @@ void main() { slice(); vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; gl_F
 
 const shared = keys => Object.fromEntries(keys.map(k => [k, U[k]]));
 const LIGHTS = ['uSunDir', 'uSunColor', 'uSunVP', 'uSunMap', 'uSunDepth', 'uSunInfo', 'uSunOn', 'uLampPos', 'uLampColor', 'uLampVP', 'uLampMap', 'uLampDepth',
-  'uLampInfo', 'uLampOn', 'uLampSize', 'uGlowPos', 'uGlowColor', 'uSH', 'uBounce', 'uGI', 'uPre', 'uScreen', 'uGIOn', 'uCookie', 'uWin', 'uBall', 'uBallCol'];
+  'uLampInfo', 'uLampOn', 'uLampSize', 'uGlowPos', 'uGlowColor', 'uSH', 'uBounce', 'uGI', 'uPre', 'uScreen', 'uGIOn', 'uCookie', 'uWin', 'uBall', 'uBallCol', 'uAir', 'uGut'];
 
 export const ALL = new Set();                  // every material made, so quality changes reach them
 function make(frag, vert, uniforms, defines, opts = {}) {
@@ -394,7 +413,7 @@ function depthPair(defines, uniforms) {
   const own = key.startsWith('own');
   if (!own && depthCache.has(key)) return depthCache.get(key);
   const d = {}; for (const k of ['BEND', 'RELIEF', 'SLICE']) if (defines[k] !== undefined) d[k] = '';
-  const u = {}; for (const k of ['uBend', 'uSlice']) if (uniforms[k]) u[k] = uniforms[k];
+  const u = { uAir: U.uAir, uGut: U.uGut }; for (const k of ['uBend', 'uSlice']) if (uniforms[k]) u[k] = uniforms[k];
   const pair = {
     depth: new THREE.ShaderMaterial({ vertexShader: DEPTH_VERT, fragmentShader: DEPTH_FRAG, uniforms: u, defines: d.RELIEF !== undefined ? { ...d, CARD: '' } : { ...d }, side: THREE.DoubleSide }),
     pre: new THREE.ShaderMaterial({ vertexShader: DEPTH_VERT, fragmentShader: PRE_FRAG, uniforms: u, defines: { ...d }, side: THREE.DoubleSide }),

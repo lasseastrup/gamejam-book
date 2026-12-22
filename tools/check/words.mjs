@@ -1,8 +1,9 @@
-// node tools/check/words.mjs [spread …]: plays each page by itself and asks, twice a second, what stands behind the floating words
+// node tools/check/words.mjs [page …]: plays each page by itself and asks, twice a second, what stands behind the floating words
 // (needs a web server for game/ : BASE=http://127.0.0.1:8765/). W, H = the screen, a phone if not given. Lines over a plain wall or the sky are fine; a face is not
 import { createRequire } from 'node:module';
+import { PAGES, nr } from '../../game/src/play/pages.js';
 const { chromium } = createRequire(import.meta.url)('playwright'), base = process.env.BASE ?? 'http://127.0.0.1:8765/', width = +(process.env.W ?? 844), height = +(process.env.H ?? 390);
-const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), list = process.argv.slice(2).length ? process.argv.slice(2).map(Number) : [...Array(20).keys()];
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), list = (process.argv.length > 2 ? process.argv.slice(2) : PAGES).map(x => isNaN(x) ? nr(x) : +x);
 for (const i of list) {
   const p = await b.newPage({ viewport: { width, height } }); p.on('pageerror', e => console.log('PAGEERROR', e.stack.slice(0, 600)));
   await p.goto(`${base}index.html?sim&auto&q=0&p=${i}`); await p.waitForFunction('window.ready', null, { timeout: 90000, polling: 200 }); await p.addStyleTag({ content: '#words, #words * { transition: none !important; }' });
@@ -21,6 +22,6 @@ for (const i of list) {
     }
     return [...seen];
   }, i);
-  console.log(`== ${i}: ${rows.length} lines`); for (const [k, v] of rows.sort((a, b) => b[1].people - a[1].people)) if (v.people > 0.04 || v.hit > 0.3) console.log(`   over people ${(v.people * 100).toFixed(0).padStart(3)} %, over paper ${(v.hit * 100).toFixed(0).padStart(3)} %, at ${v.t.toFixed(0)} s: "${k}"  (${Object.entries(v.who).sort((a, b) => b[1] - a[1]).slice(0, 3).map(q => q.join(' ')).join(', ')})`); await p.close();
+  console.log(`== ${PAGES[i]}: ${rows.length} lines`); for (const [k, v] of rows.sort((a, b) => b[1].people - a[1].people)) if (v.people > 0.04 || v.hit > 0.3) console.log(`   over people ${(v.people * 100).toFixed(0).padStart(3)} %, over paper ${(v.hit * 100).toFixed(0).padStart(3)} %, at ${v.t.toFixed(0)} s: "${k}"  (${Object.entries(v.who).sort((a, b) => b[1] - a[1]).slice(0, 3).map(q => q.join(' ')).join(', ')})`); await p.close();
 }
 await b.close();

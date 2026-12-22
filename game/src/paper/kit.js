@@ -61,6 +61,37 @@ export function sheet(nx, ny, f, { color = ink.white, back, thin = 1.4, t = 0.00
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 4)); g.setAttribute('aEdge', new THREE.Float32BufferAttribute(E, 1)); g.setIndex(I); return g;
 }
 
+// the same sheet, but it goes on moving: f(u, v, k) -> [x, y, z], where k is whatever it moves by
+export class Skin {
+  constructor(nx, ny, f, k, o = {}) { Object.assign(this, { nx, ny, f, t: o.t ?? 0.003, close: !!o.close, q: new Float32Array((nx + 1) * (ny + 1) * 3) }); this.g = piece(sheet(nx, ny, (u, v) => f(u, v, k), o), { mat: o.mat, name: o.name }); this.g.frustumCulled = false; if (o.free) this.g.userData.noCheck = true; }
+  set(k) {
+    const { nx, ny, f, q, t, close } = this, w = nx + 1, n = w * (ny + 1), P = this.g.geometry.attributes.position, N = this.g.geometry.attributes.normal, p = P.array, m = N.array;
+    for (let j = 0, i = 0; j <= ny; j++) for (let a = 0; a <= nx; a++, i += 3) { const r = f(a / nx, j / ny, k); q[i] = r[0]; q[i + 1] = r[1]; q[i + 2] = r[2]; }
+    for (let j = 0, i = 0; j <= ny; j++) for (let a = 0; a <= nx; a++, i++) {
+      const edge = close && (a === 0 || a === nx), l = (edge ? j * w + nx - 1 : a ? i - 1 : i) * 3, r = (edge ? j * w + 1 : a < nx ? i + 1 : i) * 3, d = (j ? i - w : i) * 3, u = (j < ny ? i + w : i) * 3, ax = q[r] - q[l], ay = q[r + 1] - q[l + 1], az = q[r + 2] - q[l + 2], bx = q[u] - q[d], by = q[u + 1] - q[d + 1], bz = q[u + 2] - q[d + 2];
+      let x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx; const s = 1 / (hypot(x, y, z) || 1); x *= s; y *= s; z *= s; const o = i * 3, e = o + n * 3;
+      p[o] = q[o] + x * t / 2; p[o + 1] = q[o + 1] + y * t / 2; p[o + 2] = q[o + 2] + z * t / 2; p[e] = q[o] - x * t / 2; p[e + 1] = q[o + 1] - y * t / 2; p[e + 2] = q[o + 2] - z * t / 2; m[o] = x; m[o + 1] = y; m[o + 2] = z; m[e] = -x; m[e + 1] = -y; m[e + 2] = -z;
+    } P.needsUpdate = N.needsUpdate = true;
+  }
+}
+// a round wall folded like an accordion: r wide, h high when it stands. It never stretches: what it loses in height it takes in towards the middle
+export class Bellows {
+  constructor(r, h, n, { m = 40, d = 0.010, color = ink.white, thin = 1.2 } = {}) {
+    const c = new THREE.Color(color), V = n * 4 * (m + 1), I = [], U = new Float32Array(V * 2), C = new Float32Array(V * 4); Object.assign(this, { r, h, n, m, s: hypot(h / n / 2, d) });
+    for (let b = 0; b < n * 2; b++) for (let i = 0; i <= m; i++) for (let e = 0; e < 2; e++) { const j = (b * (m + 1) + i) * 2 + e; U.set([i / m * 2 * PI * r, (b + e) * h / n / 2], j * 2); C.set([c.r, c.g, c.b, thin], j * 4); if (i < m) { if (e) I.push(j - 1, j + 1, j + 2, j - 1, j + 2, j); } }
+    const g = new THREE.BufferGeometry(); for (const [k, v, z] of [['position', new Float32Array(V * 3), 3], ['normal', new Float32Array(V * 3), 3], ['uv', U, 2], ['color', C, 4], ['aEdge', new Float32Array(V), 1]]) g.setAttribute(k, new THREE.BufferAttribute(v, z)); g.setIndex(I); this.g = piece(g); this.g.frustumCulled = false; this.now = -1; this.set(1);
+  }
+  set(k) {
+    if (abs(k - this.now) < 1e-3) return; this.now = k; const { r, h, n, m, s } = this, dy = min(s * 0.998, max(0.0004, h / n / 2 * k)), d = sqrt(max(0, s * s - dy * dy)), P = this.g.geometry.attributes.position, N = this.g.geometry.attributes.normal, l = 1 / s; this.y = dy * n * 2;
+    for (let b = 0; b < n * 2; b++) { const a = b % 2 ? r - d : r, e = b % 2 ? r : r - d, nr = dy * l, ny = (a - e) * l; for (let i = 0; i <= m; i++) { const q = -i / m * 2 * PI, x = cos(q), z = sin(q), j = (b * (m + 1) + i) * 2; P.setXYZ(j, x * a, b * dy, z * a); P.setXYZ(j + 1, x * e, (b + 1) * dy, z * e); N.setXYZ(j, x * nr, ny, z * nr); N.setXYZ(j + 1, x * nr, ny, z * nr); } } P.needsUpdate = N.needsUpdate = true;
+  }
+}
+// many of the same, in one mesh: .at(i, matrix) puts one of them somewhere
+export class Many {
+  constructor(geos, n, o = {}) { const one = Array.isArray(geos) ? glue(geos) : geos; this.k = one.attributes.position.count; this.p = one.attributes.position.array.slice(); this.n = one.attributes.normal.array.slice(); this.g = piece(glue(Array.from({ length: n }, () => one.clone())), o); this.g.frustumCulled = false; if (o.free ?? true) this.g.userData.noCheck = true; }
+  at(i, M) { const e = M.elements, { k, p, n } = this, P = this.g.geometry.attributes.position, N = this.g.geometry.attributes.normal, a = P.array, b = N.array; for (let j = 0, q = i * k * 3; j < k * 3; j += 3, q += 3) { const x = p[j], y = p[j + 1], z = p[j + 2], u = n[j], v = n[j + 1], w = n[j + 2]; a[q] = e[0] * x + e[4] * y + e[8] * z + e[12]; a[q + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; a[q + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; b[q] = e[0] * u + e[4] * v + e[8] * w; b[q + 1] = e[1] * u + e[5] * v + e[9] * w; b[q + 2] = e[2] * u + e[6] * v + e[10] * w; } P.needsUpdate = N.needsUpdate = true; }
+}
+
 // ---- giving flat paper a shape
 export const pleats = (g, n, d, x0, x1) => warp(g, (x, y, z) => [x, y, z + d * sin((x - x0) / (x1 - x0) * n * PI * 2) * (0.35 + 0.65 * min(1, max(0, 1 - y / 9)))]);
 export const ridge = (g, d, x0 = 0) => warp(g, (x, y, z) => [x, y, z - abs(x - x0) * d]);                       // folded once down its middle

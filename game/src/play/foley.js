@@ -1,6 +1,7 @@
 // The sounds paper makes, and the room the book lies in (made in tools/sound). The short ones are
 // cut out of one long recording, a different take every time. The others go round and round:
 // the clock, the rain, the sea, and paper sliding over paper, as fast as your hand does it.
+import { PAGES } from './pages.js';
 const DIR = 'assets/sound/', clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 // how much of the room is in a sound, and how far from the middle it may be
 const WET = { shut: 0.30, bell: 0.35, knock: 0.35, feet: 0.5, birds: 0.6, cry: 0.45, coo: 0.3, gull: 0.7, laughs: 0.8, splash: 0.25, plunge: 0.3, switch: 0.4, gust: 0.25, heart: 0.1 }, WIDE = { gull: 0.8, laughs: 0.6, settle: 0.15, leaf: 0.2, birds: 0.5 };
@@ -10,10 +11,9 @@ const HAND = ['rub', 'drag', 'cloth', 'tape'];
 const LOOSE = new Set(['settle', 'leaf', 'riffle', 'ratchet', 'rise', 'fall', 'whoosh', 'catch', 'strain', 'splash', 'breathin', 'breathout', 'gull', 'bump']);
 // what the room and the page sound like while it lies open. Morning birds, a clock, a sea of paper
 const AIR = {
-  cover: { birds: 0.9, clock: 0.9, air: 0.35 }, act1: { birds: 0.7, clock: 0.6, air: 0.35 }, p1: { birds: 0.6, clock: 0.6, air: 0.35 }, p2: { birds: 0.5, clock: 0.9, leaves: 0.3 }, p3: { crickets: 0.9, clock: 0.7 }, act2: { leaves: 1.0, birds: 0.8 }, p4: { sea: 0.75, gull: 1 }, p5: { rain: 0.62, roof: 0.5 }, p6: { air: 0.9 },
+  cover: { birds: 0.9, clock: 0.9, air: 0.35 }, first: { birds: 0.8, clock: 0.6, air: 0.35 }, act1: { birds: 0.7, clock: 0.6, air: 0.35 }, p1: { birds: 0.6, clock: 0.6, air: 0.35 }, p2: { birds: 0.5, clock: 0.9, leaves: 0.3 }, p3: { crickets: 0.9, clock: 0.7 }, act2: { leaves: 1.0, birds: 0.8 }, p4: { sea: 0.75, gull: 1 }, p5: { rain: 0.62, roof: 0.5 }, p6: { air: 0.9 },
   act3: { wind: 0.7, clock: 0.6 }, p7: { air: 1.1 }, p8: { birds: 0.6, clock: 0.8, air: 0.35 }, p9: { clock: 1.0, birds: 0.4, air: 0.55 }, p10: { leaves: 0.8, wind: 0.5 }, act4: { clock: 0.8, air: 0.4 }, p11: { clock: 0.8, leaves: 0.4 }, p12: { birds: 0.7, clock: 0.5, air: 0.35 }, act5: { crickets: 0.6 }, p13: { crickets: 1.0, clock: 0.5 }, p14: { crickets: 0.7 }, night: { clock: 0.9, crickets: 0.45, air: 0.4 }, again: { birds: 0.9, clock: 0.8, air: 0.35 },
 };
-const ORDER = ['act1', 'p1', 'p2', 'p3', 'act2', 'p4', 'p5', 'p6', 'act3', 'p7', 'p8', 'p9', 'p10', 'act4', 'p11', 'p12', 'act5', 'p13', 'p14', 'again'];
 
 export class Foley {
   constructor(st) { this.st = st; this.last = {}; this.on = new Map(); this.buf = new Map(); this.want = {}; this.slide = 0; this.k = null; this.gulls = 0; st.rain = k => this.rain(k); }
@@ -35,7 +35,7 @@ export class Foley {
     this.get(k).then(b => { if (!b || me.gone) return; const s = me.src = ac.createBufferSource(); s.buffer = b; s.loop = true; s.loopStart = d.loop[0]; s.loopEnd = d.loop[1]; s.connect(lp); s.start(ac.currentTime, d.loop[0] + Math.random() * (d.dur - 0.1)); }); return me;
   }
   // the page that now lies open has its own air
-  page(i) { this.to(i < 0 ? 'cover' : ORDER[i]); }
+  page(i) { this.to(i < 0 ? 'cover' : PAGES[i]); }
   to(id, tc) { this.id = id; this.over = {}; this.aired(tc); }
   // and it may change while it does: { crickets: 0.6 }
   breeze(o, tc = 2) { Object.assign(this.over ??= {}, o); this.aired(tc); }
@@ -44,13 +44,16 @@ export class Foley {
   // no sound at all, for a while
   hush(tc = 0.05) { this.over = Object.fromEntries(Object.keys(AIR[this.id] ?? {}).map(k => [k, 0])); this.aired(tc); }
   near() {}
+  // something that runs by itself, as fast as this. Said again every moment, or it stops
+  slip(v) { this.own = Math.abs(v); }
 
   tick(dt) {
     if (!this.st.ac || !this.man || !dt) return; const H = this.st.hands, h = H.held;
     if (h !== this.was) { if (h && (h.sound ?? 'rub') === 'drag') this.play('leaf', { vol: 0.4 }); this.was = h; }
     // whatever moves under a hand, or goes on by itself for a moment after it, can be heard to
-    let v = 0, kind = null; for (const g of H.grabs) { const d = Math.abs(g.t - (g.heard ?? g.t)) / dt; g.heard = g.t; if (g.sound === 'none' || g.free || !(g.held || g.goal !== null)) continue; const q = d / Math.max(0.2, g.max - g.min) * (g.noise ?? 1); if (q > v) { v = q; kind = g.sound ?? 'rub'; } }
-    v = clamp(v / 1.5) ** 0.75; for (const k of HAND) { const on = k === kind && v > 0.015; if (!on && !this.on.has(k)) continue; const r = this.ring(k); if (on) r?.set(v * (k === 'drag' ? 0.62 : 0.5), 0.045, 900 + 9000 * v, 0.82 + 0.36 * v); else if (r?.vol) r.set(0, 0.07); }
+    let v = 0, kind = null, loud = 1; for (const g of H.grabs) { const d = Math.abs(g.t - (g.heard ?? g.t)) / dt; g.heard = g.t; if (g.sound === 'none' || g.free || !(g.held || g.goal !== null)) continue; const q = d / Math.max(0.2, g.max - g.min) * (g.noise ?? 1); if (q > v) { v = q; kind = g.sound ?? 'rub'; } }
+    if (this.own && this.own * 0.55 > v) { v = this.own * 0.55; kind = 'rub'; loud = 1.7; } this.own = 0;
+    v = clamp(v / 1.5) ** 0.75; for (const k of HAND) { const on = k === kind && v > 0.015; if (!on && !this.on.has(k)) continue; const r = this.ring(k); if (on) r?.set(v * (k === 'drag' ? 0.62 : 0.5) * loud, 0.045, 900 + 9000 * v, 0.82 + 0.36 * v); else if (r?.vol) r.set(0, 0.07); }
     // what has not been heard for a while is stopped and thrown away, and fetched again when its page comes round
     for (const [k, me] of this.on) { me.idle = me.vol ? 0 : me.idle + dt; if (me.idle > 14 && !HAND.includes(k)) { me.end(); this.on.delete(k); this.buf.delete(k); } }
     if (this.want.gull && (this.gulls -= dt) < 0) { if (this.gulls > -1) this.play('gull', { vol: (0.6 + 0.5 * Math.random()) * this.want.gull }); this.gulls = 6 + Math.random() * 9; }

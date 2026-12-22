@@ -52,7 +52,7 @@ export const p3 = {
     let drowsy = 0;
     S.every.push((dt, t) => {
       st.score?.mix('p3', { cut: 240 * 2 ** (6.3 * (1 - st.gfx.look.lid)), vol: 0.95 - 0.40 * drowsy, rate: 1 - 0.055 * drowsy }, 0.15);      // the box runs down, and so do you
-      const open = mode === 'leaf' ? clamp01(leaf.t - 4) : u, d = min(dt, 0.033); if (open > 0.965 && !hop) { hop = 1; foxV = 2.5; foxR = 0.10; st.sfx('fox'); if (S.open > 0.9) st.foxes.find(S.i, { quiet: true }); } if (open < 0.6) hop = 0;
+      const open = mode === 'leaf' ? clamp01(leaf.t - 4) : u, d = min(dt, 0.033); if (open > 0.965 && !hop) { hop = 1; foxV = 2.5; foxR = 0.10; st.sfx('fox'); if (S.open > 0.9) st.foxes.find(S.id, { quiet: true }); } if (open < 0.6) hop = 0;
       foxV -= 11 * d; foxY += foxV * d; if (foxY < 0) { foxY = 0; foxV = foxV < -0.5 ? -foxV * 0.36 : 0; } foxR *= Math.exp(-d * 3.4);
       const flat = clamp01((mini.joints[4].th - PI + 0.10) / 0.08) * clamp01((S.open - 0.9) / 0.1); fx.fox.position.y = 0.10 + foxY * flat; fx.fox.rotation.z = (sin(t * 2.2) * 0.02 + foxR * sin(t * 13)) * flat; B.mum.rotation.z = sin(t * 0.7) * 0.008; void gl;
     });

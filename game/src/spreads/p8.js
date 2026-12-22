@@ -60,7 +60,7 @@ export const p8 = {
     let aloft = 0, tossed = 0;
     S.every.push((dt, t) => {
       { const q = clamp01(air * 4.2); st.score?.mix('p8', { vol: (0.95 - 0.45 * q) * (1 - aloft) }, 0.15); st.score?.mix('p8up', { vol: 0.95 * q * (1 - aloft) }, 0.15); }
-      up = g.t; dv += (-dip * 170 - dv * 9) * dt; dip += dv * dt; const rise = 0.150 * smooth(clamp01(max(up, hold))) + dip * 0.9, ky = y0 + rise + air - 0.02 * (grow - 1) * 4; const wide = clamp01(air * 3.4); for (const a of arms) { a.g.position.y = 0.455 + rise + 0.14 * smooth(clamp01((1 - S.open) * 5)); a.g.position.x = a.s * (0.135 + 0.045 * wide); a.g.rotation.z = a.s * (LEAN - 0.10 * wide + 0.02 * sin(t * 1.4 + a.s)); a.sl.visible = S.open > 0.995; }
+      up = g.t; dv += (-dip * 170 - dv * 9) * dt; dip += dv * dt; const rise = 0.150 * smooth(clamp01(max(up, hold))) + dip * 0.9, ky = y0 + rise + air - 0.02 * (grow - 1) * 4; const wide = clamp01(air * 3.4); for (const a of arms) { a.g.position.y = 0.455 + rise + 0.14 * smooth(clamp01((1 - S.open) * 5)); a.g.position.x = a.s * (0.135 + 0.045 * wide); a.g.rotation.z = a.s * (LEAN - 0.10 * wide + 0.02 * sin(t * 1.4 + a.s)); a.sl.visible = S.open > 0.9999; }
       fly.position.y = ky + 0.006 * sin(t * 2.2) * (1 - clamp01(air * 4)); fly.scale.set(grow, grow, 1); tilt += ((air > 0.02 ? 0.16 * sin(t * 2.0) : 0.03 * sin(t * 1.3)) - tilt) * min(1, dt * 5); fly.rotation.z = S.open > 0.995 ? tilt : 0; sway = air; spring(ky + 0.10);
       const i = Math.floor(yr + 1e-6), L = between(YEAR[i % 4], YEAR[(i + 1) % 4], smooth(clamp01(yr - i))); fill.k = 1 - 0.35 * smooth(dad); S.own = dad > 0 ? between(L, DAD, smooth(dad)) : L; void sway;
     });

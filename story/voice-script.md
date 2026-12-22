@@ -27,6 +27,16 @@ The narration is the poem from [the story](one-more-time.md). The other lines be
 - Most of this book is mine to read.
 - Three words of it are yours.
 
+### cover.3 · narrator
+- Ready?
+- Open the book.
+
+---
+
+## The first page
+
+(Its cue kept the name it had when it was still spoken over the cover.)
+
 ### cover.2 · narrator
 - You'll say them before you can tie your shoes.
 - You'll say them with cake on your face and sky in your hair,
@@ -35,10 +45,6 @@ The narration is the poem from [the story](one-more-time.md). The other lines be
 
 - They'll mean something different every time you say them.
 - They'll mean the same thing every time you say them.
-
-### cover.3 · narrator
-- Ready?
-- Open the book.
 
 ---
 

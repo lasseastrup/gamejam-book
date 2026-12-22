@@ -4,18 +4,20 @@ import { spreads, scripts, names } from './spreads/index.js';
 import { coverFoil } from './book/cover-art.js';
 import { Foley } from './play/foley.js';
 import { Score } from './play/score.js';
-import { Foxes, PAGES, face } from './play/foxes.js';
+import { Foxes, LAIRS, face } from './play/foxes.js';
+import { PAGES, nr, named } from './play/pages.js';
 
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.search), touch = matchMedia('(pointer: coarse)').matches, small = Math.min(innerWidth, innerHeight) < 520;
 const store = { get: k => { try { return JSON.parse(localStorage.getItem('omt.' + k)); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem('omt.' + k, JSON.stringify(v)); } catch { /* private window */ } } };
 const load = p => $('load').style.setProperty('--p', p);
 
 const st = new Stage({ canvas: $('gl'), words: $('words'), ui: { yours: $('yours'), lure: $('lure'), title: $('title'), menu: $('menu'), end: $('end') }, tier: q.has('q') ? +q.get('q') : touch ? (small ? 1 : 2) : 2, params: q });
-let blank = false; window.game = st; st.store = store; st.reads = store.get('reads') ?? 0; st.foxes = new Foxes(st, store); const size = () => { const r = $('frame').getBoundingClientRect(); st.gfx.resize(r.width, r.height, Math.min(devicePixelRatio || 1, 2)); st.hands.w = r.width; st.hands.h = r.height; blank = true; document.documentElement.style.setProperty('--u', Math.min(r.width / 100, r.height / 56.25) + 'px'); };
+let blank = false; window.game = st; st.store = store; st.reads = store.get('reads') ?? 0; st.foxes = new Foxes(st, store); const size = () => { const r = $('frame').getBoundingClientRect(); st.gfx.resize(r.width, r.height, Math.min(devicePixelRatio || 1, 2)); st.hands.w = r.width; st.hands.h = r.height; blank = true; const u = Math.min(r.width / 100, r.height / 56.25), D = document.documentElement.style; D.setProperty('--u', u + 'px');
+  D.setProperty('--off', Math.max(0, r.width / 2 + Math.min(u * 68, Math.max(r.width - 290, r.width * 0.58)) / 2 + 10 - $('menu').offsetLeft) + 'px'); };       // on a small screen the words float a little further left, clear of the buttons
 addEventListener('resize', size); size(); load(0.1);
 await Promise.all([document.fonts.load('600 60px Fraunces'), document.fonts.load('italic 600 60px Fraunces'), document.fonts.load('400 20px Fraunces')]); load(0.3);
 await st.load(spreads, coverFoil(st.reads, st.foxes.n)); load(0.8); st.foley = new Foley(st); st.score = new Score(st); st.onWake = () => { st.foley.start(); st.score.start(); };
-st.saveAt = i => { store.set('at', i); };
+st.saveAt = i => { store.set('at', PAGES[i] ?? null); };
 
 // the ink of the words goes by how bright it is behind them: a great change turns it at once, a small one has to last a second (lamps twinkle, hair swings)
 let dark = null, push = 0; st.dark = (dt = 1) => {
@@ -37,15 +39,15 @@ if (!q.has('sim')) requestAnimationFrame(loop);
 // ---- the first screen and the corner
 // the whole screen: on a computer if you like, on a phone that can (its browser keeps a fifth of the picture for itself) from the first touch
 const root = document.documentElement, full = () => document.fullscreenEnabled ? (document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen({ navigationUI: 'hide' })).catch(() => {}) : null, wide = () => { if (touch && small && screen.orientation?.lock && !document.fullscreenElement) full()?.then(() => screen.orientation.lock('landscape')).catch(() => {}); };
-if (!touch && document.fullscreenEnabled) { $('bFull').hidden = false; $('bFull').onclick = full; }
+if (!touch && document.fullscreenEnabled) { $('bFull').hidden = false; $('bFull').onclick = full; size(); }
 let going = false; const start = async voice => { if (going) return; going = true; const asked = st.tilt.ask(); st.wake(); wide(); $('title').classList.remove('on'); await Promise.race([asked, new Promise(r => setTimeout(r, 20000))]); if (voice) await st.mic.ask(); else st.mic.forget(); mic(); $('menu').classList.add('on'); st.begin?.(); };
 const mic = () => $('bMic').classList.toggle('off', !st.mic.on), snd = () => $('bSound').classList.toggle('off', !!st.mute);
 $('title').classList.toggle('tilts', st.tilt.can); $('goVoice').onclick = () => start(true); $('goTap').onclick = () => start(false);
 $('bMic').onclick = async () => { if (st.mic.on) st.mic.on = false; else await st.mic.ask(); mic(); }; $('bSound').onclick = () => { st.sound(!!st.mute); snd(); };
-const list = document.querySelector('#pages .list'), mark = new Map(); names.forEach(([a, b], i) => { const e = document.createElement('button'); e.type = 'button'; const s = document.createElement('small'); s.textContent = a; e.append(s, b); if (PAGES.includes(i - 1)) { e.insertAdjacentHTML('beforeend', face(st.foxes.has(i - 1))); mark.set(i - 1, e.lastElementChild); } e.onclick = () => { pages(false); st.jump(i - 1, scripts); }; list.append(e); });
+const list = document.querySelector('#pages .list'), mark = new Map(); ['cover', ...PAGES].forEach((id, i) => { if (!names[id]) return; const [a, b] = names[id], e = document.createElement('button'); e.type = 'button'; const s = document.createElement('small'); s.textContent = a; e.append(s, b); if (LAIRS.includes(id)) { e.insertAdjacentHTML('beforeend', face(st.foxes.has(id))); mark.set(id, e.lastElementChild); } e.onclick = () => { pages(false); st.jump(i - 1, scripts); }; list.append(e); });
 // one more of them: a row of faces for a moment, and his place in the list
-let shown = 0; st.foxes.seen = i => { mark.get(i)?.classList.add('on'); const F = $('foxes'), n = ++shown; F.innerHTML = PAGES.map(k => face(st.foxes.has(k) && k !== i)).join(''); F.classList.add('on'); const e = F.children[PAGES.indexOf(i)]; setTimeout(() => e.classList.add('on', 'new'), 420); setTimeout(() => { if (n === shown) F.classList.remove('on'); }, 4200); };
-const hush = () => { if (st.ac) away() ? st.ac.suspend() : st.ac.resume(); }, pages = (on, key) => { over.classList.toggle('on', on); hush(); const at = Math.max(0, Math.min(names.length - 1, (st.at ?? -1) + 1)); [...list.children].forEach((b, i) => { if (i === at) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); if (key) (on ? $('goOn') : $('bPages')).focus(); };
+let shown = 0; st.foxes.seen = id => { mark.get(id)?.classList.add('on'); const F = $('foxes'), n = ++shown; F.innerHTML = LAIRS.map(k => face(st.foxes.has(k) && k !== id)).join(''); F.classList.add('on'); const e = F.children[LAIRS.indexOf(id)]; setTimeout(() => e.classList.add('on', 'new'), 420); setTimeout(() => { if (n === shown) F.classList.remove('on'); }, 4200); };
+const hush = () => { if (st.ac) away() ? st.ac.suspend() : st.ac.resume(); }, pages = (on, key) => { over.classList.toggle('on', on); hush(); const at = Math.max(0, Math.min(list.children.length - 1, (st.at ?? -1) + 1)); [...list.children].forEach((b, i) => { if (i === at) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); if (key) (on ? $('goOn') : $('bPages')).focus(); };
 $('bPages').onclick = e => pages(true, !e.detail); $('goOn').onclick = e => pages(false, !e.detail); over.onclick = e => { if (e.target === over || e.target === list) pages(false); };
 // the keyboard: escape for the list, the space bar for whatever comes next. A button that was clicked with the mouse gives the keys back
 addEventListener('click', e => { if (e.detail) document.activeElement?.blur?.(); });
@@ -59,17 +61,18 @@ addEventListener('visibilitychange', hush); upright.addEventListener?.('change',
 $('gl').addEventListener('webglcontextlost', e => e.preventDefault()); $('gl').addEventListener('webglcontextrestored', () => location.reload());
 
 // ---- off we go
-const from = q.has('p') ? +q.get('p') : -1; st.bend = L => { st.room?.lit?.(L); };
+// ?p= opens the book at a page: by its name (p4, act2), or by its number
+const from = q.has('p') ? (isNaN(q.get('p')) ? nr(q.get('p')) : +q.get('p')) : -1; st.bend = L => { st.room?.lit?.(L); };
 if (from >= 0) st.book.set(Math.min(from, spreads.length)); else st.book.set(-1); st.need(Math.max(0, from)); if (from < 0) scripts.title(st); else st.shot((spreads[from] ?? {}).shot ?? { p: [0.12, 2.3, 2.95], t: [0.04, 0.2, 0], fov: 34 }, 0);
 // the page you stopped at: the table stands as it stood then, and the book will fall open there
-let place = q.has('p') ? -1 : store.get('at') ?? -1; if (!(place > 0 && place < spreads.length - 1)) place = -1; const W = document.querySelector('#title .where');
-if (place > 0) { const [a, b] = names[place + 1]; W.firstElementChild.textContent = /^Act/.test(a) ? `The book falls open at ${a}.` : `The book falls open at ${a.toLowerCase()}, ${b}.`; W.hidden = false; }
+const kept = store.get('at'); let place = q.has('p') || kept === null || kept < 0 ? -1 : nr(named(kept)); if (!(place > nr('act1') && place < spreads.length - 1)) place = -1; const W = document.querySelector('#title .where');
+if (place > 0) { const [a, b] = names[PAGES[place]]; W.firstElementChild.textContent = /^Act/.test(a) ? `The book falls open at ${a}.` : `The book falls open at ${a.toLowerCase()}, ${b}.`; W.hidden = false; }
 $('fresh').onclick = () => { place = -1; W.hidden = true; st.only(0); st.room.year(-1); if (st.room.old) st.blink(); soon(); };
-// while you look at the cover: first the voices and sounds of the first minute (a slow line needs the time), then the pages are folded in, one by one
+// while you look at the cover: first the voices and sounds of the first minute (a slow line needs the time), then whatever pages the book will fall open through, one by one
 let begun = false; const soon = async () => {
-  const mine = place, still = () => !begun && mine === place, cues = place > 0 ? [] : ['cover.1', 'cover.yours', 'act1.card', 'cover.2', 'cover.3'].map(k => st.voice.cues?.[k]?.file).filter(Boolean).map(f => st.voice.base + f);
-  await new Promise(r => setTimeout(r, 600)); for (const u of [...cues.slice(0, 2), 'assets/sound/sound.mp3', ...(place > 0 ? [] : ['assets/music/cover.mp3', 'assets/music/flight.mp3']), ...cues.slice(2)]) { if (!still()) return; await fetch(u).then(r => r.arrayBuffer()).catch(() => {}); }
-  if (still()) st.life(0, place > 0 ? place : 18, 0.35);
+  const mine = place, still = () => !begun && mine === place, cues = place > 0 ? [] : ['cover.1', 'cover.yours', 'act1.card', 'cover.3', 'cover.2'].map(k => st.voice.cues?.[k]?.file).filter(Boolean).map(f => st.voice.base + f);
+  await new Promise(r => setTimeout(r, 600)); for (const u of [...cues.slice(0, 2), 'assets/sound/sound.mp3', ...(place > 0 ? [] : ['assets/music/cover.mp3', 'assets/music/first.mp3']), ...cues.slice(2)]) { if (!still()) return; await fetch(u).then(r => r.arrayBuffer()).catch(() => {}); }
+  if (still() && place > 0) st.life(0, place, 0.35);
 };
 st.room.year(place > 0 ? place : from, true); st.begin = async () => { begun = true; W.hidden = true; if (place > 0) await scripts.open(st, place); st.run(place > 0 ? place : from, scripts); }; st.book.mend(Math.min(7, st.reads));
 // shut, and on the table again. A little more worn than it was

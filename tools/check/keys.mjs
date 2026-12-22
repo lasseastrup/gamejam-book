@@ -1,7 +1,8 @@
-// node tools/check/keys.mjs [from] [to]: reads the book with nothing but the space bar, as somebody does who can't drag. -1 is the cover, 19 the back.
+// node tools/check/keys.mjs [from] [to]: reads the book with nothing but the space bar, as somebody does who can't drag. Pages by name (p4, act2) or number; cover is where it starts, again where it ends.
 // (needs a web server for game/ : BASE=http://127.0.0.1:8765/). Every page has to come to its end; says how often the key was needed
 import { createRequire } from 'node:module';
-const { chromium } = createRequire(import.meta.url)('playwright'), base = process.env.BASE ?? 'http://127.0.0.1:8765/', from = +(process.argv[2] ?? -1), to = +(process.argv[3] ?? 19);
+import { PAGES, nr } from '../../game/src/play/pages.js';
+const { chromium } = createRequire(import.meta.url)('playwright'), base = process.env.BASE ?? 'http://127.0.0.1:8765/', page = x => x === 'cover' ? -1 : x === 'end' ? PAGES.length : isNaN(x) ? nr(x) : +x, from = page(process.argv[2] ?? 'cover'), to = page(process.argv[3] ?? 'again');
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); let bad = 0;
 for (let i = from; i <= to; i++) {
   const p = await b.newPage({ viewport: { width: 960, height: 540 } }); p.on('pageerror', e => { bad++; console.log('PAGEERROR', e.stack.slice(0, 600)); });
@@ -16,6 +17,6 @@ for (let i = from; i <= to; i++) {
     }
     return { done, n, t: Math.round(st.t - t0), at, left: done ? '' : [...st.waits].map(w => w.test.toString().slice(0, 120) + ' | ' + (w.auto?.toString().slice(0, 80) ?? 'no step')).join(' ;; ') };
   }, i);
-  if (!r.done) bad++; console.log(`${r.done ? 'ok   ' : 'STUCK'} spread ${i}: ${r.t} s, ${r.n} presses at ${r.at.join(' ')}${r.left ? '\n   ' + r.left : ''}`); await p.close();
+  if (!r.done) bad++; console.log(`${r.done ? 'ok   ' : 'STUCK'} ${PAGES[i] ?? 'cover'}: ${r.t} s, ${r.n} presses at ${r.at.join(' ')}${r.left ? '\n   ' + r.left : ''}`); await p.close();
 }
 await b.close(); console.log(bad ? `${bad} wrong` : 'the space bar reads it all'); process.exit(bad ? 1 : 0);

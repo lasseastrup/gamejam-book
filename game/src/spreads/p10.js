@@ -8,6 +8,7 @@ import { Arms, Spring } from '../paper/lift.js';
 import { outline } from '../paper/figure.js';
 import { kitchen, KA } from './kitchen.js';
 import { between, clamp01, smooth } from '../core/light.js';
+import { nr } from '../play/pages.js';
 const { sin, cos, PI, max, min, abs } = Math;
 
 const EVE = { az: -108, el: 27, leaf: 0.10, size: 0.022, bloom: 0.06, vig: 0.44, sat: 1.06, sun: [1.72, 1.13, 0.58], sky: [0.23, 0.24, 0.31], room: [0.50, 0.37, 0.28], expo: 1.0 };
@@ -15,7 +16,7 @@ const RAIN = { ...EVE, el: 30, leaf: 0.5, sun: [0.62, 0.58, 0.54], sky: [0.25, 0
 const GOLD = { ...EVE, el: 19, leaf: 0.02, sun: [2.12, 1.22, 0.50], sky: [0.25, 0.23, 0.28], room: [0.62, 0.40, 0.25], bloom: 0.09, expo: 1.0 };
 // inside the fold: a little light from the reader's side, and nothing else
 const FOLD = { az: 168, el: 34, leaf: 0.0, size: 0.03, bloom: 0.09, vig: 0.62, sat: 1.04, sun: [1.70, 1.16, 0.64], sky: [0.16, 0.16, 0.20], room: [0.16, 0.12, 0.10], expo: 1.06 };
-const T0 = 0.24, T1 = 0.44, TX = 0.082;
+const T0 = 0.24, T1 = 0.44, TX = 0.082, DAD = nr('p2');       // the page your father lifted you on
 
 export const p10 = {
   hour: 17, light: EVE, shot: { p: [0.0, 0.86, 2.66], t: [0.0, 0.445, 0.02], fov: 36.5, ap: 0.013 },
@@ -41,7 +42,7 @@ export const p10 = {
       const q = g.t; now.run = put_ ? clamp01(q / T1) : clamp01((q - T0) / (T1 - T0)); now.up = clamp01((q - T1) / (1 - T1)); vy += ((q - last) / max(dt, 1e-3) - vy) * min(1, dt * 8); last = q;
       const r = smooth(now.run), u = now.up, hop = abs(sin(now.run * 15)) * 0.030 * sin(PI * now.run), rise = 0.47 * smooth(u) * (0.35 + 0.65 * u) / 1; kv.z = lerp(Z0, Z1, r); if (kv.k) kv.pose(kv.k);
       sway += ((u > 0.05 ? 0.05 * sin(t * 1.7) + 0.02 * sin(t * 3.9) : 0) - sway) * min(1, dt * 4); const open = S.open > 0.995; kb.position.y = hop + rise + 0.004 * sin(t * 2.0) * (1 - u); kb.rotation.z = open ? sway + 0.10 * sin(now.run * 15 + 0.6) * sin(PI * now.run) : 0; spring.set(max(0.02, rise + 0.22)); const got = smooth(clamp01((now.run - 0.72) / 0.28));
-      arms.set(lerp(0.285, 0.130, got), lerp(0.30, 0.325, got) + rise + 0.006 * sin(t * 1.3) - 0.62 * sink, lerp(0.62, 0.36, got) + 0.012 * sin(t * 1.4));
+      arms.set(lerp(0.285, 0.130, got), lerp(0.30, 0.325, got) + rise + 0.006 * sin(t * 1.3) - 0.62 * sink, lerp(0.62, 0.36, got) + 0.012 * sin(t * 1.4)); for (const a of arms.both) a.g.visible = sink < 0.99;
       lampV += (-lampA * 16 - lampV * 0.9) * dt; lampA += lampV * dt; K.lamp.rotation.z = open ? lampA : 0;
     };
     S.every.push((dt, t) => {
@@ -57,15 +58,15 @@ export const p10 = {
       tab, kb, stand: (q, o = {}) => { put_ = o.put ?? 0; gold = o.gold ?? 0; grey = o.grey ?? 0; sink = o.sink ?? 0; g.min = 0; g.max = 1; g.move(q); }, states: { up: () => { g.min = 0; g.max = 1; g.move(1); }, stop: () => { put_ = 1; g.min = 0; g.max = 1; g.move(0); } }, async play(st) {
         const e = st.eyes, b = st.book, home = S.i; st.voice.ready('p10.*'); st.shot(p10.shot, 2.6); await st.wait(1.4); const s0 = st.say('p10.intro', { lines: [0, 1] }); g.on = true; st.wait(1.4).then(() => st.shot({ p: LOW.slice(0, 3), t: LOW.slice(3, 6), fov: LOW[6], ap: 0.016, f: [0, 0.45, 0.25] }, 5)); await s0;
         // open your arms, and they come
-        const s1 = st.say('p10.intro', { lines: [1, 3] }); await st.until(() => g.t > T1 - 0.012, { hint: g, auto: () => { g.goal = T1; } }); g.on = false; g.goal = null; st.hands.drop(); st.sfx('catch'); e.shake = 0.35; st.life(2, 11, 0.5); await s1; await st.say('p10.intro', { lines: [3, 6] }); await st.wait(0.6); st.words.clear();
+        const s1 = st.say('p10.intro', { lines: [1, 3] }); await st.until(() => g.t > T1 - 0.012, { hint: g, auto: () => { g.goal = T1; } }); g.on = false; g.goal = null; st.hands.drop(); st.sfx('catch'); e.shake = 0.35; st.life(DAD, S.i - 1, 0.5); await s1; await st.say('p10.intro', { lines: [3, 6] }); await st.wait(0.6); st.words.clear();
         // your back knows
         st.sfx('gust', { vol: 0.35 }); st.score?.mix('p10', { cut: 1300, vol: 0.7 }, 1.4); st.tween(5, p => { grey = p; }); wind(0.5); await st.say('p10.knees', { lines: [0, 2] }); wind(0.9); await st.wait(0.4); await st.say('p10.knees', { lines: [2, 3] }); await st.wait(0.9); st.words.clear();
         // the wind takes the pages back
         st.sfx('gust', { vol: 1 }); st.score?.drop('p10', 1.4); wind(3); await st.tween(0.9, p => b.squeeze(0.05 * sin(p * PI) * abs(sin(p * 9)))); b.squeeze(0); const s2 = st.say('p10.fold', { lines: [0, 3] }); const over = st.over = { own: FOLD, k: 0 };
-        st.shot({ p: [-0.35, 1.7, 3.0], t: [-0.05, 0.25, 0.1], fov: 36, ap: 0.006 }, 1.6); await st.fly(2.47, 3.0, 6, x => smooth(x)); st.score?.bed('p2', { vol: 0.34, cut: 1000, rate: 0.965, fade: 4 }); st.shot({ p: [-0.25, 0.28, 1.50], t: [-0.145, 0.176, 0.702], fov: 35, ap: 0.014, roll: -0.92, f: [-0.10, 0.14, 0.73] }, 3.2); st.tween(2.6, p => { over.k = p; }); await s2; await st.wait(0.7);
-        const br = st.tween(7.4, p => { b.set(2.47 + 0.012 * sin(p * 9)); }); await st.say('p10.fold', { lines: [3, 4] }); await st.wait(0.6); await br;
+        st.shot({ p: [-0.35, 1.7, 3.0], t: [-0.05, 0.25, 0.1], fov: 36, ap: 0.006 }, 1.6); await st.fly(DAD + 0.47, 3.0, 6, x => smooth(x)); st.score?.bed('p2', { vol: 0.34, cut: 1000, rate: 0.965, fade: 4 }); st.shot({ p: [-0.25, 0.28, 1.50], t: [-0.145, 0.176, 0.702], fov: 35, ap: 0.014, roll: -0.92, f: [-0.10, 0.14, 0.73] }, 3.2); st.tween(2.6, p => { over.k = p; }); await s2; await st.wait(0.7);
+        const br = st.tween(7.4, p => { b.set(DAD + 0.47 + 0.012 * sin(p * 9)); }); await st.say('p10.fold', { lines: [3, 4] }); await st.wait(0.6); await br;
         // and it falls shut on them. There is no sound at all
-        const s3 = st.say('p10.fold', { lines: [4, 5] }); st.score?.mix('p2', { cut: 170, vol: 0.10 }, 1.0); await st.fly(2.985, 3.4, 1, x => x * x * (1.6 - 0.6 * x)); st.score?.drop('p2', 0.25); st.foley?.hush?.(0.12); await s3; st.words.clear(); await st.wait(1.0);
+        const s3 = st.say('p10.fold', { lines: [4, 5] }); st.score?.mix('p2', { cut: 170, vol: 0.10 }, 1.0); await st.fly(DAD + 0.985, 3.4, 1, x => x * x * (1.6 - 0.6 * x)); st.score?.drop('p2', 0.25); st.foley?.hush?.(0.12); await s3; st.words.clear(); await st.wait(1.0);
         st.tween(1.4, p => { over.k = 1 - p; }).then(() => { st.over = null; }); st.shot({ p: [-0.1, 1.5, 3.0], t: [0, 0.25, 0.05], fov: 36, ap: 0.006 }, 1.8); await st.fly(home, 2.8, 6, x => smooth(x)); st.only(home - 1, home, home + 1); st.sfx('settle', { vol: 1 }); st.foley?.breeze?.({ leaves: 0.4, wind: 0.6, rain: 0.35 }, 1.5); st.shot({ p: LOW.slice(0, 3), t: LOW.slice(3, 6), fov: LOW[6], ap: 0.016, f: [0, 0.45, 0.25] }, 2.6); await st.wait(0.35); await st.say('p10.fold', { lines: [5, 6] }); await st.wait(0.3); st.tween(6, p => { grey = 1 - p; }); st.foley?.breeze?.({ leaves: 0.8, rain: 0 }, 3); await st.say('p10.fold', { lines: [6, 8] }); await st.wait(0.8); st.words.clear();
         // so you lift them slowly
         g.min = T1; g.max = 1; g.weight = 0.34; g.damp = 14; g.on = push.on = true; e.follow = pov; e.time = 0.8; st.score?.bed('p10lift', { vol: 0.22, cut: 520, fade: 3 }); const h = x => lerp(T1, 1, x), lift = x => st.until(() => g.t > h(x), { hint: push, auto: () => st.lead(g, h(x + 0.02), 3.2) }); st.tween(9, p => { gold = p; });

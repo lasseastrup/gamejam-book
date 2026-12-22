@@ -4,7 +4,7 @@ import { cut, circ, rect, poly, blob, star, hole, ink, reseed, rr, rnd } from '.
 import { pine, grass, fern, rays, ridge, gull, at } from '../paper/kit.js';
 import { paper } from '../core/material.js';
 import { smooth, clamp01 } from '../core/light.js';
-import { PAGES } from '../play/foxes.js';
+import { LAIRS } from '../play/foxes.js';
 const { sin, cos, exp, PI, max, min, abs, sign } = Math, A = 99, CY = 0.430;
 
 // morning, from over the shoulder of whoever is reading now
@@ -45,7 +45,7 @@ export const again = {
     // ---- the fox: same page, same fox
     const fv = S.v({ z: -0.130, a: A }), fox = S.bent(fv, { y: 0.02, z: 0.0 }), H = 0.82; for (const q of [-1, 1]) { const f = S.person('fox-old', H, { half: q, tint: ink.orange, deep: 0.9 }); (q < 0 ? fox.L : fox.R).add(f); fox.parts.push(f); S.put(q < 0 ? fv.left : fv.right, cut(rect(0.055, 0.34, q * 0.0285, 0), { color: 0xf0dfba, z: -0.006 })); }
     // ---- and the small ones, all the ones you found
-    const pack = PAGES.flatMap((page, i) => { if (!st.foxes?.has(page)) return []; const [x, h, row, y] = SPOT[i], g = S.put(x < 0 ? rows[row].left : rows[row].right, S.person('fox-jump', h, { tint: ink.orange, deep: 0.5, flip: i % 2 > 0 }), { x, y, z: row === 3 ? 0.034 : -0.016 }), f = { g, i, y0: y, y: 0, v: 0, r: 0 }; f.hop = (k = 1, vel = 0.5) => { f.v = max(f.v, 0.95 * k); f.r += (rnd() - 0.5) * 0.5 * k; st.score?.box?.(NOTE[i], vel, { wet: 0.6 }); }; S.tap(g, 0.085, () => { f.hop(1, 0.62); st.sfx('fox', { vol: 0.16 }); }, h * 0.5); return [f]; });
+    const pack = LAIRS.flatMap((page, i) => { if (!st.foxes?.has(page)) return []; const [x, h, row, y] = SPOT[i], g = S.put(x < 0 ? rows[row].left : rows[row].right, S.person('fox-jump', h, { tint: ink.orange, deep: 0.5, flip: i % 2 > 0 }), { x, y, z: row === 3 ? 0.034 : -0.016 }), f = { g, i, y0: y, y: 0, v: 0, r: 0 }; f.hop = (k = 1, vel = 0.5) => { f.v = max(f.v, 0.95 * k); f.r += (rnd() - 0.5) * 0.5 * k; st.score?.box?.(NOTE[i], vel, { wet: 0.6 }); }; S.tap(g, 0.085, () => { f.hop(1, 0.62); st.sfx('fox', { vol: 0.16 }); }, h * 0.5); return [f]; });
     const wave = (k = 1, vel = 0.34) => pack.forEach((f, n) => st.wait(0.10 + n * 0.075).then(() => f.hop(k, vel)));
     // all fourteen of them know the tune
     let playing = false; const dance = async () => { if (playing) return; playing = true; const q = 0.47, t0 = st.t, on = (b, f) => st.wait(max(0.01, b * q * (1 + 0.0012 * b))).then(() => { if (S.open > 0.9) f(); }); void t0; for (const [b, n] of TUNE) on(b, () => pack.find(f => NOTE[f.i] === n)?.hop(n > 88 ? 1.25 : 0.85, 0.58)); BASS.forEach((n, i) => on(i * 3, () => { leap(0.42); st.score?.box?.(n, 0.40, { wet: 0.5 }); })); for (let i = 0; i < 14; i++) for (const k of [1, 2]) on(i * 3 + k, () => st.score?.box?.(BASS[i] + (k === 1 ? 7 : 12), 0.13, { wet: 0.5 })); await st.wait(44 * q * 1.05); wave(1.2, 0.30); await st.wait(2.4); playing = false; };

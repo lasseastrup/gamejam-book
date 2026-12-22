@@ -10,6 +10,10 @@
 [quietly, like a secret] Most of this book is mine to read.
 [warmly] Three words of it are yours.
 
+### cover.3
+[grinning] Ready?
+Open the book.
+
 ### cover.2
 [playful, slam poetry, building] You'll say them before you can tie your shoes.
 You'll say them with cake on your face and sky in your hair,
@@ -18,10 +22,6 @@ in a hospital, in a kitchen, [softly] on a pillow.
 
 They'll mean something different every time you say them.
 [tenderly, slower] They'll mean the same thing every time you say them.
-
-### cover.3
-[grinning] Ready?
-Open the book.
 
 ### act1.say
 [playful, egging you on] Say it like you're four.

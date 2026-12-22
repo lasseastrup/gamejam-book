@@ -150,6 +150,16 @@ def chord(bus, t, d, ps, dyn=0.5, rel=None, spread=0.0):
         for i, m in enumerate(ms): who(p).note(bus, t + spread * i, m, d, dyn, rel=rel)
 
 
+def under(x, cue, over=8.0, most=10.0, game=1.25 * 0.52):
+    """A piece that was written for one spoken line makes room for it, word by word. over: how far the voice stands above it (dB);
+    game: how loud the game plays music while somebody speaks (play/stage.js, play/score.js)"""
+    import subprocess; from scipy.ndimage import gaussian_filter1d, minimum_filter1d
+    v = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', OUT + '../voice/' + cue + '.mp3', '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, np.float32); q = SR // 50; n = len(x) // q; s = butter(2, [250, 6000], 'band', fs=SR, output='sos')
+    def level(y): y = np.pad(y, (0, max(0, n * q - len(y))))[:n * q]; return 10 * np.log10(gaussian_filter1d(np.mean(sosfilt(s, y).reshape(n, q) ** 2, 1), 3) + 1e-9)
+    V = level(v); M = level(x.mean(1)) + 20 * np.log10(game); g = np.where(V > V.max() - 27, V - over - M, 99); g = gaussian_filter1d(np.clip(minimum_filter1d(g, 17), -most, 0), 6); g = np.interp(np.arange(len(x)) / q, np.arange(n) + 0.5, g)
+    return (x * db(g)[:, None]).astype(np.float32)
+
+
 def parts():
     """for the browser: one real tooth, so that the reader's hand can play the box; and the echo of a room"""
     import subprocess; x = read(TOOTH).mean(1).astype(np.float64)[MusicBox.ON:]; u = np.arange(len(x)) / SR; w = (u > 0.05) & (u < 0.16); a = 2 * np.mean(x[w] * np.exp(-2j * np.pi * MusicBox.F0 * u[w])); y = (x[:int(0.30 * SR)] / abs(a) * 0.30); y[-2000:] *= np.linspace(1, 0, 2000); wavfile.write(OUT + 'tooth.wav', SR, (np.clip(y, -1, 1) * 32767).astype(np.int16)); print('tooth', np.abs(y).max(), 'phase', float(np.angle(a)))

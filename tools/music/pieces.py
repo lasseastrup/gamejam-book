@@ -13,29 +13,59 @@ def cover():
     return dict(x=B.done(at='studio', room=1.15, loop=n, hi=4), loop=n, lufs=-25)
 
 
+class Pinned:
+    """beats to seconds, when the seconds are given: these beats fall on these words, and between them the tempo bends as little as it can"""
+    def __init__(self, pins, lilt=0.0):
+        from scipy.interpolate import PchipInterpolator; b = sorted(pins); self.f = PchipInterpolator(b, [pins[x] for x in b], extrapolate=True); self.lilt = lilt
+    def __call__(self, b): r = b % 3; return float(self.f(b)) - (self.lilt if 0.9 < r < 1.1 else self.lilt * 0.35 if 1.9 < r < 2.1 else 0)
+
+
 @piece
-def flight():
-    """The whole life in one gust. The voice names the places; each has its own instrument. Shuts at 22.5"""
-    q = 0.343; T = Time(q, 66, lilt=0.02, t0=0.62, shape=lambda b: 1 - 0.262 * min(1, max(0, b - 48) / 18)); B = Bus(30)
-    gliss(B, 0.0, 0.66, 50, 96, 0.44); chord(B, 0.05, 0.6, {'vn1': [81], 'vn2': [78]}, curve((0, 0.15), (1, 0.55)))
-    oompah(B, T, 'cbp', 'vnp vap', 0, 16, dyn=lambda i: 0.44 + 0.010 * i)
-    mel(B, T, 'gl', dyn=0.44, tr=12, z=12, swell=0); mel(B, T, 'vnp', dyn=0.56, z=12, swell=0)                                                      # shoes, cake
-    mel(B, T, 'cl', dyn=0.60, a=6, z=20, at=6); mel(B, T, 'gt', dyn=0.60, a=20, z=26, at=20, swell=0); mel(B, T, 'fl', dyn=0.58, a=18, z=26, at=18)    # hair, the pier
-    mel(B, T, 'pn', dyn=0.66, a=24, z=30, at=24, swell=0, legato=1.3); mel(B, T, 'ac', dyn=0.60, a=27, z=36, at=27)                               # the shed, two in the morning
-    mel(B, T, 'vn1', dyn=0.62, a=30, z=48, at=30); mel(B, T, 'hn', COUNTER, dyn=0.56, a=30, z=48, at=30); strings(B, T, 0.48, 10, 16, 30)            # the hospital
-    mel(B, T, 'vc', dyn=0.60, tr=-12, a=36, z=48, at=36); mel(B, T, 'solo', dyn=0.52, tr=12, a=39, z=48, at=39)                                    # the kitchen, a pillow
-    for i, (r, c, (a, z)) in enumerate([(43, (62, 67, 71), (74, 71)), (45, (61, 64, 69), (73, 76)), (42, (61, 66, 69), (78, 73)), (47, (62, 66, 71), (78, 83)), (43, (62, 67, 74), (86, 83)), (45, (64, 67, 73), (85, 88))]):
-        o = 48 + i * 3; v = 0.50 + 0.045 * i; t = T(o); d = T(o + 3) - t                                        # they'll mean something different every time
-        for k, m in enumerate((a, z)): who('vn1').note(B, T(o + 1.5 * k), m, d / 2, v + 0.08, soft=True); who('fl').note(B, T(o + 1.5 * k), m, d / 2, v, soft=True)
-        chord(B, t, d, {'cb': [r], 'vc': [r + 12], 'vn2': [c[2]], 'va': [c[0], c[1]], 'hn': [c[1]]}, lambda u, v=v: v + 0.08 * u)
-        for k in (1, 2):
-            for m in c: who('vnp').note(B, T(o + k), m, 0.3, v)
-    hit(B, 'susCymb1-cresc-Median_v1.wav', 22.42, -7, 0.1, 0.5, peak=True, cut=6); e = 22.45
-    chord(B, e, 0.30, {'cb': [38], 'vc': [50, 57], 'va': [62, 66], 'vn2': [74], 'vn1': [78, 86], 'hn': [62, 66], 'tb': [50], 'tr': [74]}, 0.86, rel=0.10); who('tm').note(B, e, 50, 2, 0.9); who('pn').note(B, e, 38, 2.5, 0.8)
-    R = Time(0.62, 14, lilt=0.0, t0=24.35)                                                                                                      # the same thing, every time
-    for b, m, d in [(0, 69, 1), (1, 71, 1), (2, 78, 3), (5, 76, 1), (6, 74, 5)]: who('pn').note(B, R(b), m, R(b + d) - R(b) + 0.9, 0.36)
-    for b, m in [(2, 50), (2, 57), (5, 45), (6, 50), (6, 62)]: who('pn').note(B, R(b), m, 2.4, 0.24)
-    return dict(x=B.done(), lufs=-19)
+def first():
+    """The first page. One red line runs over it and wakes nine things, and each of them takes the tune from the one before. The voice was there first:
+    everything falls on its words (game/src/spreads/first.js has the same times)"""
+    T = Pinned({-6: 0.02, -3: 1.00, 0: 1.97, 3: 3.14, 6: 4.35, 9: 5.38, 12: 6.41, 15: 7.44, 18: 8.47, 21: 9.48, 24: 10.55, 27: 11.49, 30: 12.62, 33: 13.72, 36: 14.84, 39: 15.93, 42: 17.05, 45: 18.35, 48: 20.0}, lilt=0.012); B = Bus(33)
+    day = lambda i: 0.38 + 0.022 * i
+    for k in (-6, -3): oompah(B, T, 'cbp', 'vap gt', 0, 1, at=k, dyn=0.36 if k == -6 else 0.40)                                                   # before you can tie
+    oompah(B, T, 'cbp', 'vap gt', 0, 4, dyn=day); oompah(B, T, 'cbp', 'vnp vap', 4, 8, at=12, dyn=day)
+    mel(B, T, 'vnp', dyn=0.60, z=6, swell=0); mel(B, T, 'mb', dyn=0.42, z=6, swell=0)                                                            # your shoes: two short steps to every long one
+    chord(B, 3.55, 0.86, {'ac': [57, 62, 66]}, curve((0, 0.02), (0.6, 0.30), (1, 0.56)), rel=0.08); mel(B, T, 'ac', dyn=0.56, a=6, z=12, at=6)     # a cake, blown up like a pair of bellows
+    for i, (t, m) in enumerate([(4.95, 86), (5.07, 90), (5.19, 93)]): who('gl').note(B, t, m, 2, 0.40 + 0.03 * i)                                  # and three candles
+    gliss(B, 4.92, 1.35, 62, 100, 0.34); mel(B, T, 'fl', dyn=0.56, tr=12, a=12, z=18, at=12); mel(B, T, 'vn1', dyn=0.34, a=12, z=18, at=12)         # sky in your hair
+    for t, m in [(5.62, 93), (5.71, 95), (6.02, 90), (6.10, 93), (6.72, 95), (6.80, 98)]: who('fl').note(B, t, m, 0.09, 0.36)
+    for i, m in enumerate([62, 64, 66, 67, 69, 71, 73, 74]): t = 7.60 + 0.175 * i; who('mb').note(B, t, m, 0.6, 0.46 + 0.012 * i); who('vcp').note(B, t, m - 12, 0.5, 0.40)      # eight steps, and that is a pier
+    mel(B, T, 'gt', dyn=0.66, a=18, z=22, at=18, swell=0, legato=1.4); mel(B, T, 'hnm', dyn=0.26, a=21, z=24, at=21); mel(B, T, 'cl', dyn=0.30, a=21, z=24, at=21)     # a bike shed
+    for t, m in [(10.17, 98), (10.25, 98), (10.33, 98), (10.41, 98)]: who('gl').note(B, t, m, 1.2, 0.30)
+    # two in the morning. The highest bars of the tune, and nobody plays them loud
+    for i in range(14): u = i / 13; who('boxs').note(B, 10.74 + 0.78 * u ** 1.15, [74, 78, 81, 86][i % 4] + 12 * (i // 7), 1, 0.20)                      # hands that hurry round
+    for t in (11.55, 12.30): who('tm').note(B, t, 38, 3, 0.34); who('hp').note(B, t, 50, 3, 0.42); who('hp').note(B, t, 62, 3, 0.36); who('pn').note(B, t, 62, 2.4, 0.26)       # it strikes two
+    mel(B, T, 'box', dyn=0.52, tr=12, a=24, z=33, at=24, swell=0); mel(B, T, 'solo', dyn=0.14, a=27, z=36, at=27, swell=0.10)
+    r = np.random.default_rng(2)
+    for i in range(12): who('gl' if i % 3 else 'hp').note(B, 11.0 + 2.5 * i / 12 + r.uniform(-0.06, 0.06), int(r.choice([90, 93, 95, 98, 102] if i % 3 else [81, 86, 90, 93])), 2.4, 0.14 + 0.05 * r.random())
+    strings(B, T, lambda b: float(np.interp(b, [24, 30, 33, 36, 39, 41, 42, 45, 48], [0.08, 0.06, 0.10, 0.22, 0.34, 0.34, 0.26, 0.08, -0.05])), 8, 16, 24, swell=0.04); mel(B, T, 'cello', COUNTER, dyn=0.10, a=30, z=36, at=30)
+    for t, v in ((13.70, 0.46), (13.86, 0.34), (14.12, 0.40), (14.28, 0.28)): who('tm').note(B, t, 43, 1.2, v); who('cbp').note(B, t, 43, 0.5, v + 0.08)                 # a heart, in a hospital
+    for i, m in enumerate([55, 58, 62, 64, 67, 70, 74, 76, 79, 82]): who('hp').note(B, 13.74 + 0.105 * i, m, 2.6, 0.30 + 0.008 * i)                           # one window after the other
+    mel(B, T, 'cl', dyn=0.46, a=36, z=42, at=36); mel(B, T, 'hn', COUNTER, dyn=0.20, a=36, z=42, at=36); mel(B, T, 'bn', voices(BARI), dyn=0.28, a=36, z=42, at=36)      # a kitchen, early
+    oompah(B, T, 'cbp', 'vap', 12, 14, at=36, dyn=0.38)
+    for i, t in enumerate(np.arange(15.62, 16.95, 0.105)): who('mb').note(B, float(t), [73, 76, 69, 73, 79, 76][i % 6], 0.2, 0.25 + 0.05 * (i % 3 == 0))                 # the lid
+    who('vn1').note(B, T(42), 74, 2.6, curve((0, 0.34), (0.3, 0.30), (1, 0.0)), soft=True); who('fl').note(B, T(42), 86, 1.9, curve((0, 0.26), (1, 0.02)), soft=True); [who('hp').note(B, 17.06 + 0.085 * i, m, 3, 0.38 - 0.012 * i) for i, m in enumerate([50, 57, 62, 66, 69, 74, 78])]     # a pillow
+    # something different, every time: three notes, and three, and three. They never end the same way, and no two of them sound alike
+    turn = [(20.28, 69, 'bns', -24, 0.66), (20.62, 71, 'vnp', 0, 0.70), (20.98, 78, 'fl', 12, 0.60), (21.36, 69, 'gt', 0, 0.74), (21.70, 71, 'ac', 0, 0.58), (22.04, 76, 'solo', 0, 0.56), (22.36, 69, 'vn1', 0, 0.52), (22.70, 71, 'box', 12, 0.64), (23.02, 74, 'mb', 0, 0.62)]
+    for i, (t, m, p, tr, v) in enumerate(turn): d = (turn[i + 1][0] - t) * 1.05 if i < 8 else 2.0; who(p).note(B, t, m + tr, d if p not in ('gt', 'box', 'mb') else 1.6, v)
+    who('mb').note(B, 20.28, 57, 0.6, 0.44); who('hp').note(B, 23.02, 74, 3, 0.46); who('hp').note(B, 23.02, 62, 3, 0.36); chord(B, 22.36, 0.36, {'vc': [57]}, 0.36)
+    for t, b, c in [(20.28, 38, (62, 66)), (21.36, 45, (61, 67)), (22.36, 47, (62, 66))]:
+        who('cbp').note(B, t, b, 0.8, 0.44)
+        for m in c: who('vap').note(B, t + 0.36, m, 0.3, 0.28); who('vap').note(B, t + 0.70, m, 0.3, 0.24)
+    # and the same thing, every time: all of them at once
+    for k, (t, d, top, low) in enumerate([(25.36, 1.72, 69, {'cb': [38], 'vc': [50, 57], 'va': [62], 'vn2': [66], 'hn': [57, 62], 'bn': [50]}), (27.02, 1.50, 71, {'cb': [43], 'vc': [50, 55], 'va': [62], 'vn2': [67], 'hn': [59, 62], 'bn': [55]}),
+                                         (28.45, 4.4, 78, {'cb': [38], 'vc': [50, 57], 'va': [62, 66], 'vn2': [69, 74], 'hn': [62, 66], 'bn': [50]})]):
+        c = curve((0, 0.10), (0.2, 0.18), (1, 0.14)) if k < 2 else curve((0, 0.10), (0.14, 0.20), (0.36, 0.52), (0.55, 0.46), (1, 0.0))          # held back while it is said, and then let go
+        chord(B, t, d, low, c); chord(B, t, d, {'vn1': [top, top + 12], 'fl': [top + 12], 'cl': [top], 'ac': [top], 'solo': [top]}, c)
+        for p, tr, q in [('vnp', 0, 0.54), ('gt', 0, 0.56), ('mb', 0, 0.46), ('gl', 12, 0.36), ('hp', 0, 0.46), ('hp', 12, 0.40), ('box', 12, 0.50), ('pn', -12, 0.38)]: who(p).note(B, t, top + tr, 2.4, q)
+        who('cbp').note(B, t, low['cb'][0], 1.5, 0.46); who('tm').note(B, t, low['cb'][0], 2.4, 0.28)
+    for i, m in enumerate([62, 66, 69, 74, 78, 81, 86, 90]): who('hp').note(B, 29.25 + 0.10 * i, m, 3, 0.42 - 0.010 * i)
+    for t, m in [(30.95, 81), (31.40, 83), (31.88, 90)]: who('boxs').note(B, t, m, 3, 0.42)                                                             # and once more, very far away
+    return dict(x=trim(under(master(B.done(), -23.0), 'cover.2')), raw=True)
 
 
 def fan(up, f):

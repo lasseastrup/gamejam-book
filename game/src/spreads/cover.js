@@ -4,7 +4,7 @@ import { clamp01, smooth, between } from '../core/light.js';
 import { Shade } from '../play/shade.js';
 import { Grab } from '../play/hands.js';
 import { again, MORNING } from './again.js';
-import { PAGES, face } from '../play/foxes.js';
+import { LAIRS, face } from '../play/foxes.js';
 
 const { min, max } = Math;
 
@@ -15,26 +15,20 @@ export const title = st => { st.coverLight = EARLY; st.shot({ ...SHUT, p: [0.98,
 
 export async function cover(st) {
   const b = st.book, lit = b.cover.uniforms.uFoilLit.value; st.coverLight = EARLY;
-  const P = { shoes: 1, cake: 2, pier: 5, shed: 6, morning: 7, hospital: 9, kitchen: 12, pillow: 17 };
-  // the pages the wind will open are folded now, one at a time, while nobody is looking
-  (async () => { for (const k of Object.values(P)) { await st.wait(0.45); st.need(k); } st.life(0, 18, 0.35); })();
+  st.wait(0.45).then(() => st.need(0));       // the first page is folded in now, while nobody is looking
   st.voice.ready('cover.*', 'act1.*'); st.shot(NEAR, 5); await st.wait(1.6);
   await st.say('cover.1'); await st.wait(0.5); await st.say('cover.yours'); await st.wait(0.2);
   st.words.clear(); const on = [0, 0, 0], glow = (l, p) => { for (let i = 0; i < 3; i++) on[i] = Math.max(on[i], clamp01(p * 3 - i)); lit.set(...on.map(x => x * 1.5)); };
   await st.yours.say({ mark: '', keep: 'cover', actor: 'act1.card', each: glow }); await st.tween(0.9, p => { lit.setScalar(1.5 + Math.sin(p * Math.PI) * 1.6); });
-  st.tween(3, p => lit.setScalar(1.5 * (1 - p)));
-  // the window blows open: the whole life goes by in one gust
-  for (const k of Object.values(P)) st.need(k); st.score?.drop('cover', 1.0); st.score?.once('flight'); st.sfx('gust'); st.shot({ p: [0.1, 2.05, 2.75], t: [0, 0.34, 0.0], fov: 37, ap: 0.008 }, 2.2);
-  const go = (to, d) => st.fly(to, d, 3); let at = -1; const hop = (k, d = 1.1) => { if (k <= at) return; at = k; cur = cur.then(() => go(k, d)); }; let cur = go(0, 1.5);
-  await st.say('cover.2', { on: { shoes: () => hop(P.shoes, 0.9), cake: () => hop(P.cake), pier: () => hop(P.pier, 1.2), shed: () => hop(P.shed), morning: () => hop(P.morning), hospital: () => hop(P.hospital, 0.9), kitchen: () => hop(P.kitchen, 1), pillow: () => hop(P.pillow, 1.4), 'theyll#2': () => {}, "they'll": () => { cur = cur.then(() => st.fly(-1, 3.4, 5)).then(() => st.sfx('shut')); } } }); await cur;
-  st.words.clear(); st.shot(SHUT, 2); st.wait(1).then(() => st.say('cover.3')); st.only(0, 1);
+  // the gold goes out again, and now the book is yours to open
+  st.tween(3, p => lit.setScalar(1.5 * (1 - p))); st.words.clear(); st.shot(SHUT, 2.4); st.wait(0.8).then(() => st.say('cover.3'));
   await st.turn();
 }
 
 // ---- the end, which is the beginning. The book lies shut. The night goes by. Somebody small comes in
 const NIGHT = { az: -70, el: 34, leaf: 0.18, air: 1.4, size: 0.03, sun: [0.12, 0.155, 0.28], sky: [0.040, 0.050, 0.092], room: [0.010, 0.012, 0.024], lamp: 0, expo: 1.30, bloom: 0.08, vig: 0.62, sat: 1.0 }, DAWN = { az: -84, el: 12, leaf: 0.30, air: 2.8, size: 0.03, sun: [1.55, 0.66, 0.28], sky: [0.135, 0.150, 0.235], room: [0.10, 0.07, 0.06], lamp: 0, expo: 1.08, bloom: 0.09, vig: 0.54, sat: 1.08 };
 // a whole life under one thumb. Every page that goes by is a note: forwards it is the waltz, backwards it is the waltz going home
-const ON = [81, 83, 90, 90, 88, 81, 83, 88, 88, 81, 83, 86, 86, 85, 83, 83, 81, 78, 81, 86], HOME = [86, 85, 88, 90, 86, 81, 86, 88, 91, 91, 93, 93, 91, 90, 90, 83, 81, 81, 78, 74], WIDE = { p: [0.10, 1.62, 3.42], t: [0.0, 0.50, 0.0], fov: 36, ap: 0.007 };
+const ON = [81, 83, 90, 90, 88, 81, 83, 88, 88, 81, 83, 86, 86, 85, 83, 83, 81, 78, 81, 85, 86], HOME = [86, 85, 88, 90, 86, 81, 86, 88, 91, 91, 93, 93, 91, 90, 90, 83, 81, 81, 78, 76, 74], WIDE = { p: [0.10, 1.62, 3.42], t: [0.0, 0.50, 0.0], fov: 36, ap: 0.007 };
 async function thumb(st, to, d, { wide = 5, up = 6, down = 8 } = {}) {
   const b = st.book, a = b.at, S = to > a ? ON : HOME; let last = Math.floor(a), n = 0; st.flying = true;
   await st.tween(d, p => { b.set(a + (to - a) * p, p < 1 ? 1 + (wide - 1) * min(1, p * up, (1 - p) * down) : 1); const k = Math.floor(b.at + 1e-6); if (k !== last) { last = k; st.sfx('leaf', { vol: 0.34, rate: 1.15 + 0.4 * Math.random() }); st.score?.box?.(S[min(S.length - 1, n)], 0.30 + 0.20 * Math.random() + 0.012 * n, { wet: 0.6 }); n++; } }, p => p * p * (3 - 2 * p)); st.flying = false;
@@ -61,9 +55,9 @@ export async function back(st) {
   await st.say('back.fox', { show: true }); st.score?.once('m1', { vol: 0.75 }); S.leap(0.6); S.wave(0.8, 0.16); who.come([-0.34, 0.60], 1.6); st.wait(1.0).then(() => { who.laugh = 1; }); await st.wait(1.7); st.words.clear(); await st.say('back.comes'); st.score?.end?.(); await st.wait(3.2); st.words.clear();
   // the last page stays open for as long as you like. He jumps whenever you ask him to
   let n = 0, busy = false; const PITCH = [1.0, 1.07, 0.95, 1.12, 0.90]; S.tap(S.fox, 0.42, async () => { S.leap(1); st.sfx('fox'); if (st.foxes.all) S.dance(); else S.wave(); if (busy) return; busy = true; who.laugh = 1; await st.say('back.fox', { quiet: true, rate: PITCH[n++ % 5] }); busy = false; }, 0.42);
-  const E = st.ui.end, reads = st.reads + 1, times = st.said; st.reads = reads; st.store?.set('reads', reads); st.store?.set('at', -1); E.innerHTML = `<b>One more time</b><p>${times > 1 ? `You said it ${times} times. ` : ''}${reads === 1 ? 'You have read this book once.' : `You have read this book ${reads} times.`}</p><small>Close it, and it will wait.</small>${st.foxes.n ? `<div class="foxes">${PAGES.map(i => face(st.foxes.has(i))).join('')}</div>` : ''}`; E.classList.add('on'); if (st.foxes.all) st.wait(4).then(S.dance); st.shot({ p: [0.0, 0.85, 3.56], t: [0.0, 0.882, 0.0], fov: 34, ap: 0.010 }, 6);
+  const E = st.ui.end, reads = st.reads + 1, times = st.said; st.reads = reads; st.store?.set('reads', reads); st.store?.set('at', null); E.innerHTML = `<b>One more time</b><p>${times > 1 ? `You said it ${times} times. ` : ''}${reads === 1 ? 'You have read this book once.' : `You have read this book ${reads} times.`}</p><small>Close it, and it will wait.</small>${st.foxes.n ? `<div class="foxes">${LAIRS.map(p => face(st.foxes.has(p))).join('')}</div>` : ''}`; E.classList.add('on'); if (st.foxes.all) st.wait(4).then(S.dance); st.shot({ p: [0.0, 0.85, 3.56], t: [0.0, 0.882, 0.0], fov: 34, ap: 0.010 }, 6);
   const at = t => b.edgeAt(K - t, -0.25), c = st.hands.add(new Grab({ isGrab: true, sound: 'drag', reach: 0.34, wide: 1.3, stiff: 26, damp: 8.5, weight: 0.12, at, spots: () => [-0.25, 0.1, 0.35, 0.7, -0.6].map(z => b.edgeAt(K - c.t, z)), rest: (t, v) => t + v * 0.22 > 0.4 ? 1 : 0, set: t => b.set(K - t * 0.999) })); c.on = true; await st.until(() => c.t > 0.55, { hint: c, auto: () => { c.goal = 1; }, after: 9 }); c.on = false; st.hands.drop(); c.goal = null; st.hands.remove(c); E.classList.remove('on'); st.score?.shut?.(3);
   // and the whole life runs back under your thumb
   who.away(1.4); st.sfx('riffle', { vol: 0.7 }); st.shot(WIDE, 1.5).then(() => st.wait(0.8)).then(() => st.shot(SHUT, 2.8)); await thumb(st, -1, 4.6, { up: 8, down: 6 }); st.sfx('shut'); await st.wait(1.6); await st.tween(1.8, p => { L.fade = p; }); who.gone(); st.ghost = null; st.every.length = 0; st.only(); st.restart?.(); await st.tween(1.6, p => { L.fade = 1 - p; });
 }
-void THREE; void clamp01;
+void THREE;

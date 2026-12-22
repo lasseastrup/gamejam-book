@@ -46,8 +46,8 @@ export class Stage {
   get here() { return this.sets[Math.max(0, Math.min(this.book.K - 1, Math.round(this.book.at)))]; }
   drop(i) { const S = this.sets[i]; if (!S) return; S.dispose(); this.sets[i] = null; }
   // The pages from a to b folded into the book, one at a time, so that a flight through it goes through a life and not through white paper.
-  // Page nine is a whole calendar: a phone leaves that one white
-  async life(a, b, gap = 0.12) { const me = this.lives = (this.lives ?? 0) + 1; for (let k = a; k <= b && me === this.lives; k++) if (!this.sets[k] && !(this.gfx.tier < 2 && k === 11)) { this.need(k); await this.wait(gap); } }
+  // Page nine is a whole calendar (heavy): a phone leaves that one white
+  async life(a, b, gap = 0.12) { const me = this.lives = (this.lives ?? 0) + 1; for (let k = a; k <= b && me === this.lives; k++) if (!this.sets[k] && !(this.gfx.tier < 2 && this.spreads[k]?.heavy)) { this.need(k); await this.wait(gap); } }
   only(...keep) { this.lives = (this.lives ?? 0) + 1; for (let k = 0; k < this.sets.length; k++) if (!keep.includes(k)) this.drop(k); }
 
   // ---- time
@@ -75,7 +75,7 @@ export class Stage {
   tapped(p) { const S = this.here; if (!S || !S.j.g.visible) return; let best = null, bd = 1; for (const x of S.taps) { if (x.when && !x.when()) continue; x.obj.getWorldPosition(gv); if (x.up) gv.y += x.up; const q = this.hands.screen(gv), r = Math.max(40, this.hands.size(gv, x.r)), d = Math.hypot(q.x - p.x, q.y - p.y) / r; if (d < bd) { bd = d; best = x; } } best?.fn(); }
   // small lights belong to the spread they're on; four can burn at once
   glowing() {
-    let n = 0; for (const S of this.sets) { if (!S || !S.j.g.visible) continue; for (const g of S.glows) { if (n > 3) break; const k = g.k * S.open; if (k < 0.004) continue; g.obj.getWorldPosition(gv); U.uGlowPos.value[n].set(gv.x, gv.y, gv.z, g.R); U.uGlowColor.value[n].setRGB(g.col[0] * k, g.col[1] * k, g.col[2] * k); n++; } } for (; n < 4; n++) U.uGlowColor.value[n].setRGB(0, 0, 0);
+    let n = 0; for (const S of this.sets) { if (!S || !S.j.g.visible) continue; for (const g of S.glows) { if (n > 3) break; const k = g.k * S.open * Math.min(1, S.open * 3); if (k < 0.004) continue; g.obj.getWorldPosition(gv); U.uGlowPos.value[n].set(gv.x, gv.y, gv.z, g.R); U.uGlowColor.value[n].setRGB(g.col[0] * k, g.col[1] * k, g.col[2] * k); n++; } } for (; n < 4; n++) U.uGlowColor.value[n].setRGB(0, 0, 0);
     U.uBall.value.w = 0; for (const S of this.sets) if (S?.ball && S.j.g.visible) { const b = S.ball; b.obj.getWorldPosition(gv); U.uBall.value.set(gv.x, gv.y, gv.z, b.k * Math.max(0, S.open * 2 - 1)); U.uBallCol.value.set(...(b.col ?? [1, 0.93, 0.8]), b.turn ?? 0); }
   }
   draw(dt) { this.gfx.render(dt); this.gfx.work(); this.lure(dt); }
@@ -131,7 +131,7 @@ export class Stage {
   // let the reader turn the page (or open the cover). Resolves when it lies down
   async turn() {
     const g = this.pageGrab(), k = Math.round(this.book.at); this.shot(this.whole ?? WHOLE, 2.2); g.k = k; for (const x of this.here?.grabs ?? []) x.on = false; g.t = 0; g.v = 0; g.goal = null; g.on = true; this.need(k + 1); this.foley?.near?.('turn');
-    await this.until(() => g.t > 0.985 && !g.held, { hint: g, auto: () => { g.goal = 1; }, after: 1.4 }); g.on = false; g.goal = null; this.eyes.face = null; this.book.set(k + 1); this.words.clear(); this.sfx('settle'); if (this.room) { this.room.year(k + 1); if (this.room.old) this.blink(); }
+    await this.until(() => { if (g.t > 0.35 && !this.talking) this.words.clear(); return g.t > 0.985 && !g.held; }, { hint: g, auto: () => { g.goal = 1; }, after: 1.4 }); g.on = false; g.goal = null; this.eyes.face = null; this.book.set(k + 1); this.words.clear(); this.sfx('settle'); if (this.room) { this.room.year(k + 1); if (this.room.old) this.blink(); }
   }
   // you blink, and some years have gone by: whatever stood on the table is something else
   async blink() { const L = this.gfx.look; if (this.blinking || L.lid > 0.02) return; this.blinking = true; await this.tween(0.20, p => { L.lid = p; }); await this.wait(0.12); await this.tween(0.52, p => { L.lid = 1 - p; }); L.lid = 0; await this.wait(0.35); this.blinking = false; }

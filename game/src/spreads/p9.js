@@ -145,7 +145,7 @@ function porch(K, gone) {
 }
 
 export const p9 = {
-  hour: 11, light: BLANK, shot: { p: [0.0, 1.02, 2.62], t: [0.0, 0.20, 0.02], fov: 36, ap: 0.012 },
+  hour: 11, heavy: true, light: BLANK, shot: { p: [0.0, 1.02, 2.62], t: [0.0, 0.20, 0.02], fov: 36, ap: 0.012 },
   build(S) {
     const st = S.st, N = LAST.length, NS = N + 1; reseed(99);
     // ---- the pad: sheets on both pages, bound with paper rings over the middle
@@ -180,7 +180,7 @@ export const p9 = {
       front.forEach((m, i) => m.forEach(x => { x.visible = i < NS - 1 - n - (q > 0.5 ? 0 : 0); })); back.forEach((m, i) => m.forEach(x => { x.visible = i < n; }));
       for (const g of now) { g.visible = n < N + 1; g.rotation.x = PI - B; g.position.z = T * lerp(NS - n - 0.5, n + 0.6, B / PI) + 0.0015; } for (const g of next) { g.visible = n < N; g.rotation.x = PI; g.position.z = T * (NS - n - 1.5) + 0.0015; } done.visible = n > 0; done.position.z = T * n * 0.6;
       if (u >= N + 1 - 1e-4) for (const g of lids[(N + 1) % 2]) g.visible = false;
-      days.forEach((d, j) => { const a0 = 0.27 + 0.36 * j / days.length * days.length / nd, a = PI * e(q, a0, a0 + 0.27); d.m.visible = j < nd && q > 0.02 && a > 0.02; if (d.m.visible) d.draw(a, hy(a) + 0.0016 * (j + 1) * (a / PI), clamp01(0.35 + abs(speed) * 0.4)); });
+      days.forEach((d, j) => { const a0 = 0.27 + 0.36 * j / days.length * days.length / nd, a = PI * e(q, a0, a0 + 0.27); d.m.visible = j < nd && q > 0.02 && q < 0.999 && a > 0.02; if (d.m.visible) d.draw(a, hy(a) + 0.0016 * (j + 1) * (a / PI), clamp01(0.35 + abs(speed) * 0.4)); });
       kiri.forEach((K, i) => { const on = !LAST[i].blank && ((i === n - 1 && q < 0.995) || (i === n && q > 0.60)); K.g.visible = on; if (!on) { K.up = 0; return; } if (i === n) { const p = clamp01((q - 0.62) / 0.38), A = PI / 2 * smooth(p); K.k.set(max(0.02, A), 0, T * max(0, NS - n - 2) + 0.0028, HZ); K.up = sin(A); K.move?.(p); } else { const A = max(PI / 2, min(PI, B + 0.05)); K.k.set(A, B, T * lerp(max(0, NS - n - 1), n, B / PI) + 0.0028, HZ); K.up = max(0, sin(A - B)) * (B < PI / 2 ? 1 : 0); } });
     };
     const roll = S.grab({ sound: 'drag', min: 0, max: 1, reach: 0.20, wide: 1.5, weight: 0.075, stiff: 6.4, damp: 4.5, rest: (t, v) => t - roll.min + v * 0.25 > 0.15 ? roll.max : roll.min, at: t => { const n = floor(t + 1e-6), a = t >= roll.max - 1e-6 && roll.max > roll.min ? PI : lidA(t - n), r = H + 0.05; return S.w(S.j.g, TAB, hinge(a) + sin(a) * r, HZ + cos(a) * r); }, set: (t, d) => { draw(t); const f = x => floor((x % 1) * 15); if (f(t) !== f(t - d) && t % 1 > 0.15) tick(0.35); } });

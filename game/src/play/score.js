@@ -2,9 +2,10 @@
 // muffled, held back, slowed down and let go, by what the reader's hands do. The music box is
 // different: its teeth are plucked here, one at a time, because the reader's own hand turns it.
 import { MARK } from './tune.js';
-const DIR = 'assets/music/', ORDER = ['act1', 'p1', 'p2', 'p3', 'act2', 'p4', 'p5', 'p6', 'act3', 'p7', 'p8', 'p9', 'p10', 'act4', 'p11', 'p12', 'act5', 'p13', 'p14', 'again'];
+import { PAGES } from './pages.js';
+const DIR = 'assets/music/';
 const NEED = {
-  cover: ['cover', 'flight'], act1: ['m1'], p1: ['p1', 'boo'], p2: ['p2', 'p2up', 'high', 'land'], p3: ['p3'], act2: ['m2'], p4: ['p4', 'high', 'p4eve'], p5: ['p5', 'oops', 'p5yes'], p6: ['p6', 'bars'], act3: ['m3'], p7: ['p7low', 'p7light'], p8: ['p8', 'p8up', 'high', 'land', 'p8dad'],
+  cover: ['cover'], first: ['first'], act1: ['m1'], p1: ['p1', 'boo'], p2: ['p2', 'p2up', 'high', 'land'], p3: ['p3'], act2: ['m2'], p4: ['p4', 'high', 'p4eve'], p5: ['p5', 'oops', 'p5yes'], p6: ['p6', 'bars'], act3: ['m3'], p7: ['p7low', 'p7light'], p8: ['p8', 'p8up', 'high', 'land', 'p8dad'],
   p9: ['p9'], p10: ['p10', 'p2', 'p10lift'], act4: ['m4'], p11: ['p11'], p12: ['p12', 'th'], act5: ['m5'], p13: ['p13', 'hand', 'p13yes'], p14: ['breaths'], again: ['dawn', 'm1', 'end', 'cover'],
 };
 // what plays when a page has come to rest: [piece, how loud, seconds to wait]
@@ -59,7 +60,7 @@ export class Score {
   tick() { const ac = this.st.ac; if (!ac || !this.out) return; const k = this.st.talking ? 0.52 : 1; if (k !== this.talk) { this.talk = k; const g = this.out.gain, t = ac.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(k, t, k < 1 ? 0.09 : 0.45); } }
   // a new page lies open: let the old one go, and begin this one's
   page(i) {
-    const id = i < 0 ? 'cover' : ORDER[i], next = ORDER[Math.max(0, i + 1)], B = BED[id]; this.id = id; if (!this.st.ac) return; for (const [n, b] of [...this.beds]) if (n !== B?.[0]) { b.stop(3); this.beds.delete(n); } this.breath(null); this.pad(null); if (this.low) { const g = this.low.gain, t = this.st.ac.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(1, t, 0.2); }
+    const id = i < 0 ? 'cover' : PAGES[i], next = PAGES[Math.max(0, i + 1)], B = BED[id]; this.id = id; if (!this.st.ac) return; for (const [n, b] of [...this.beds]) if (n !== B?.[0]) { b.stop(3); this.beds.delete(n); } this.breath(null); this.pad(null); if (this.low) { const g = this.low.gain, t = this.st.ac.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(1, t, 0.2); }
     const now = NEED[id] ?? [], soon = NEED[next] ?? []; for (const n of [...this.buf.keys()]) if (!now.includes(n) && !soon.includes(n)) this.buf.delete(n); for (const n of now) this.get(n); this.st.wait(3).then(() => { if (this.id === id) for (const n of soon) this.get(n); });
     if (B) this.st.wait(B[2]).then(() => { if (this.id === id && !this.beds.has(B[0])) this.bed(B[0], { vol: B[1], fade: 1.6 }); });
   }

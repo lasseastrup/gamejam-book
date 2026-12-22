@@ -7,12 +7,13 @@ import { piece, cut, rect, ink, V3 } from '../paper/sheet.js';
 import { figure, forget } from '../paper/figure.js';
 import { halves, lerp } from '../paper/kit.js';
 import { Grab } from './hands.js';
-import { PW, PH } from '../book/book.js';
+import { PW, PH, mark } from '../book/book.js';
+import { PAGES } from './pages.js';
 
 const q = new THREE.Vector3(), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export class Set3 {
   constructor(st, j, i) {
-    Object.assign(this, { st, j, i, flat: [], press: [], grabs: [], glows: [], every: [], taps: [], figs: new Set(), ready: [], bin: [], open: 0 });
+    Object.assign(this, { st, j, i, id: PAGES[i], flat: [], press: [], grabs: [], glows: [], every: [], taps: [], figs: new Set(), ready: [], bin: [], open: 0 });
     this.R = j.add(new OnPage(1)); this.L = j.add(new OnPage(-1));
     j.items.push({ g: new THREE.Group(), pose: k => this.pose(k) });
   }
@@ -109,11 +110,13 @@ export class Set3 {
   // one small fox hides on every page. Find him, and he jumps
   hide(to, at = {}, { h = 0.10, r = 0.085, hop = 0.045, when = null, fox = null, stiff = false, ...o } = {}) {
     const f = fox ?? this.put(to, this.person('fox-jump', h, { tint: 0xe9812f, deep: 0.5, ...o }), { ...at, stiff }); let k = 0, y0 = 0, z0 = 0;
-    this.tap(f, r, () => { if (!k) { y0 = f.position.y; z0 = f.rotation.z; } k = 1; this.st.foxes.find(this.i); }, h * 0.5, when);
+    this.tap(f, r, () => { if (!k) { y0 = f.position.y; z0 = f.rotation.z; } k = 1; this.st.foxes.find(this.id); }, h * 0.5, when);
     this.every.push(dt => { if (!k) return; k = Math.max(0, k - dt * 0.8); f.position.y = y0 + hop * Math.abs(Math.sin(k * 9)) * k; f.rotation.z = z0 + 0.16 * Math.sin(k * 15) * k; }); return f;
   }
   // light coming off a thing. col: [r, g, b], R: how far it reaches
   glow(obj, col, R = 0.6) { const g = { obj, col, R, k: 1 }; this.glows.push(g); return g; }
+  // this stands in the room and not in the book: a page in the air doesn't press it
+  room(g) { mark(g, -65); this.j.g.add(g); return g; }
   w(obj, x = 0, y = 0, z = 0) { return obj.localToWorld(new THREE.Vector3(x, y, z)); }
 
   step(dt, t) { for (const f of this.every) f(dt, t); }

@@ -1,16 +1,17 @@
 // The fox on page four gets out. One of him hides on every page, fourteen in all. Tap one and he jumps. Found once, he is
 // found for good: a gold star on the cover for each, and on the last page all the ones you found are waiting in the wood.
-export const PAGES = [1, 2, 3, 5, 6, 7, 9, 10, 11, 12, 14, 15, 17, 18];       // the spreads they hide on
+import { named } from './pages.js';
+export const LAIRS = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8', 'p9', 'p10', 'p11', 'p12', 'p13', 'p14'];       // the pages they hide on
 
 export class Foxes {
-  constructor(st, store) { this.st = st; this.store = store; this.got = new Set((store?.get('foxes') ?? []).filter(i => PAGES.includes(i))); this.seen = null; }
-  has(i) { return this.got.has(i); }
+  constructor(st, store) { this.st = st; this.store = store; this.got = new Set((store?.get('foxes') ?? []).map(named).filter(p => LAIRS.includes(p))); this.seen = null; }
+  has(page) { return this.got.has(page); }
   get n() { return this.got.size; }
-  get all() { return this.n === PAGES.length; }
+  get all() { return this.n === LAIRS.length; }
   // quiet: he has just jumped by himself, so he has made his noise already
-  find(i, { quiet = false } = {}) {
-    const st = this.st, fresh = PAGES.includes(i) && !this.got.has(i); if (!quiet) st.sfx('fox'); if (!fresh) return false;
-    this.got.add(i); this.store?.set('foxes', [...this.got]); [[74, 0.10], [78, 0.20], [81, 0.30], [86, 0.44]].forEach(([m, w]) => st.wait(w).then(() => st.score?.box?.(m, 0.34, { wet: 0.8 }))); this.seen?.(i); return true;
+  find(page, { quiet = false } = {}) {
+    const st = this.st, fresh = LAIRS.includes(page) && !this.got.has(page); if (!quiet) st.sfx('fox'); if (!fresh) return false;
+    this.got.add(page); this.store?.set('foxes', [...this.got]); [[74, 0.10], [78, 0.20], [81, 0.30], [86, 0.44]].forEach(([m, w]) => st.wait(w).then(() => st.score?.box?.(m, 0.34, { wet: 0.8 }))); this.seen?.(page); return true;
   }
 }
 // his face, for the edges of the screen

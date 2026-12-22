@@ -64,7 +64,7 @@ export const p14 = {
     // a song that ended fifty years ago
     const ba = card(1, 4, 0.235, -0.375, { from: 0.10, to: 0.6 }), dn = card(-1, 4, -0.205, -0.270, { from: 0.30, to: 0.85 }), un = card(1, 4, 1.055, -0.470, { from: 0.30, to: 0.80 }), pair = sub(dn); paperOn(ba, [cut(rect(0.45, 0.165, 0, 0), { t: 0.012, z: 0.012 }), ...Array.from({ length: 6 }, (_, i) => cut(poly([[-0.030, 0.160], [0.030, 0.160], [0, 0.102]]), { color: [ink.red, ink.gold, ink.white, 0x7fb4e2, ink.orange, 0xe79ba2][i], z: 0.022, t: 0.003 }).translate((i - 2.5) * 0.070, 0, 0))]); fig(ba, 'band', 0.33, 0xf3e9da, { y: 0.163 }); fig(un, 'dance-uncles', 0.585, 0xb9c3d2); fig(dn, 'dance', 0.55, YELLOW, { on: pair });
     // a fox on page four
-    const fx = card(-1, 5, -0.840, 0.330, { from: 0.10, to: 0.65 }), fox = sub(fx); fig(fx, 'fox-jump', 0.21, 0xe9812f, { on: fox }); S.tap(fox, 0.13, () => { fx.hop = 1; st.foxes.find(S.i); }, 0.10, () => fx.rise > 0.8);
+    const fx = card(-1, 5, -0.840, 0.330, { from: 0.10, to: 0.65 }), fox = sub(fx); fig(fx, 'fox-jump', 0.21, 0xe9812f, { on: fox }); S.tap(fox, 0.13, () => { fx.hop = 1; st.foxes.find(S.id); }, 0.10, () => fx.rise > 0.8);
     // one more, one more
     const kg = card(1, 6, 0.665, 0.060), gk = sub(kg); fig(kg, 'kid2-grown', 0.45, ORANGE); fig(kg, 'grandkid-fly', 0.215, BLUE, { on: gk }); gk.position.y = 0.420;
     const pb = card(-1, 7, -0.620, 0.020, { from: 0.08, to: 0.7 }), ni = card(-1, 7, -0.385, 0.130, { from: 0.25, to: 0.85 }), ct = card(1, 7, 1.02, 0.330, { from: 0.35, to: 0.95 }), nine = sub(ni); fig(pb, 'person-bed', 0.32, YELLOW); fig(pb, 'newborn', 0.135, ORANGE, { x: 0.004, y: 0.030, z: 0.030, sewn: false }); fig(ni, 'kid2-nine', 0.315, ORANGE, { on: nine }); fig(ct, 'cat', 0.150, 0xf3ece0);
