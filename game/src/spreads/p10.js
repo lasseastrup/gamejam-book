@@ -15,7 +15,7 @@ const RAIN = { ...EVE, el: 30, leaf: 0.5, sun: [0.62, 0.58, 0.54], sky: [0.25, 0
 const GOLD = { ...EVE, el: 19, leaf: 0.02, sun: [2.12, 1.22, 0.50], sky: [0.25, 0.23, 0.28], room: [0.62, 0.40, 0.25], bloom: 0.09, expo: 1.0 };
 // inside the fold: a little light from the reader's side, and nothing else
 const FOLD = { az: 168, el: 34, leaf: 0.0, size: 0.03, bloom: 0.09, vig: 0.62, sat: 1.04, sun: [1.70, 1.16, 0.64], sky: [0.16, 0.16, 0.20], room: [0.16, 0.12, 0.10], expo: 1.06 };
-const T0 = 0.24, T1 = 0.44;
+const T0 = 0.24, T1 = 0.44, TX = 0.082;
 
 export const p10 = {
   hour: 17, light: EVE, shot: { p: [0.0, 0.86, 2.66], t: [0.0, 0.445, 0.02], fov: 36.5, ap: 0.013 },
@@ -34,7 +34,7 @@ export const p10 = {
     const Z0 = 0.02, Z1 = 0.345, HK = 0.62, kv = S.v({ z: Z0, a: KA }), kb = S.bent(kv, { y: 0, z: 0 }), laugh = []; for (const s of [-1, 1]) { const f = S.person('kid2-nine', HK, { half: s, tint: ink.orange, deep: 0.9 }); (s < 0 ? kb.L : kb.R).add(f); kb.parts.push(f); laugh.push(f); }
     const av = S.v({ z: 0.465, a: KA }), arms = new Arms(S, av, { h: 0.60 }), sb = S.bent(kv, { y: 0, z: -0.012 }), spring = new Spring(sb);
     // ---- the tab with the round end
-    const tab = S.stop(1, { x: 0.17, y: -0.47, len: 0.30, r: 0.066, t: T0, min: T0, max: T1, drag: [0, 1, 0.46], reach: 0.22, weight: 0.08, stiff: 60, damp: 11, rest: 'stay' }), g = tab.grab;
+    const tab = S.stop(1, { x: TX, y: -0.47, len: 0.30, r: 0.066, t: T0, min: T0, max: T1, drag: [0, 1, 0.46], reach: 0.22, weight: 0.08, stiff: 60, damp: 11, rest: 'stay' }), g = tab.grab;
     const face = new THREE.Group(); face.position.set(0.12, 0.85, 1.05); S.j.g.add(face); const fill = S.glow(face, [0.42, 0.35, 0.29], 1.5);
     let sink = 0, put_ = 0, slip = 0, vy = 0, last = T0, gold = 0, grey = 0, sway = 0, lampA = 0, lampV = 0; const now = { run: 0, up: 0 };
     const place = (dt, t) => {
@@ -77,7 +77,7 @@ export const p10 = {
         }
         slip = 0; push.on = false; g.goal = null; st.hands.drop(); st.words.clear(); st.score?.drop('p10lift', 3); st.sfx('settle', { vol: 0.4 }); await st.wait(0.5); await st.say('p10.down', { lines: [0, 1] }); put_ = 1; g.min = 0; g.max = T1; g.weight = 0.10; e.follow = null; st.shot({ p: [0.10, 0.95, 2.28], t: [0.12, 0.392, 0.10], fov: 42, ap: 0.014 }, 3.0);
         g.lureTo = 0; await st.until(() => g.t < 0.012, { hint: g, auto: () => st.lead(g, 0, 2.6) }); g.on = false; g.move(0); g.lock = true; st.hands.drop(); st.sfx('switch', { vol: 0.6 }); await st.say('p10.down', { lines: [1, 2] }); await st.wait(0.4);
-        st.tween(2.4, p => { sink = p; }); st.shot({ p: [0.16, 0.95, 1.12], t: [0.17, 0.0, 0.545], fov: 26, ap: 0.02 }, 2.6); await st.wait(1.9); await st.say('p10.stop'); await st.wait(1.6); st.words.clear(); st.shot({ p: [0.0, 0.62, 1.95], t: [0.0, 0.40, 0.0], fov: 37, ap: 0.016, f: [0, 0.4, 0] }, 2.6); await st.wait(1.9); await st.say('p10.kid', { quiet: true }); await st.wait(3.0);
+        st.tween(2.4, p => { sink = p; }); st.shot({ p: [TX - 0.01, 0.95, 1.12], t: [TX, 0.0, 0.545], fov: 26, ap: 0.02 }, 2.6); await st.wait(1.9); await st.say('p10.stop'); await st.wait(1.6); st.words.clear(); st.shot({ p: [0.0, 0.62, 1.95], t: [0.0, 0.40, 0.0], fov: 37, ap: 0.016, f: [0, 0.4, 0] }, 2.6); await st.wait(1.9); await st.say('p10.kid', { quiet: true }); await st.wait(3.0);
       },
     };
   },
