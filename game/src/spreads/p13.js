@@ -1,10 +1,10 @@
 // Page 13. The bed. It is sewn from everybody's clothes. The hand that has held yours goes across it once more, and under
-// every patch it passes there is a year. Then you turn your head on the pillow, and ask, and the whole book leans in.
+// every patch it passes there is a year. Then you turn a wheel, and two heads turn on one pillow, and you ask, and the whole book leans in.
 import * as THREE from 'three';
 import { cut, put, circ, rect, poly, blob, smoothPoly, star, hole, ink, piece, reseed, rr } from '../paper/sheet.js';
 import { windowFrame, curtain, moon, hills, panelled, stroke, curve, thing, rays, sheet, at, lerp } from '../paper/kit.js';
 import { Hinge } from '../paper/fold.js';
-import { sew, patch, duvet, next, CLOTH } from '../paper/quilt.js';
+import { sew, patch, cog, rosette, tuck, next, CLOTH } from '../paper/quilt.js';
 import { CASTS } from '../core/gfx.js';
 import { clamp01, smooth } from '../core/light.js';
 const { sin, cos, PI, max, min, abs } = Math, A = 78, W = 1.15, H = 0.70, Z0 = -0.19;
@@ -12,7 +12,7 @@ const { sin, cos, PI, max, min, abs } = Math, A = 78, W = 1.15, H = 0.70, Z0 = -
 const NIGHT = { az: -58, el: 40, leaf: 0, size: 0.014, sun: [0.62, 0.78, 1.25], sky: [0.070, 0.092, 0.165], room: [0.020, 0.026, 0.048], lamp: 0, lampAt: [0.62, 0.55, 0.30], lampAim: [-0.05, 0.05, 0.25], lampCol: [1.30, 0.76, 0.36], expo: 1.34, bloom: 0.10, vig: 0.60, sat: 1.06 };
 const ROWS = [[0.215, 0.360], [0.360, 0.625], [0.800, 0.886]], CW = 0.30, X = i => -1.05 + 0.30 * i;
 // the bed: how high, how wide, where its front edge is; the two of them: where they stand, where each head turns, how high their lips are
-const BH = 0.075, BW = 0.43, BZ = 0.205, PZ = 0.150, HT = 0.50, SP = 0.180, KY = 0.450, KP = 0.480, LIP = [[0.865, 0.455, 0.646], [0.110, 0.490, 0.610]], LY = 0.285, LX = 0.112, EMAX = 0.36;
+const BH = 0.075, BW = 0.43, BZ = 0.205, PZ = 0.135, HT = 0.50, SP = 0.180, KY = 0.450, KP = 0.480, LIP = [[0.865, 0.455, 0.646], [0.110, 0.490, 0.610]], LY = 0.285, LX = 0.112, EMAX = 0.36;
 
 export const p13 = {
   hour: 21, light: NIGHT, shot: { p: [0.0, 1.02, 2.62], t: [0.0, 0.29, 0.10], fov: 36, ap: 0.012 },
@@ -38,10 +38,16 @@ export const p13 = {
       const linen = sheet(16, 12, (u, q) => { const x = s * lerp(0.002, BW + 0.004, u), y = lerp(-BZ - 0.002, 0.050, q); return [x, y, 0.004 + 0.0035 * sin(x * 46 + y * 30) * sin(y * 52 + 1) * min(1, q * 6)]; }, { color: 0xfffaf2, thin: 0.7 }); S.put(s > 0 ? F.floorR : F.floorL, linen);
       const g = []; for (let i = 0; i < 4; i++) for (const q of patch(BW / 4 - 0.002, 0.058, next(), { puff: 0.009, thread: 4 })) { q.translate(s * (BW / 4 * (i + 0.5)), -0.045, 0.004); g.push(q); }
       g.push(sheet(26, 5, (u, q) => { const x = s * u * (BW + 0.006), y = -0.024 + q * 0.031 - 0.005 * (1 - q) * abs(sin(u * PI * 6)); return [x, y, (0.015 + 0.009 * sin(q * PI) + 0.002 * sin(u * 31 + q * 3)) * (1 - q ** 6)]; }, { color: 0xfffaf2, thin: 0.9 })); S.put(s > 0 ? F.frontR : F.frontL, g);
-      // the duvet: a fold of the same quilt lying up to their chests, its white edge turned over
-      const du = new THREE.Group(); S.put(s > 0 ? F.floorR : F.floorL, du); soft.push(du); du.add(piece(duvet(s, { w: BW, y: -0.187 })));
       S.put(s > 0 ? F.sideR : F.sideL, cut(rect(0.24, BH - 0.004, s > 0 ? -0.075 : 0.075, 0), { color: 0xfffaf2 }));
     }
+    // ---- the two of you sit on two cogwheels, as on a music box, each in the buttonhole of a round blanket. The cogs meet in the middle of the book: turn one wheel, and the other one turns too
+    const WR = SP - 0.0010, BR = 0.156, B0 = -148 * PI / 180, WZ = 0.0075, wheels = [-1, 1].map(s => {
+      const g = new THREE.Group(), who = s < 0 ? 'you' : 'person', a = s < 0 ? B0 : PI - B0, bx = cos(a) * BR, by = sin(a) * BR, eyes_ = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([p, q]) => [bx + p * 0.0060, by + q * 0.0060]), knob = (r, o) => { const c = circ(r, bx, by); c.holes = o; return c; };
+      g.add(piece([cut(cog(WR, { odd: s > 0 }), { color: CLOTH[who], t: 0.0045 }), ...rosette(0.150, { slit: 0.276, kin: s < 0 ? ['gk', 'linen', 'dad', 'person', 'mum', 'kid', 'linen', 'gk', 'sheet', 'dad'] : ['mum', 'dad', 'linen', 'you', 'gk', 'sheet', 'kid', 'linen', 'mum', 'gk'] }).map(q => q.translate(0, 0, 0.0045)), ...tuck(s < 0 ? -0.036 : -0.156, s < 0 ? 0.156 : 0.006, { h: 0.040 }).map(q => q.translate(0, 0, 0.0085)),
+        // a button to take hold of
+        cut(knob(0.0250, eyes_.map(([x, y]) => hole(circ(0.0031, x, y)))), { z: 0.0060, t: 0.0120, color: s < 0 ? 0xe8513f : 0xffd45a, seg: 28 }), cut(knob(0.0250, [hole(circ(0.0185, bx, by))]), { z: 0.0180, t: 0.0022, color: s < 0 ? 0xe8513f : 0xffd45a, seg: 28 }), ...[[0, 2], [1, 3]].map(([p, q]) => cut(rect(0.0200, 0.0030, 0, -0.0015), { t: 0.0018, z: 0.0180, color: ink.white }).rotateZ((p ? 3 : 1) * PI / 4).translate(bx, by, 0))]));
+      S.put(s > 0 ? F.floorR : F.floorL, g, { x: s * SP, y: -PZ, z: WZ }); soft.push(g); return g;
+    });
     // ---- a lamp on a small table, on their side
     const lc = S.card(1, { z: 0.03, a: A }), lx = 0.600; S.put(lc, [cut(rect(0.22, 0.016, lx, 0.150, 0.004), { t: 0.016, z: 0.012 }), ...[-0.085, 0.085].map(x => cut(rect(0.018, 0.150, lx + x, 0), {})), cut(rect(0.16, 0.05, lx, 0.095, 0.004), { z: 0.006 }), cut(circ(0.008, lx, 0.12), { z: 0.014, color: ink.gold })]);
     const nl = S.person('nightlamp', 0.27, { tint: 0xffe9c2 }); S.put(lc, nl, { x: lx, y: 0.166, z: 0.016 }); nl.ready.then(() => nl.traverse(o => { if (o.isMesh) o.layers.disable(CASTS); })); const bulb = new THREE.Group(); lc.userData.soft.add(bulb); bulb.position.set(lx, 0.36, 0.085); const shine = S.glow(bulb, [0.62, 0.36, 0.15], 0.50); shine.k = 0; let lampK = 0, lampG = 0;
@@ -54,7 +60,7 @@ export const p13 = {
       up.position.set(0, -PZ, 0); up.rotation.x = PI / 2; (s > 0 ? S.R.g : S.L.g).add(up); S.put(s > 0 ? wing.right : wing.left, wg); wg.add(g); g.add(axis); axis.position.x = s * SP; axis.add(spin); spin.add(f, b); f.position.set(-s * SP, BH - 0.006, 0.004); b.rotation.y = PI; b.position.z = -0.004; b.add(q); q.position.set((s * LX - s * SP) - (lx - 0.5) * w * h, LY - ly * h, 0);
       return { g, up, wg, spin, f, b, q, s };
     });
-    let turned = 0, lag = 0, lean = 0, breath = 0;
+    let turned = 0, lean = 0, breath = 0, gone = 0;
     // both lips are kept where they belong while the pages tilt under them
     const pose = () => {
       const k = smooth(clamp01(lean)), e = EMAX * lean, o = smooth(clamp01((S.open - 0.90) / 0.09)); for (const q of heads) {
@@ -62,7 +68,9 @@ export const p13 = {
         const wx = s * lerp(LX, 0.004, k), wy = LY + 0.004 * k, r = -s * 0.05 * k - e * s, X = wx * cos(e) + s * wy * sin(e), Y = -s * wx * sin(e) + wy * cos(e), c = cos(r), n = sin(r); q.g.rotation.z = r; q.g.position.set(X - (s * LX * c - LY * n), Y - (s * LX * n + LY * c) + breath, s < 0 ? 0.012 * k : 0);
       }
     };
-    const cheek = t => heads[0].up.localToWorld(new THREE.Vector3(-SP - cos(PI * t) * 0.125, 0.34, sin(PI * t) * 0.14)), nod = S.grab({ sound: 'cloth', noise: 0.6, reach: 0.20, wide: 1.5, weight: 0.16, stiff: 20, damp: 8.6, at: t => cheek(t), rest: (t, u) => t + u * 0.2 > 0.42 ? 1 : 0, set: t => { turned = t; } });
+    // wherever along its edge a wheel is taken hold of, that place stays under the finger
+    const rim = (s, a, r = BR) => (s > 0 ? F.floorR : F.floorL).localToWorld(new THREE.Vector3(s * (SP - r * cos(a)), -PZ + r * sin(a), 0.028)), nod = S.grab({ sound: 'cloth', noise: 0.6, reach: 0.10, wide: 1.4, weight: 0.12, stiff: 20, damp: 8.6, side: -1, from: B0, at: t => rim(nod?.side ?? -1, (nod?.from ?? B0) + PI * t), spots: () => [-1, 1].flatMap(s => [-160, -135, -110, -85, -60, -35].map(a => rim(s, a * PI / 180, 0.150))),
+      take: h => { nod.side = h.p.x < h.screen(S.w(S.j.g, 0, 0.03, 0.30)).x ? -1 : 1; nod.from = h.along(a => rim(nod.side, a), -170 * PI / 180, -12 * PI / 180) - PI * nod.t; }, lureAt: k => rim(-1, B0 + PI * 0.70 * k), rest: (t, u) => t + u * 0.2 > 0.36 ? 1 : 0, set: (t, d) => { turned = t; if (Math.floor(t * 12) !== Math.floor((t - d) * 12)) st.sfx('ratchet', { vol: 0.10, rate: 0.8 }); } });
     // ---- the quilt, and a lane across it
     for (const s of [1, -1]) { soft.push(sew(S, s, { cols: 4, w: CW, rows: ROWS, seed: s > 0 ? 5 : 12, skip: (i, j) => j === 1, x0: 0.010 })); S.put(s > 0 ? S.R.g : S.L.g, [cut(rect(1.20, 0.170, s * 0.604, -0.798), { color: 0xfdf6ea, t: 0.006, z: 0.004 }), cut(rect(1.16, 0.0035, s * 0.58, -0.716), { color: 0x9c8b76, t: 0.002, z: 0.008 }), ...[-0.640, -0.789].flatMap(y => Array.from({ length: 24 }, (_, i) => cut(rect(0.026, 0.0042, s * (0.03 + i * 0.05), y), { color: ink.red, t: 0.003, z: 0.009 })))]); }
     const hands = S.person('hands-hold', 0.176, { deep: 0.9, tint: ink.white }), car = new THREE.Group(); car.add(hands); hands.position.y = -0.088; const HX = t => lerp(-1.09, 1.09, t); let hx = HX(0);
@@ -87,14 +95,14 @@ export const p13 = {
     let sw = 0, sv = 0, all = 0, tell = false, mem = null; S.tap(peg, 0.22, () => { sv += 1.6; }, -0.2);
     S.every.push((dt, t) => {
       lampK += (lampG - lampK) * min(1, dt * 9); shine.k = lampK * (1 + 0.02 * sin(t * 13) * sin(t * 7.1)); const p = bulb.getWorldPosition(new THREE.Vector3()); S.own = { ...NIGHT, lamp: lampK * (0.46 + 0.20 * lean), lampAt: [lerp(p.x - 0.03, 0.52, lean), lerp(p.y + 0.22, 0.95, lean), lerp(p.z + 0.24, 1.30, lean)], sun: NIGHT.sun.map(c => c * (1 - 0.45 * lampK)), sky: NIGHT.sky.map((c, i) => c + lampK * [0.062, 0.030, -0.012][i]), room: NIGHT.room.map((c, i) => c + lampK * [0.06, 0.040, 0.018][i]) };
-      sv += (-sw * 26 - sv * 1.1) * dt; sw += sv * dt; peg.rotation.z = sw * 0.12; lune.position.y = 0.002 * sin(t * 0.5); lag += (turned - lag) * min(1, dt * 3.2);
-      const o = smooth(clamp01((S.open - 0.93) / 0.06)), sh = lean > 0 ? 1 : o; breath = 0.0022 * sin(t * 1.15); for (const [q, w] of [[heads[0], turned], [heads[1], lag]]) { const a = PI * ((w > 0.5 ? 1 : 0) * (1 - sh) + w * sh), c = cos(a); q.spin.rotation.y = -q.s * a; q.f.visible = c >= 0; q.b.visible = c < 0; q.spin.scale.z = lerp(0.25, 1, abs(c)); } pose();
-      ride(); const down = (1 - smooth(clamp01(lean / 0.22))) * (1 - smooth(clamp01((turned - 0.10) / 0.75))); for (const f of flaps) { const u = max(smooth(clamp01((hx - (f.x - 0.185)) / 0.15)) * smooth(clamp01(go.t / 0.03)), all) * down * o; f.up += (u - f.up) * (S.open < 0.99 ? 1 : min(1, dt * 12)); f.h.angle = lerp(PI - 0.012, 1.34, f.up); if (tell && u > 0.12 && !f.told) { f.told = 1; mem?.stop(1.1); mem = st.score?.slice('hand', flaps.indexOf(f), { long: 5.15, out: 0.9 }); } for (const m of f.figs) m.scale.z = lerp(0.10, 1, f.up); f.inner.visible = f.up > 0.02; }
+      sv += (-sw * 26 - sv * 1.1) * dt; sw += sv * dt; peg.rotation.z = sw * 0.12; lune.position.y = 0.002 * sin(t * 0.5); wheels[0].rotation.z = PI * turned; wheels[1].rotation.z = -PI * turned;
+      const o = smooth(clamp01((S.open - 0.93) / 0.06)), sh = lean > 0 ? 1 : o; breath = 0.0022 * sin(t * 1.15); for (const q of heads) { const w = turned, a = PI * ((w > 0.5 ? 1 : 0) * (1 - sh) + w * sh), c = cos(a); q.spin.rotation.y = -q.s * a; q.f.visible = c >= 0; q.b.visible = c < 0; q.spin.scale.z = lerp(0.25, 1, abs(c)); } pose();
+      ride(); const down = (1 - smooth(clamp01(lean / 0.22))) * (1 - smooth(clamp01(turned / 0.3))); for (const f of flaps) { const u = max(smooth(clamp01((hx - (f.x - 0.185)) / 0.15)) * smooth(clamp01(go.t / 0.03)), all) * down * o * (1 - smooth(clamp01((gone - (f.x + 1.05) / 2.1 * 0.72) / 0.28))); f.up += (u - f.up) * (S.open < 0.99 ? 1 : min(1, dt * 12)); f.h.angle = lerp(PI - 0.012, 1.42, f.up); if (tell && u > 0.12 && !f.told) { f.told = 1; mem?.stop(1.1); mem = st.score?.slice('hand', flaps.indexOf(f), { long: 5.15, out: 0.9 }); } for (const m of f.figs) m.scale.z = lerp(0.10, 1, f.up); f.inner.visible = f.up > 0.02; }
     }); S.press.push({ press: () => { S.every[S.every.length - 1](0, 0); } });
     const along = goal => { const x = hx; goal[0] = x * 0.86; goal[1] = 0.98; goal[2] = 2.22; goal[3] = x * 0.93 + 0.02; goal[4] = 0.348; goal[5] = 0.30; goal[6] = 41; goal[7] = 0.014; goal[8] = x; goal[9] = 0.10; goal[10] = 0.42; };
-    const FACES = { p: [0.0, 0.64, 1.80], t: [0.0, 0.450, 0.08], fov: 36, ap: 0.018, f: [0, 0.3, 0.12] }, NEAR = { p: [0.0, 0.50, 1.34], t: [0.0, 0.420, 0.10], fov: 35, ap: 0.026, f: [0, 0.28, 0.13] };
+    const FACES = { p: [0.0, 0.64, 1.80], t: [0.0, 0.450, 0.08], fov: 36, ap: 0.018, f: [0, 0.3, 0.12] }, TURN = { p: [0.0, 1.02, 1.70], t: [0.0, 0.262, 0.15], fov: 36, ap: 0.014, f: [0, 0.25, 0.20] }, NEAR = { p: [0.0, 0.50, 1.34], t: [0.0, 0.420, 0.10], fov: 35, ap: 0.026, f: [0, 0.28, 0.13] };
     return {
-      go, nodding: nod, hold, chain, lampOn: () => { lampG = 1; }, turnBoth: k => { nod.move(k); lag = k; }, FACES, NEAR, along, stand: x => { go.move(x); }, states: { life: () => { go.move(1); for (let i = 0; i < 40; i++) S.every.forEach(f => f(0.05, 0)); }, kiss: () => { go.move(1); nod.move(1); lag = 1; for (let i = 0; i < 40; i++) S.every.forEach(f => f(0.05, 0)); } }, async play(st) {
+      go, nodding: nod, hold, chain, lampOn: () => { lampG = 1; }, turnBoth: k => { nod.move(k); }, forget: (k = 1) => { gone = k; }, FACES, NEAR, TURN, along, stand: x => { go.move(x); }, states: { life: () => { gone = 0; go.move(1); for (let i = 0; i < 40; i++) S.every.forEach(f => f(0.05, 0)); }, kiss: () => { go.move(1); nod.move(1); gone = 1; for (let i = 0; i < 40; i++) S.every.forEach(f => f(0.05, 0)); } }, async play(st) {
         const say = (id, o) => st.say(id, o), e = st.eyes, echo = (id, vol = 0.34) => st.say(id, { quiet: true, vol }); st.voice.ready('p13.*'); await st.wait(1.5); await say('p13.room'); st.shot({ p: [-0.42, 0.62, 1.72], t: [-0.72, 0.42, -0.02], fov: 33, ap: 0.018 }, 3.0); await st.wait(1.3); await say('p13.window'); await st.wait(1.1);
         st.shot({ p: [0.44, 0.56, 1.56], t: [0.57, 0.33, 0.12], fov: 33, ap: 0.018 }, 3.0); st.words.clear(); chain.grab.on = true; await st.until(() => lampG > 0.5, { hint: chain.grab, auto: () => { chain.grab.goal = 1; st.wait(0.5).then(() => { chain.grab.goal = 0; }); }, after: 1.8 }); chain.grab.on = false; st.hands.drop(); await st.wait(0.5); await say('p13.lamp'); await st.wait(0.5);
         st.shot({ p: [0.62, 0.55, 1.52], t: [0.76, 0.475, -0.02], fov: 35, ap: 0.020 }, 2.8); st.words.clear(); await st.wait(0.5); sv += 0.5; await say('p13.coat'); await st.wait(0.9); st.words.clear();
@@ -105,9 +113,9 @@ export const p13 = {
         st.shot({ p: [0.0, 0.72, 2.00], t: [0.0, 0.415, 0.10], fov: 37, ap: 0.016, f: [0, 0.3, 0.12] }, 6); await say('p13.promise', { lines: [0, 1] }); await st.wait(0.3); await echo('p6.you.every', 0.75); await st.wait(0.3); await say('p13.promise', { lines: [1, 5] }); await say('p13.promise', { lines: [5, 9] }); await st.wait(1.0); st.words.clear();
         // look at the book
         // the last few leaves of the book; and then the two who know it
-        st.shot({ p: [1.10, 0.20, 2.04], t: [0.56, 0.174, 0.60], fov: 29, ap: 0.022, f: [0.62, -0.02, 0.9] }, 4.4); await st.wait(3.0); await say('p13.left', { lines: [0, 1] }); await st.wait(0.5); st.shot({ p: [0.70, 0.22, 2.45], t: [0.10, 0.18, 0.50], fov: 33, ap: 0.018, f: [0.0, 0.30, 0.12] }, 3.4); await st.wait(1.2); await say('p13.left', { lines: [1, 2] }); await st.wait(1.6); st.words.clear();
-        // so you turn your head
-        st.shot(FACES, 3.6); await st.wait(2.3); const s4 = say('p13.ask', { lines: [0, 1] }); await st.wait(1.2); await st.reach(nod, 1, { d: 2.4 }); nod.on = false; nod.goal = null; nod.move(1); st.hands.drop(); await s4; st.shot(NEAR, 6.5); await say('p13.ask', { lines: [1, 5] }); await st.wait(0.4); st.words.clear();
+        st.shot({ p: [1.10, 0.20, 2.04], t: [0.56, 0.174, 0.60], fov: 29, ap: 0.022, f: [0.62, -0.02, 0.9] }, 4.4); await st.wait(3.0); st.tween(3.6, p => { const q = Math.floor(gone / 0.72 * 7 + 0.4); gone = p; if (Math.floor(gone / 0.72 * 7 + 0.4) !== q && gone < 0.9) st.sfx('leaf', { vol: 0.16 }); }, x => x); await say('p13.left', { lines: [0, 1] }); await st.wait(0.5); st.shot({ p: [0.70, 0.22, 2.45], t: [0.10, 0.18, 0.50], fov: 33, ap: 0.018, f: [0.0, 0.30, 0.12] }, 3.4); await st.wait(1.2); await say('p13.left', { lines: [1, 2] }); await st.wait(1.6); st.words.clear();
+        // so you turn your head. And theirs
+        st.shot(TURN, 3.6); await st.wait(2.3); const s4 = say('p13.ask', { lines: [0, 1] }); await st.wait(1.2); await st.reach(nod, 1, { d: 2.4 }); nod.on = false; nod.goal = null; nod.move(1); st.hands.drop(); await s4; st.shot(NEAR, 6.5); await say('p13.ask', { lines: [1, 5] }); await st.wait(0.4); st.words.clear();
         await st.three('p13.you.ask', { mark: '?', loud: 0.3 }); st.score?.mix('p13', { vol: 0.5 }, 1); await st.wait(1.1); await say('p13.person.yes', { show: true }); await st.wait(0.9); st.words.clear();
         // the world leans in
         st.shot({ p: [0.0, 0.66, 1.84], t: [0.0, 0.430, 0.12], fov: 38, ap: 0.018, f: [0, 0.28, 0.13] }, 5); hold.max = 0.45; const s5 = say('p13.yes', { lines: [0, 3] }); st.wait(3.2).then(() => { hold.on = true; }); await s5; hold.max = 1; const s6 = say('p13.yes', { lines: [3, 4] }); await st.until(() => hold.t > 0.965, { hint: hold, auto: () => { hold.goal = 1; } }); hold.on = false; st.hands.drop(); hold.goal = 1; await s6; st.score?.drop('p13', 1.2); st.score?.once('p13yes'); st.sfx('kiss'); st.shot({ ...NEAR, p: [0.0, 0.52, 1.40] }, 6); await say('p13.yes', { lines: [4, 5] }); await st.wait(2.6); st.words.clear();
