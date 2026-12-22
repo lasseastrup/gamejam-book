@@ -60,7 +60,7 @@ export const p1 = {
       breeze *= Math.exp(-dt * 0.5); hang.forEach((g, i) => { g.rotation.y = sin(t * (1.1 + i * 0.23) + i) * (0.12 + 0.75 * breeze); g.rotation.z = sin(t * (1.9 + i * 0.31) + i * 2) * 0.09 * breeze; });
       foxy = max(0, foxy - dt * 0.8); fox.rotation.z = sin(foxy * 22) * foxy * 0.24; void laugh;
     });
-    const near = { p: [0.03, 0.36, 1.62], t: [0.32, 0.585, 0.28], f: [0.36, 0.5, 0.32], fov: 36, ap: 0.024 };
+    const near = { p: [0.03, 0.36, 1.62], t: [0.32, 0.628, 0.28], f: [0.36, 0.5, 0.32], fov: 37, ap: 0.024 };
     return {
       grab, wheel, arms, async play(st) {
         const open = o => st.until(() => grab.t > 0.82, { hint: grab, auto: () => { grab.goal = 1; }, ...o }), closed = () => st.until(() => grab.t < 0.12, { auto: () => { grab.goal = 0; } });

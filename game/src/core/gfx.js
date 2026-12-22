@@ -192,11 +192,6 @@ void main() {
   gl_FragColor = vec4(c, 1.0);
 }`;
 
-// a postage stamp of the picture, to read back: how bright is it behind the words?
-const PEEK_FRAG = /* glsl */`
-uniform highp sampler2D uTex; uniform float uExpo; varying vec2 vUv;
-void main() { vec3 c = texture(uTex, vUv).rgb * uExpo; float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); gl_FragColor = vec4(vec3(pow(l / (l + 0.35) * 1.35, 0.4545)), 1.0); }`;
-
 const FIBER_FRAG = /* glsl */`
 varying vec2 vUv;
 float h21(vec2 p, float per) { p = mod(p, per); vec3 q = fract(vec3(p.xyx) * 0.1031 + 0.071); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -259,14 +254,13 @@ export class Gfx {
       far: q(FAR_FRAG, { uTex: null, uPx: V2(), uR: 12 }, { TAPS: 40 }),
       tent: q(TENT_FRAG, { uTex: null, uPx: V2() }),
       final: q(FINAL_FRAG, { uTex: null, uBloom: null, uDof: null, uGrade: V4(), uShadowTint: new THREE.Color(), uHighTint: new THREE.Color(), uRes: V2(), uTime: 0, uExpo: 1, uLid: 0, uFade: 0, uBloomK: 0.05, uSoft: 0, uDream: 0, uFar: null, uSpecs: new THREE.Vector4(0, 1, 0, 0), uEyes: V4() }),
-      peek: q(PEEK_FRAG, { uTex: null, uExpo: 1 }),
       fiber: q(FIBER_FRAG, {}),
     };
     // the paper's grain, made once
     const f = new THREE.WebGLRenderTarget(512, 512, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping });
     f.texture.anisotropy = Math.min(8, r.capabilities.getMaxAnisotropy());
     this.pass(this.m.fiber, f); U.uFiber.value = f.texture;
-    this.stamp = new THREE.WebGLRenderTarget(16, 9, { depthBuffer: false, generateMipmaps: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); this.stampBuf = new Uint8Array(16 * 9 * 4); this.behind = null;
+    this.stamp = new THREE.WebGLRenderTarget(64, 36, { depthBuffer: false, generateMipmaps: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); this.stampBuf = new Uint8Array(64 * 36 * 4); this.behind = null; this.where = null;
     // the room far behind everything
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(30, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false,
       uniforms: { uEnv: U.uEnv, uEnvTurn: U.uEnvTurn, uGain: { value: new THREE.Color(1, 1, 1) }, uBlur: { value: 1.2 }, uBall: U.uBall, uBallCol: U.uBallCol },
@@ -368,9 +362,13 @@ export class Gfx {
     if (!this.peeking && (this.peekAt = (this.peekAt ?? 0) - Math.max(dt, 0.016)) <= 0) this.peek();
     this.fresh = false;
   }
-  // how bright it is where the words float (0..1), a few times a second and without ever waiting for the graphics card
+  // how bright it is where the words float (0..1): the finished picture once more, small as a postage stamp,
+  // read back a few times a second and without ever waiting for the graphics card
   peek() {
-    this.peekAt = 0.22; const m = this.m.peek.uniforms, r = this.r; m.uTex.value = this.mips[Math.min(4, this.mips.length - 1)].texture; m.uExpo.value = this.look.expo * (1 - this.look.fade) * (1 - this.look.lid); this.pass(this.m.peek, this.stamp); r.setRenderTarget(null);
-    this.peeking = true; r.readRenderTargetPixelsAsync(this.stamp, 0, 0, 16, 9, this.stampBuf).then(b => { let s = 0, n = 0; for (let y = 6; y < 9; y++) for (let x = 4; x < 12; x++) { s += b[(y * 16 + x) * 4]; n++; } this.behind = s / n / 255; }).catch(() => { this.noPeek = true; }).finally(() => { this.peeking = !!this.noPeek; });
+    const W = 64, H = 36, r = this.r; this.peekAt = 0.22; this.pass(this.m.final, this.stamp); r.setRenderTarget(null); this.peeking = true;
+    r.readRenderTargetPixelsAsync(this.stamp, 0, 0, W, H, this.stampBuf).then(b => {
+      let s = 0, n = 0; for (const [x0, y0, x1, y1] of this.where?.() ?? [[0.3, 0.05, 0.7, 0.2]]) for (let y = Math.max(0, Math.floor(y0 * H)); y < Math.min(H, Math.ceil(y1 * H)); y++) for (let x = Math.max(0, Math.floor(x0 * W)); x < Math.min(W, Math.ceil(x1 * W)); x++) { const i = ((H - 1 - y) * W + x) * 4; s += b[i] * 0.30 + b[i + 1] * 0.59 + b[i + 2] * 0.11; n++; }
+      if (n) this.behind = s / n / 255;
+    }).catch(() => { this.noPeek = true; }).finally(() => { this.peeking = !!this.noPeek; });
   }
 }

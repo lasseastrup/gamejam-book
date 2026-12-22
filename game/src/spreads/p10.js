@@ -17,7 +17,7 @@ const FOLD = { az: 168, el: 34, leaf: 0.0, size: 0.03, bloom: 0.09, vig: 0.62, s
 const T0 = 0.24, T1 = 0.44;
 
 export const p10 = {
-  hour: 17, light: EVE, shot: { p: [0.0, 0.86, 2.62], t: [0.0, 0.38, 0.02], fov: 36, ap: 0.013 },
+  hour: 17, light: EVE, shot: { p: [0.0, 0.86, 2.66], t: [0.0, 0.445, 0.02], fov: 36.5, ap: 0.013 },
   build(S) {
     const st = S.st, K = kitchen(S, { year: 4, tissue: 0xffd9a6, floor: false, lampLit: 0.42 }); reseed(410); K.lamp.scale.y = 0.62;
     for (const p of [S.R.g, S.L.g]) { const d = p === S.R.g ? 1 : -1, sq = []; for (let i = 0; i < 9; i++) for (let j = 0; j < 6; j++) { if ((i + j) % 2 === (d > 0 ? 0 : 1)) continue; const x = d * (0.062 + i * 0.124), Z = -0.02 + j * 0.0865, edge = -0.09 + abs(x) * cos(KA * PI / 180) / sin(KA * PI / 180) + 0.075; if (Z < edge) continue; sq.push(rect(0.119, 0.082, x, -Z - 0.041, 0.003)); } if (sq.length) S.put(p, cut(sq, { color: 0xe9e2d4, t: 0.003, z: 0.003, seg: 2 })); }
@@ -45,7 +45,7 @@ export const p10 = {
       if (slip > 0 && !g.held && !push.held && g.goal === null) g.move(max(T1, g.t - dt * slip * (0.55 + 0.9 * (1 - now.up)))); place(dt, t); st.score?.mix('p10lift', { vol: 0.22 + 0.78 * now.up, cut: 520 * 2 ** (5.2 * now.up) }, 0.15); const L = between(EVE, GOLD, smooth(gold)); S.own = grey > 0 ? between(L, RAIN, smooth(grey)) : L; fill.k = 0.75 + 0.25 * gold - 0.3 * grey;
     }); place(0.001, 0);
     // ---- your eyes go up with them
-    const LOW = [0.0, 0.86, 2.20, 0.0, 0.385, 0.14, 41], TOP = [0.0, 0.56, 1.50, 0.0, 0.88, 0.16, 46], pov = goal => { const k = smooth(now.up); for (let i = 0; i < 7; i++) goal[i] = lerp(LOW[i], TOP[i], k); goal[7] = 0.016; goal[8] = 0; goal[9] = lerp(0.45, 0.95, k); goal[10] = 0.32; };
+    const LOW = [0.0, 0.86, 2.26, 0.0, 0.455, 0.14, 42], TOP = [0.0, 0.56, 1.50, 0.0, 0.88, 0.16, 46], pov = goal => { const k = smooth(now.up); for (let i = 0; i < 7; i++) goal[i] = lerp(LOW[i], TOP[i], k); goal[7] = 0.016; goal[8] = 0; goal[9] = lerp(0.45, 0.95, k); goal[10] = 0.32; };
     const hv = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], spots = () => [S.w(arms.both[0].g, 0, -0.05, 0.05), S.w(arms.both[1].g, 0, -0.05, 0.05), S.w(kb, 0, HK * 0.55, 0.06)]; void hv;
     const push = S.grab({ min: 0, max: 1, t: 0, rest: 'stay', reach: 0.24, wide: 1.2, weight: 0.20, stiff: 60, damp: 13, drag: [0, -1, 0.40], at: () => spots()[2], spots, set: t => { g.move(lerp(T1, 1, t)); } }), sync = () => { if (!push.held) push.t = clamp01((g.t - T1) / (1 - T1)); }; S.every.push(sync);
     const held = () => g.held || push.held;
@@ -59,7 +59,7 @@ export const p10 = {
         st.need(2); st.need(3); st.sfx('gust', { vol: 0.35 }); st.score?.mix('p10', { cut: 1300, vol: 0.7 }, 1.4); st.tween(5, p => { grey = p; }); wind(0.5); await st.say('p10.knees', { lines: [0, 2] }); wind(0.9); await st.wait(0.4); await st.say('p10.knees', { lines: [2, 3] }); await st.wait(0.9); st.words.clear();
         // the wind takes the pages back
         st.sfx('gust', { vol: 1 }); st.score?.drop('p10', 1.4); wind(3); await st.tween(0.9, p => b.squeeze(0.05 * sin(p * PI) * abs(sin(p * 9)))); b.squeeze(0); const s2 = st.say('p10.fold', { lines: [0, 3] }); const over = st.over = { own: FOLD, k: 0 };
-        st.shot({ p: [-0.35, 1.7, 3.0], t: [-0.05, 0.25, 0.1], fov: 36, ap: 0.006 }, 1.6); await st.fly(2.47, 3.0, 6, x => smooth(x)); st.score?.bed('p2', { vol: 0.34, cut: 1000, rate: 0.965, fade: 4 }); st.shot({ p: [-0.25, 0.28, 1.50], t: [-0.105, 0.125, 0.70], fov: 33, ap: 0.014, roll: -0.92, f: [-0.10, 0.14, 0.73] }, 3.2); st.tween(2.6, p => { over.k = p; }); await s2; await st.wait(0.7);
+        st.shot({ p: [-0.35, 1.7, 3.0], t: [-0.05, 0.25, 0.1], fov: 36, ap: 0.006 }, 1.6); await st.fly(2.47, 3.0, 6, x => smooth(x)); st.score?.bed('p2', { vol: 0.34, cut: 1000, rate: 0.965, fade: 4 }); st.shot({ p: [-0.25, 0.28, 1.50], t: [-0.145, 0.176, 0.702], fov: 35, ap: 0.014, roll: -0.92, f: [-0.10, 0.14, 0.73] }, 3.2); st.tween(2.6, p => { over.k = p; }); await s2; await st.wait(0.7);
         const br = st.tween(7.4, p => { b.set(2.47 + 0.012 * sin(p * 9)); }); await st.say('p10.fold', { lines: [3, 4] }); await st.wait(0.6); await br;
         // and it falls shut on them. There is no sound at all
         const s3 = st.say('p10.fold', { lines: [4, 5] }); st.score?.mix('p2', { cut: 170, vol: 0.10 }, 1.0); await st.fly(2.985, 3.4, 1, x => x * x * (1.6 - 0.6 * x)); st.score?.drop('p2', 0.25); st.foley?.hush?.(0.12); await s3; st.words.clear(); await st.wait(1.0);
@@ -72,7 +72,7 @@ export const p10 = {
         for (let n = 1; ; n++) {
           let low = 1; await st.until(() => { low = min(low, now.up); return low < 0.05 || (low < 0.88 && now.up > min(0.97, low + 0.09)); }, { auto: () => { if (n < 3) st.wait(1.6).then(() => st.lead(g, 1, 1.4)); } }); if (now.up < 0.05) break; st.sfx('strain', { vol: 0.5 }); if (n === 1) st.say('p10.hold2'); if (n === 2) st.say('p10.hold3'); slip = min(0.13, slip + 0.012); await st.until(() => now.up > 0.93 || (!held() && now.up < 0.6), { auto: () => {} });
         }
-        slip = 0; push.on = false; g.goal = null; st.hands.drop(); st.words.clear(); st.score?.drop('p10lift', 3); st.sfx('settle', { vol: 0.4 }); await st.wait(0.5); await st.say('p10.down', { lines: [0, 1] }); put_ = 1; g.min = 0; g.max = T1; g.weight = 0.10; e.follow = null; st.shot({ p: [0.10, 0.94, 2.20], t: [0.12, 0.30, 0.10], fov: 38, ap: 0.014 }, 3.0);
+        slip = 0; push.on = false; g.goal = null; st.hands.drop(); st.words.clear(); st.score?.drop('p10lift', 3); st.sfx('settle', { vol: 0.4 }); await st.wait(0.5); await st.say('p10.down', { lines: [0, 1] }); put_ = 1; g.min = 0; g.max = T1; g.weight = 0.10; e.follow = null; st.shot({ p: [0.10, 0.94, 2.24], t: [0.12, 0.415, 0.10], fov: 42, ap: 0.014 }, 3.0);
         g.lureTo = 0; await st.until(() => g.t < 0.012, { hint: g, auto: () => st.lead(g, 0, 2.6) }); g.on = false; g.move(0); g.lock = true; st.hands.drop(); st.sfx('switch', { vol: 0.6 }); await st.say('p10.down', { lines: [1, 2] }); await st.wait(0.4);
         st.tween(2.4, p => { sink = p; }); st.shot({ p: [0.16, 0.95, 1.12], t: [0.17, 0.0, 0.545], fov: 26, ap: 0.02 }, 2.6); await st.wait(1.9); await st.say('p10.stop'); await st.wait(1.6); st.words.clear(); st.shot({ p: [0.0, 0.62, 1.95], t: [0.0, 0.40, 0.0], fov: 37, ap: 0.016, f: [0, 0.4, 0] }, 2.6); await st.wait(1.9); await st.say('p10.kid', { quiet: true }); await st.wait(3.0);
       },

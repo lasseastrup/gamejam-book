@@ -15,7 +15,7 @@ const YEAR = [
 const DAD = { ...base, az: 1, el: 7, sun: [3.5, 1.86, 0.74], sky: [0.23, 0.20, 0.25], room: [0.34, 0.22, 0.16], expo: 1.04, size: 0.010, bloom: 0.08, vig: 0.5, leaf: 0 };
 
 export const p8 = {
-  hour: 10, light: YEAR[0], shot: { p: [0.0, 0.66, 2.95], t: [0.0, 0.60, 0.0], fov: 35, ap: 0.014 },
+  hour: 10, light: YEAR[0], shot: { p: [0.0, 0.70, 3.10], t: [0.0, 0.66, 0.0], fov: 39, ap: 0.013 },
   build(S) {
     const st = S.st; reseed(88);
     // ---- the sky: it leans over you like a hand over candlelight, and it is glued to both pages
@@ -65,7 +65,7 @@ export const p8 = {
       const i = Math.floor(yr + 1e-6), L = between(YEAR[i % 4], YEAR[(i + 1) % 4], smooth(clamp01(yr - i))); fill.k = 1 - 0.35 * smooth(dad); S.own = dad > 0 ? between(L, DAD, smooth(dad)) : L; void sway;
     });
     S.every[S.every.length - 1](0.001, 0);
-    const wt = new THREE.Vector3(), LOW = [0.02, 0.60, 2.06, 0.05, 0.41, 0.0, 42], HI = [0.0, 0.27, 1.02, 0.0, 0.81, -0.10, 49], pov = goal => { const k = smooth(clamp01(air / 0.27)); for (let i = 0; i < 7; i++) goal[i] = lerp(LOW[i], HI[i], k); goal[7] = 0.016; goal[8] = 0; goal[9] = lerp(0.6, 0.95, k); goal[10] = 0.14; }; void wt;
+    const wt = new THREE.Vector3(), LOW = [0.02, 0.61, 2.26, 0.05, 0.575, 0.0, 47], HI = [0.0, 0.27, 1.10, 0.0, 0.90, -0.10, 52], pov = goal => { const k = smooth(clamp01(air / 0.27)); for (let i = 0; i < 7; i++) goal[i] = lerp(LOW[i], HI[i], k); goal[7] = 0.016; goal[8] = 0; goal[9] = lerp(0.6, 0.95, k); goal[10] = 0.14; }; void wt;
     // one throw. H: how high, d: how long it hangs there
     const toss = async (H, d, { weight = 0.09, k = 1 } = {}) => {
       g.weight = weight; g.on = true; await st.until(() => g.t > 0.88, { hint: g, auto: () => { g.goal = 1; } }); st.hands.drop(); g.on = false; g.goal = 0; hold = 1; st.sfx('rise'); st.sfx('whoosh', { vol: 0.5 }); const hi = d > 8 ? st.score?.once('high') : null; aloft = hi ? 1 : 0; const a0 = W, y1 = yr; seat();
@@ -73,12 +73,12 @@ export const p8 = {
     };
     return {
       toss, tab, cast: k => { dad = k; }, set: (y, a) => { yr = y; turn(y * PI / 2); seat(); air = a; }, states: { autumn: () => { yr = 1; turn(PI / 2); seat(); } }, async play(st) {
-        const e = st.eyes; st.voice.ready('p8.*'); st.wait(0.8).then(() => st.score?.pair('p8', 0.95, 'p8up', 0)); st.shot(p8.shot, 2.6); await st.wait(1.3); const s1 = st.say('p8.intro', { lines: [0, 2] }); await st.wait(1.6); st.shot({ p: LOW.slice(0, 3), t: LOW.slice(3, 6), fov: LOW[6], ap: 0.016, f: [0, 0.6, 0.14] }, 3.6); await s1; st.shot({ p: [0.0, 0.28, 1.00], t: [0.0, 0.74, -0.10], fov: 48, ap: 0.012, f: [0, 0.7, 0.0] }, 5); await st.say('p8.intro', { lines: [2, 4] }); await st.wait(0.5); st.words.clear();
+        const e = st.eyes; st.voice.ready('p8.*'); st.wait(0.8).then(() => st.score?.pair('p8', 0.95, 'p8up', 0)); st.shot(p8.shot, 2.6); await st.wait(1.3); const s1 = st.say('p8.intro', { lines: [0, 2] }); await st.wait(1.6); st.shot({ p: LOW.slice(0, 3), t: LOW.slice(3, 6), fov: LOW[6], ap: 0.016, f: [0, 0.6, 0.14] }, 3.6); await s1; st.shot({ p: [0.0, 0.28, 1.26], t: [0.0, 0.79, -0.10], fov: 52, ap: 0.012, f: [0, 0.7, 0.0] }, 5); await st.say('p8.intro', { lines: [2, 4] }); await st.wait(0.5); st.words.clear();
         e.follow = pov; e.time = 0.55; await st.say('p8.kid', { quiet: true }); await st.wait(0.1); const s2 = st.say('p8.up', { lines: [0, 1] }); const t1 = toss(0.33, 9.2); await s2; await st.until(() => air > 0.001 || g.t > 0.5, { auto: () => {} }); st.words.clear(); const s3 = st.say('p8.up', { lines: [1, 4] }); await t1; await s3; await st.wait(0.4); st.words.clear();
         await st.say('p8.you.last1', { quiet: true }); await st.wait(0.25); await st.say('p8.lying1'); await st.wait(0.3); await st.say('p8.kid2', { quiet: true }); st.words.clear(); await toss(0.31, 2.7, { weight: 0.13 });
         await st.wait(0.3); await st.say('p8.you.last2', { quiet: true }); await st.wait(0.1); await st.say('p8.lying2'); await st.wait(0.2); st.words.clear(); await toss(0.28, 2.6, { weight: 0.18 }); const s4 = st.say('p8.complaint'); await st.wait(0.5); await toss(0.25, 2.5, { weight: 0.24 }); await s4; await st.say('p8.kid2', { quiet: true, rate: 0.97 }); st.words.clear(); await st.say('p8.you.groan', { quiet: true });
         // the sun goes down behind the sky, and somebody's shadow comes up
-        e.follow = null; e.time = 0; st.shot({ p: [0.02, 0.56, 2.08], t: [0.04, 0.47, -0.05], fov: 43, ap: 0.012, f: [0, 0.6, 0.05] }, 4.2); st.score?.drop('p8', 3); st.score?.drop('p8up', 3); st.wait(0.8).then(() => st.score?.once('p8dad')); st.tween(3.4, p => { dad = p; }); await st.wait(2.0); const s5 = st.say('p8.end', { lines: [0, 1] }); await st.wait(1.0); await s5; const t5 = toss(0.34, 5.2, { weight: 0.26, k: 0 }); await st.until(() => air > 0.01, { auto: () => {} }); await st.say('p8.end', { lines: [1, 3] }); await t5; await st.wait(1.6);
+        e.follow = null; e.time = 0; st.shot({ p: [0.02, 0.56, 2.32], t: [0.04, 0.650, -0.05], fov: 49, ap: 0.012, f: [0, 0.6, 0.05] }, 4.2); st.score?.drop('p8', 3); st.score?.drop('p8up', 3); st.wait(0.8).then(() => st.score?.once('p8dad')); st.tween(3.4, p => { dad = p; }); await st.wait(2.0); const s5 = st.say('p8.end', { lines: [0, 1] }); await st.wait(1.0); await s5; const t5 = toss(0.34, 5.2, { weight: 0.26, k: 0 }); await st.until(() => air > 0.01, { auto: () => {} }); await st.say('p8.end', { lines: [1, 3] }); await t5; await st.wait(1.6);
       },
     };
   },

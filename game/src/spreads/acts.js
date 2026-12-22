@@ -58,7 +58,7 @@ export const act2 = {
 const HOOK = (() => { const p = [[0, 0]]; let x = 0, y = 0; const N = 120, L = 1.34; for (let i = 1; i <= N; i++) { const t = i / N, u = max(0, (t - 0.28) / 0.72), a = t < 0.13 ? PI / 2 : u <= 0 ? lerp(PI / 2, 0.62, smooth(min(1, (t - 0.13) / 0.15))) : 0.62 + (PI + 0.62) * u; x += cos(a) * L / N; y += sin(a) * L / N; p.push([x, y]); } return p; })();
 export const act3 = {
   hour: 8, light: { az: -70, el: 40, leaf: 0, sun: [0.42, 0.44, 0.48], sky: [0.66, 0.68, 0.73], room: [0.42, 0.44, 0.49], expo: 1.02, bloom: 0.03, vig: 0.36, sat: 0.95 },
-  shot: { p: [0.42, 1.22, 2.45], t: [0.0, 0.42, 0], fov: 32, ap: 0.016 },
+  shot: { p: [0.42, 1.22, 2.50], t: [0.0, 0.52, 0], fov: 34.5, ap: 0.016 },
   build(S) {
     const g = S.pin({ z: 0, y: 0.006, w: 0.26, low: 0.10, R: 0.11 }), r = new Ribbon(HOOK, { deep: 0.16, foot: 0.052, pitch: 0.0145 }); g.add(r.g); g.parts.push(r.g); S.press.push(r); 
     let k = 0, sw = 0, sv = 0, roll = 0; const wind = S.grab({ min: 0, max: 1, reach: 0.26, wide: 1.4, weight: 0.14, rest: (t, v) => t + v * 0.25 > 0.62 ? 1 : 0, stiff: 14, damp: 7, at: t => { const u = 1 - t, q = r.at(r.L * u); return S.w(g, q[0], q[1] + 0.06, 0); }, set: (t, d) => { k = t; sv += d * 1.2; if (Math.floor(t * 26) !== Math.floor((t - d) * 26)) S.st.sfx('ratchet', { vol: 0.2 }); } });

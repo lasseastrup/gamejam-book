@@ -48,13 +48,13 @@ S.put(S.card(-1, { z: -0.25, a: 74 }), [...bike(0.46).map(g => at(g, -0.236, 0.0
     });
     return {
       hold, y, p, bell, async play(st) {
-        const near = { p: [0.02, 0.47, 1.72], t: [0.0, 0.485, 0.05], f: [0, 0.45, 0.12], fov: 30, ap: 0.030 }, close = { p: [0.0, 0.445, 1.30], t: [0.0, 0.455, 0.05], f: [0, 0.43, 0.12], fov: 30, ap: 0.036 };
+        const near = { p: [0.02, 0.52, 2.0], t: [0.0, 0.560, 0.05], f: [0, 0.45, 0.12], fov: 31.5, ap: 0.030 }, close = { p: [0.0, 0.47, 1.42], t: [0.0, 0.520, 0.05], f: [0, 0.43, 0.12], fov: 33, ap: 0.036 };
         st.voice.ready('p5.*'); st.shot(p5.shot, 2.6); st.rain?.(1); await st.wait(1.5); st.shot(near, 4.2); await st.wait(2.2);
         // the first one is a disaster
         hold.max = 0.93; tg = 0; hold.on = true; await st.until(() => hold.t > 0.90, { hint: hold, auto: () => { hold.goal = 0.95; } }); ring2 = 1; push = 1; st.score?.once('oops'); st.score?.dip(0, 3.4, 5); st.sfx('bump'); st.sfx('bell'); st.eyes.shake = 0.9; hold.on = false; st.hands.drop(); hold.goal = 0; laugh = 0.35;
         await st.wait(0.3); await st.say('p5.disaster'); laugh = 1; st.say('p5.laugh', { quiet: true }); await st.wait(0.4); ring2 = 0.8; st.sfx('bell'); await st.say('p5.bell', { lines: [0, 1], on: { reason: () => { ring2 = 1; st.sfx('bell'); } } }); st.words.clear(); st.rain?.(1.6); await st.say('p5.bell', { lines: [1, 2] }); st.rain?.(1); laugh = max(laugh, 0.7); st.words.clear(); await st.say('p5.bell', { lines: [2, 6] }); await st.wait(0.4); st.words.clear();
         // then one of you says it
-        st.shot({ ...near, p: [0.10, 0.45, 1.50] }, 7); await st.say('p5.saysit', { lines: [0, 4] }); st.words.clear(); await st.say('p5.saysit', { lines: [4, 6] }); await st.say('p5.door'); st.words.clear(); await st.say('p5.palm'); st.words.clear(); st.rain?.(0.45); st.score?.mix('p5', { vol: 0.5 }, 1.2);
+        st.shot({ ...near, p: [0.10, 0.50, 1.80], t: [0.0, 0.565, 0.05] }, 7); await st.say('p5.saysit', { lines: [0, 4] }); st.words.clear(); await st.say('p5.saysit', { lines: [4, 6] }); await st.say('p5.door'); st.words.clear(); await st.say('p5.palm'); st.words.clear(); st.rain?.(0.45); st.score?.mix('p5', { vol: 0.5 }, 1.2);
         await st.yours.say({ mark: '?', soft: true, keep: 'shed', actor: 'p5.you.ask' }); await st.wait(0.25); await st.say('p5.person.um', { quiet: true }); await st.say('p5.person.yes', { quiet: true });
         // slowly, this time
         tg = 1; hold.max = 1; hold.rest = (t, v) => t + v * 0.2 > 0.7 ? 1 : 0; hold.stiff = 18; hold.damp = 9; hold.weight = 0.16; hold.on = true; await st.until(() => hold.t > 0.965, { hint: hold, auto: () => { hold.goal = 1; } }); hold.on = false; st.hands.drop(); hold.goal = 1; st.score?.drop('p5', 0.4); st.score?.once('p5yes'); st.sfx('kiss'); st.shot(close, 5); push = 0.6;
