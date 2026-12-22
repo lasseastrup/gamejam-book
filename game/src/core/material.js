@@ -298,7 +298,7 @@ void main() {
   vec3 emit = uEmit;
 #ifdef FOIL
   float gold = 0.0;
-  { vec4 f = texture(uFoil, vU); float k = f.r; gold = k; vec2 e = vec2(1.0 / 1080.0, 1.0 / 1520.0) * 1.6; float fx = texture(uFoil, vU + vec2(e.x, 0.0)).r - texture(uFoil, vU - vec2(e.x, 0.0)).r, fy = texture(uFoil, vU + vec2(0.0, e.y)).r - texture(uFoil, vU - vec2(0.0, e.y)).r; alb = mix(alb, uFoilColor, k); metal = mix(metal, 1.0, k); rough = mix(rough, 0.28, k); N = normalize(mix(N, Ng, k * 0.8)); { vec3 d1 = dFdx(vP), d2 = dFdy(vP); vec2 q1 = dFdx(vU), q2 = dFdy(vU); vec3 Tx = normalize(d1 * q2.y - d2 * q1.y + 1e-9), Ty = normalize(d2 * q1.x - d1 * q2.x + 1e-9); N = normalize(N + (Tx * fx + Ty * fy) * 0.55); } emit += uFoilColor * k * dot(uFoilLit, vec3(f.g > 0.75 ? 1.0 : 0.0, f.g > 0.4 && f.g <= 0.75 ? 1.0 : 0.0, f.g <= 0.4 ? 1.0 : 0.0)); }
+  { vec4 f = texture(uFoil, vU); float k = f.r; gold = k; vec2 e = vec2(1.0 / 1080.0, 1.0 / 1520.0) * 1.6; float fx = texture(uFoil, vU + vec2(e.x, 0.0)).r - texture(uFoil, vU - vec2(e.x, 0.0)).r, fy = texture(uFoil, vU + vec2(0.0, e.y)).r - texture(uFoil, vU - vec2(0.0, e.y)).r; alb = mix(alb, uFoilColor, k); metal = mix(metal, 1.0, k); rough = mix(rough, 0.28, k); N = normalize(mix(N, Ng, k * 0.8)); { vec3 d1 = dFdx(vP), d2 = dFdy(vP); vec2 q1 = dFdx(vU), q2 = dFdy(vU); vec3 Tx = normalize(d1 * q2.y - d2 * q1.y + 1e-9), Ty = normalize(d2 * q1.x - d1 * q2.x + 1e-9); N = normalize(N + (Tx * fx + Ty * fy) * 0.55); } float w = f.g / max(f.r, 0.02); emit += uFoilColor * k * dot(uFoilLit, vec3(w > 0.1 && w <= 0.4 ? 1.0 : 0.0, w > 0.4 && w <= 0.8 ? 1.0 : 0.0, w > 0.8 || w <= 0.1 ? 1.0 : 0.0)); }
 #endif
   vec3 F0 = mix(vec3(0.04 * uSpec), alb, metal), dif = alb * (1.0 - metal);
   float a = max(rough * rough, 0.004);
