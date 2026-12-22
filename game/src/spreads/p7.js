@@ -12,7 +12,7 @@ const NIGHT = { az: -34, el: 50, leaf: 0, sun: [0.15, 0.20, 0.36], sky: [0.050, 
 const DARK = { ...NIGHT, sun: [0.004, 0.006, 0.012], sky: [0.004, 0.005, 0.010], room: [0.0015, 0.002, 0.004] };
 const BORN = { ...DARK, lamp: 0.85, sky: [0.050, 0.040, 0.034], room: [0.012, 0.010, 0.010], expo: 1.22, bloom: 0.12 };
 const DAWN = { ...BORN, az: -72, el: 16, sun: [1.10, 0.62, 0.36], sky: [0.26, 0.24, 0.29], room: [0.21, 0.17, 0.20], lamp: 0.30, expo: 1.12, bloom: 0.07, vig: 0.45, leaf: 0.3 };
-const FIRST = { p: [0.06, 0.92, 2.55], t: [0.0, 0.50, 0.10], f: [0, 0.48, 0.2], fov: 34, ap: 0.018 };
+const FIRST = { p: [0.06, 0.92, 2.55], t: [0.0, 0.52, 0.10], f: [0, 0.48, 0.2], fov: 34, ap: 0.018 };
 
 export const p7 = {
   hour: 27.5, light: NIGHT, shot: FIRST,
@@ -53,7 +53,7 @@ export const p7 = {
     });
     return {
       hold, part, states: { born: () => S.swap() }, light: (k, d = 0) => { lit = k; dawn = d; dim = 1.2; }, async play(st) {
-        const NEAR = { p: [0.0, 0.70, 2.0], t: [0.0, 0.52, 0.15], f: [0, 0.48, 0.2], fov: 34, ap: 0.026 }, BOOK = { p: [0.0, 1.02, 3.15], t: [0.0, 0.66, 0], f: [0, 0.6, 0.4], fov: 35, ap: 0.012 }, HELLO = { p: [0.0, 1.05, 2.45], t: [0.0, 0.50, 0.05], f: [0, 0.46, 0.1], fov: 33, ap: 0.022 }, FACE = { p: [0.05, 0.74, 1.62], t: [0.0, 0.55, 0.05], f: [0, 0.48, 0.08], fov: 32, ap: 0.032 };
+        const NEAR = { p: [0.0, 0.70, 2.0], t: [0.0, 0.545, 0.15], f: [0, 0.48, 0.2], fov: 34, ap: 0.026 }, BOOK = { p: [0.0, 1.02, 3.15], t: [0.0, 0.66, 0], f: [0, 0.6, 0.4], fov: 35, ap: 0.012 }, HELLO = { p: [0.0, 1.05, 2.45], t: [0.0, 0.50, 0.05], f: [0, 0.46, 0.1], fov: 33, ap: 0.022 }, FACE = { p: [0.05, 0.74, 1.62], t: [0.0, 0.55, 0.05], f: [0, 0.48, 0.08], fov: 32, ap: 0.032 };
         const push = async (e, w, d) => { E = e; hold.weight = w; hold.on = true; hold.rest = 'back'; await st.until(() => hold.t > 0.93, { hint: hold, auto: () => st.lead(hold, 1, d) }); hold.on = false; st.hands.drop(); };
         st.voice.ready('p7.*'); st.shot(FIRST, 3); await st.wait(1.4); await st.say('p7.hand', { lines: [0, 2] }); await st.wait(0.3); st.say('p7.mw.push', { quiet: true }); await push(0.32, 0.13, 1.0); st.sfx('strain'); st.sfx('heart'); st.eyes.shake = 0.5; hold.goal = 1; st.words.clear(); await st.wait(0.7); hold.goal = 0; dim = 0.28; await st.say('p7.mw.breathe', { quiet: true });
         st.shot(NEAR, 6); await st.say('p7.hand', { lines: [2, 4] }); await st.wait(0.2); st.say('p7.mw.again', { quiet: true }); await push(0.56, 0.20, 1.3); st.sfx('strain'); st.sfx('heart'); st.eyes.shake = 0.9; hold.goal = 1; st.words.clear(); await st.wait(0.9); hold.goal = 0; dim = 0.58; await st.wait(0.8); await st.say('p7.brave', { lines: [0, 1] }); st.words.clear(); await st.say('p7.brave', { lines: [1, 2] });

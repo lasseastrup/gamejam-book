@@ -20,7 +20,7 @@ const photo = (list, sky) => { const [f, p] = shot(list, sky); return p(T.photo(
 // by act: what stands on the left of the book, and what on the right
 const SETS = [
   { to: 3, L: () => [on(T.drawing(), -2.02, -0.42, 0.42), on(T.crayons(), -1.86, -0.40, 0.2, 0.004)], R: () => [on(T.milk(), 1.72, -0.72)] },
-  { to: 7, L: () => [on(T.headphones(), -1.98, -0.38, 0.62)], R: () => [on(T.can(), 1.70, -0.86, 0.9), on(photo([['teen-bomb', 0.62, 0.56, 0.44, -0.2]], ['#f3b27a', '#f7d9a6', '#7fb9bd', '#3f8f9b']), 1.74, -0.22, -0.35), on(photo([['friend-1', 0.80, 0.30, 0.60], ['friend-2', 0.80, 0.70, 0.62]], ['#f2a06a', '#f6cf9a', '#5aa3a8']), 2.02, -0.42, 0.28, 0.0045)] },
+  { to: 7, L: () => [on(T.headphones(), -1.98, -0.38, 0.62)], R: () => [on(T.can(), 1.90, -0.72, 0.9), on(photo([['teen-bomb', 0.62, 0.56, 0.44, -0.2]], ['#f3b27a', '#f7d9a6', '#7fb9bd', '#3f8f9b']), 1.74, -0.22, -0.35), on(photo([['friend-1', 0.80, 0.30, 0.60], ['friend-2', 0.80, 0.70, 0.62]], ['#f2a06a', '#f6cf9a', '#5aa3a8']), 2.02, -0.42, 0.28, 0.0045)] },
   { to: 10, L: () => [on(T.bottle(), -1.70, -0.80), on(T.dummy(), -1.66, -0.30, 0.7)], R: () => [on(T.mug(0x51606b), 1.70, -0.78, 0.5), on(T.mug(0xd8cdb8, { fill: 0.30, h: 0.37 }), 2.02, -0.42, 2.6)] },
   { to: 12, L: () => [on(T.drawing('#f07c22', '#d9382c', 2), -2.02, -0.42, 0.30), on(T.crayons([[-0.06, 0.10, 0.9, 4, 0.55], [0.24, -0.06, -0.2, 0, 0.42], [-0.30, 0.22, 2.2, 3, 0.7]]), -1.90, -0.40, 0, 0.004)], R: () => [on(T.mug(0x51606b), 1.72, -0.74, 0.5)] },
   { to: 14, L: () => [on(T.letters(), -1.90, -0.42, 0.5), on(T.glasses(), -1.86, -0.24, 0.62, 0.016)], R: () => [on(T.mug(0x7c3a30), 1.70, -0.78, 0.9)] },
@@ -54,8 +54,9 @@ export class Room {
     const M = [[0, 'wax', () => on(T.waxMark('#d9382c', 1), -1.60, -0.02, 0.5)], [2, 'ring1', () => on(T.ringMark(1, 0.75), 1.62, -0.44, 0.3)], [3, 'ring2', () => on(T.ringMark(2, 0.6), 1.86, -0.62, 1.4)], [3, 'wax2', () => on(T.waxMark('#f07c22', 2), -1.58, 0.30, -0.4)], [5, 'ring3', () => on(T.ringMark(3, 0.7), 1.58, -0.70, 2.4)], [6, 'ring4', () => on(T.ringMark(4, 0.5), 2.06, -0.28, 0.9)], [7, 'wax3', () => on(T.waxMark('#4a90d0', 3), -1.66, 0.14, 0.9)]], n = Math.max(this.is.L, this.is.R);
     for (const [from, id, f] of M) { const has = this.marks.get(id); if (n >= from && !has) { const g = f(); this.marks.set(id, g); this.g.add(g); } else if (n < from && has) { this.g.remove(has); has.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.uniforms.uMap.value.dispose(); o.material.dispose(); } }); this.marks.delete(id); } }
   }
+  get old() { return this.is.L !== this.want || this.is.R !== this.want; }
   tick() {
-    if (this.is.L === this.want && this.is.R === this.want) return; const c = this.gfx.cam, L = this.gfx.look, shut = (L.lid ?? 0) > 0.97 || (L.fade ?? 0) > 0.97; this.fr.setFromProjectionMatrix(this.mx.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse));
+    if (!this.old) return; const c = this.gfx.cam, L = this.gfx.look, shut = (L.lid ?? 0) > 0.97 || (L.fade ?? 0) > 0.97; this.fr.setFromProjectionMatrix(this.mx.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse));
     for (const s of ['L', 'R']) if (this.is[s] !== this.want && (this.is[s] < 0 || shut || !this.fr.intersectsSphere(this.sph[s]))) this.set(s);
   }
 }

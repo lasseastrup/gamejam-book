@@ -1,25 +1,28 @@
 // The reader's own voice. It is only listened to while the book is waiting for
-// it, it is only ever kept in this page's memory, and what counts is how it is
-// said, not what: how loud, how long. A tap does the same.
+// it, it never leaves this tab and is gone when the tab is closed, and what
+// counts is how it is said, not what: how loud, how long. A tap does the same.
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+
+// A phone wants to know what the sound is for: a book that reads aloud is heard with the ringer off too, and while it listens it may listen
+export const route = type => { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch { /* then the phone decides */ } };
 
 export class Mic {
   constructor(st) { this.st = st; this.on = false; this.takes = {}; this.level = 0; this.ref = null; }
   get able() { return !!navigator.mediaDevices?.getUserMedia; }
   // ask once, at the start
-  async ask() { if (!this.able) return false; try { const s = await this.stream(); s.getTracks().forEach(t => t.stop()); this.on = true; } catch { this.on = false; } if (this.st.ac?.state !== 'running') this.st.ac?.resume?.(); return this.on; }
-  stream() { return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false } }); }
+  async ask() { if (!this.able) return false; try { const s = await this.stream(); s.getTracks().forEach(t => t.stop()); this.on = true; } catch { this.on = false; } route('playback'); if (this.st.ac?.state !== 'running') this.st.ac?.resume?.(); return this.on; }
+  stream() { route('play-and-record'); return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false } }); }
 
   // Listen until something has been said. each(level, voiced) while it goes on.
   // Gives { loud, dur, buf } or null when stopped
   async listen(each, { max = 5, pause = 0.62 } = {}) {
-    const ac = this.st.ac; if (!this.on || !ac) return null; let s; try { s = await this.stream(); } catch { this.on = false; return null; } if (this.cancel) { s.getTracks().forEach(t => t.stop()); return null; }
+    const ac = this.st.ac; if (!this.on || !ac) return null; let s; try { s = await this.stream(); } catch { this.on = false; route('playback'); return null; } if (this.cancel) { s.getTracks().forEach(t => t.stop()); route('playback'); return null; }
     const src = ac.createMediaStreamSource(s), sp = ac.createScriptProcessor(1024, 1, 1), hp = ac.createBiquadFilter(), mute = ac.createGain(); hp.type = 'highpass'; hp.frequency.value = 110; mute.gain.value = 0; src.connect(hp); hp.connect(sp); sp.connect(mute); mute.connect(ac.destination);
     const chunks = [], hist = [], step = 1024 / ac.sampleRate, full = this.ref ? clamp(this.ref * 4.5, 0.03, 0.3) : 0.12; let t = 0, heard = 0, still = 0, from = -1, peak = 0, sum = 0, n = 0;
     // how quiet the room is: the quietest fifth of the last second and a half. Right at the start the reader may already be talking
     const floor = () => { const h = hist.slice(-64).sort((a, b) => a - b); return Math.min(h.length ? h[Math.floor(h.length * 0.2)] : 0.004, t < 0.7 ? 0.010 : 0.06); }; let low = 0.004;
     return new Promise(done => {
-      const end = r => { sp.onaudioprocess = null; for (const x of [src, hp, sp, mute]) try { x.disconnect(); } catch { /* gone already */ } s.getTracks().forEach(q => q.stop()); this.stop = null; this.level = 0; if (ac.state !== 'running' && !document.hidden) ac.resume?.(); done(r); };
+      const end = r => { sp.onaudioprocess = null; for (const x of [src, hp, sp, mute]) try { x.disconnect(); } catch { /* gone already */ } s.getTracks().forEach(q => q.stop()); route('playback'); this.stop = null; this.level = 0; if (ac.state !== 'running' && !document.hidden) ac.resume?.(); done(r); };
       this.stop = () => end(null);
       sp.onaudioprocess = e => {
         const x = e.inputBuffer.getChannelData(0); let q = 0; for (let i = 0; i < x.length; i++) q += x[i] * x[i]; const rms = Math.sqrt(q / x.length); t += step; chunks.push(x.slice()); if (rms > 1e-5) hist.push(rms);

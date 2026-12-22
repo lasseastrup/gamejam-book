@@ -52,7 +52,7 @@ export const p14 = {
       const R = 0.056, r = new Ribbon([[0, 0], [0, PI * R * R / 0.0082]], { deep: 0.060, pitch: 0.0082, n: 230, t: 0.0036, mat: paper({ thin: 0.85 }) }); r.draw(1); const g = sub(c), k = r.R; r.g.position.set(-r.end[0], -k, 0); g.add(r.g, piece([cut(rect(0.003, 0.12, 0, k * 0.98), { t: 0.002 })])); g.position.set(x, y, 0.055); return { g, r, k: 0, goal: 0, gl: S.glow(g, [0, 0, 0], 0.62) };
     });
     // the moon you had when you were four, and weather
-    const mo = card(-1, 1, -0.955, -0.560); paperOn(mo, [cut(rect(0.007, 0.80, 0, 0), {}), ...moon(0.115).map(g => at(g, 0, 0.78, 0))]); const cl = card(1, 1, 0.80, -0.575); paperOn(cl, [cut(rect(0.007, 0.90, 0.02, 0), {}), ...cloud(0.40, { seed: 4 }).map(g => at(g, 0, 0.90, 0)), cut(rect(0.007, 0.78, 0.33, 0), {}), ...cloud(0.24, { seed: 7 }).map(g => at(g, 0.33, 0.78, 0.012))]);
+    const mo = card(-1, 1, -1.02, -0.560); paperOn(mo, [cut(rect(0.007, 0.71, 0, 0), {}), ...moon(0.115).map(g => at(g, 0, 0.69, 0))]); const cl = card(1, 1, 0.80, -0.575); paperOn(cl, [cut(rect(0.007, 0.83, 0.02, 0), {}), ...cloud(0.40, { seed: 4 }).map(g => at(g, 0, 0.83, 0)), cut(rect(0.007, 0.73, 0.33, 0), {}), ...cloud(0.24, { seed: 7 }).map(g => at(g, 0.33, 0.73, 0.012))]);
     // a face behind two hands
     const mu = card(-1, 2, -0.600, -0.460), MH = 0.78; fig(mu, 'mum-laugh', MH, PINK); const arms = [-1, 1].map(s => { const g = sub(mu); g.position.set(-0.009 - s * 0.050, 0.02, 0.040); g.add(S.person('mum-hands', MH * 0.86, { half: s, tint: PINK, deep: 0.8 })); return { g, s }; });
     // the top of the world
@@ -102,7 +102,7 @@ export const p14 = {
 
     // the eyes breathe along: a little back and up with every breath in, and further back each time
     const eye = goal => {
-      const D = clamp01(zoom), b = smooth(clamp01(br.t)), q = smooth(clamp01(close * 2.4)), A = smooth(clamp01(D / 0.35)), C = clamp01((D - 0.35) / 0.65), z = lerp(lerp(1.92, 2.62, A), 2.98, C) + 0.20 * b, y = lerp(lerp(0.56, 0.72, A), 0.98, C) + 0.05 * b, ty = lerp(lerp(0.25, 0.55, A), 0.585, C) + 0.02 * b;
+      const D = clamp01(zoom), b = smooth(clamp01(br.t)), q = smooth(clamp01(close * 2.4)), A = smooth(clamp01(D / 0.35)), C = clamp01((D - 0.35) / 0.65), z = lerp(lerp(1.92, 2.62, A), 2.98, C) + 0.20 * b, y = lerp(lerp(0.56, 0.72, A), 0.98, C) + 0.05 * b, ty = lerp(lerp(0.25, 0.605, A), 0.610, C) + 0.02 * b;
       goal[0] = 0; goal[1] = lerp(y, 0.40, q); goal[2] = lerp(z, 1.50, q); goal[3] = 0; goal[4] = lerp(ty, 0.31, q); goal[5] = lerp(0.10 - 0.18 * D, 0.30, q); goal[6] = lerp(34, 38, q); goal[7] = lerp(0.016, 0.014, q); goal[8] = 0; goal[9] = 0.3; goal[10] = lerp(lerp(0.42, -0.15, clamp01(D * 1.4)), 0.47, q);
     };
     const settle = () => { for (let i = 0; i < 60; i++) S.every.forEach(f => f(0.03, T0)); };

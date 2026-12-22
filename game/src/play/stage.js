@@ -9,7 +9,7 @@ import { Book, PW, PH } from '../book/book.js';
 import { Hands, Grab } from './hands.js';
 import { Eyes } from './camera.js';
 import { Voice, Words } from './voice.js';
-import { Mic, Yours } from './mic.js';
+import { Mic, Yours, route } from './mic.js';
 import { Set3 } from './set.js';
 
 const HINT = 30, gv = new THREE.Vector3();
@@ -27,7 +27,7 @@ export class Stage {
   }
   // sound needs a touch first
   wake() {
-    if (this.ac) { this.ac.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const ac = this.ac = new A({ latencyHint: 'interactive' }); ac.resume(); const g = (v, to) => { const n = ac.createGain(); n.gain.value = v; n.connect(to); return n; };
+    if (this.ac) { this.ac.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; route('playback'); const ac = this.ac = new A({ latencyHint: 'interactive' }); ac.resume(); const g = (v, to) => { const n = ac.createGain(); n.gain.value = v; n.connect(to); return n; };
     const lim = ac.createDynamicsCompressor(); lim.threshold.value = -9; lim.ratio.value = 6; lim.attack.value = 0.004; lim.release.value = 0.25; lim.connect(ac.destination);
     const all = g(this.mute ? 0 : 1, lim), low = g(1, all), room = ac.createConvolver(), n = Math.floor(ac.sampleRate * 1.5), ir = ac.createBuffer(2, n, ac.sampleRate);
     for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let k = 0; k < n; k++) { const t = k / n; lp += ((Math.random() * 2 - 1) - lp) * (0.55 - 0.42 * t); d[k] = lp * Math.pow(1 - t, 3.2) * (k < 300 ? k / 300 : 1); } } room.buffer = ir; room.connect(g(0.5, all));
@@ -109,8 +109,10 @@ export class Stage {
   // let the reader turn the page (or open the cover). Resolves when it lies down
   async turn() {
     const g = this.pageGrab(), k = Math.round(this.book.at); this.shot(this.whole ?? WHOLE, 2.2); g.k = k; for (const x of this.here?.grabs ?? []) x.on = false; g.t = 0; g.v = 0; g.goal = null; g.on = true; this.need(k + 1); this.foley?.near?.('turn');
-    await this.until(() => g.t > 0.985 && !g.held, { hint: g, auto: () => { g.goal = 1; }, after: 1.4 }); g.on = false; g.goal = null; this.book.set(k + 1); this.words.clear(); this.sfx('settle'); if (this.room) this.room.year?.(k + 1);
+    await this.until(() => g.t > 0.985 && !g.held, { hint: g, auto: () => { g.goal = 1; }, after: 1.4 }); g.on = false; g.goal = null; this.book.set(k + 1); this.words.clear(); this.sfx('settle'); if (this.room) { this.room.year(k + 1); if (this.room.old) this.blink(); }
   }
+  // you blink, and some years have gone by: whatever stood on the table is something else
+  async blink() { const L = this.gfx.look; if (this.blinking || L.lid > 0.02) return; this.blinking = true; await this.tween(0.20, p => { L.lid = p; }); await this.wait(0.12); await this.tween(0.52, p => { L.lid = 1 - p; }); L.lid = 0; await this.wait(0.35); this.blinking = false; }
   // fly to a place in the book by itself (wind, or starting in the middle)
   async fly(to, d = 1.6, riffle = 1, e = smooth) { const a = this.book.at; if (riffle > 1) this.sfx(Math.abs(to - a) > 1.6 ? 'riffle' : 'leaf', { vol: 0.45 + 0.09 * Math.min(6, Math.abs(to - a)) }); await this.tween(d, p => this.book.set(a + (to - a) * p, p < 1 ? riffle : 1), e); }
 

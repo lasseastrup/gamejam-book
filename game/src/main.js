@@ -17,7 +17,7 @@ await st.load(spreads, coverFoil(st.reads)); load(0.8); st.foley = new Foley(st)
 st.saveAt = i => { store.set('at', i); };
 
 // the ink of the words goes by how bright it is behind them
-let dark = null; st.dark = () => { const l = st.light.now, B = st.gfx.behind, e = B ?? (l.sky.g * 1.6 + l.sun.g * 0.5 + l.lamp * 0.05) * (st.gfx.look.expo || 1), d = st.inkDark ?? (st.gfx.look.lid > 0.22 || st.gfx.look.fade > 0.5 ? true : dark === null ? e < 0.48 : dark ? e < 0.51 : e < 0.46); if (d !== dark) { dark = d; document.body.classList.toggle('night', d); } };
+let dark = null; st.dark = () => { if (st.blinking) return; const l = st.light.now, B = st.gfx.behind, e = B ?? (l.sky.g * 1.6 + l.sun.g * 0.5 + l.lamp * 0.05) * (st.gfx.look.expo || 1), d = st.inkDark ?? (st.gfx.look.lid > 0.22 || st.gfx.look.fade > 0.5 ? true : dark === null ? e < 0.48 : dark ? e < 0.51 : e < 0.46); if (d !== dark) { dark = d; document.body.classList.toggle('night', d); } };
 
 // quality follows the machine: slower than 27 frames a second for a while, one step down
 let slow = 0, fast = 0, last = 0, warm = 0; const loop = t => {
@@ -33,14 +33,14 @@ $('goVoice').onclick = () => start(true); $('goTap').onclick = () => start(false
 $('bMic').onclick = async () => { if (st.mic.on) st.mic.on = false; else await st.mic.ask(); mic(); }; $('bSound').onclick = () => { st.sound(!!st.mute); snd(); };
 const list = document.querySelector('#pages .list'); names.forEach(([a, b], i) => { const e = document.createElement('button'); e.type = 'button'; const s = document.createElement('small'); s.textContent = a; e.append(s, b); e.onclick = () => { store.set('go', i - 1); location.search = ''; location.reload(); }; list.append(e); });
 $('bPages').onclick = () => $('pages').classList.add('on'); $('pages').onclick = e => { if (e.target === $('pages') || e.target === list) $('pages').classList.remove('on'); }; addEventListener('keydown', e => { if (e.key === 'Escape') $('pages').classList.remove('on'); });
-addEventListener('visibilitychange', () => { if (st.ac) document.hidden ? st.ac.suspend() : st.ac.resume(); });
+addEventListener('visibilitychange', () => { if (st.ac) document.hidden ? st.ac.suspend() : st.ac.resume(); }); addEventListener('pointerdown', () => { if (st.ac && st.ac.state !== 'running') st.ac.resume(); }, true);           // a phone call, another app: the next touch brings the sound back
 
 // ---- off we go
 const go = store.get('go'); store.set('go', null); const from = q.has('p') ? +q.get('p') : go ?? -1; st.bend = L => { st.room?.lit?.(L); };
 if (from >= 0) st.book.set(Math.min(from, spreads.length)); else st.book.set(-1); st.need(Math.max(0, from)); if (from < 0) scripts.title(st); else st.shot((spreads[from] ?? {}).shot ?? { p: [0.12, 2.3, 2.95], t: [0.04, 0.2, 0], fov: 34 }, 0);
 st.room.year(from, true); st.begin = f => { st.run(f ?? from, scripts); }; st.book.mend(Math.min(7, st.reads));
 // shut, and on the table again. A little more worn than it was
-st.restart = () => { st.said = 0; st.foley.to('cover', 3); st.book.mend(Math.min(7, st.reads)); st.book.cover.uniforms.uFoil && (st.book.cover.uniforms.uFoil.value = coverFoil(st.reads)); st.book.set(-1); st.room.year(-1); st.need(0); scripts.title(st); $('menu').classList.remove('on'); $('title').classList.add('on'); st.begin = () => { st.run(-1, scripts); }; };
+st.restart = () => { st.said = 0; st.foley.to('cover', 3); st.book.mend(Math.min(7, st.reads)); st.book.cover.uniforms.uFoil && (st.book.cover.uniforms.uFoil.value = coverFoil(st.reads)); st.book.set(-1); st.room.year(-1); if (st.room.old) st.blink(); st.need(0); scripts.title(st); $('menu').classList.remove('on'); $('title').classList.add('on'); st.begin = () => { st.run(-1, scripts); }; };
 load(1); st.tick(0.016); if (!q.has('sim')) st.draw(0.016); $('load').classList.add('done');
 if (q.has('auto')) start(false); else if (from >= 0 && go === null) { const b = $('title'); b.classList.add('on'); } else $('title').classList.add('on');
 window.ready = true;
