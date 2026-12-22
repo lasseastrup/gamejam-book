@@ -35,7 +35,7 @@ Some switches for working on it, in the address (`?p=p3&q=1`):
 | Switch | What it does |
 |---|---|
 | `p=p4` | starts at a page: `first`, `act1` … `act5`, `p1` … `p14`, `again` (the last one). Numbers work too, in the order of `src/play/pages.js` |
-| `q=0` … `q=3` | fixes the picture quality: low, phone, good, best |
+| `q=0` … `q=4` | fixes the picture quality: low, phone, good, best, ultra |
 | `auto` | the book reads and works itself |
 | `fast=6` | six times the speed |
 | `sim` | time stands still until a script calls `game.tick(dt)`; used by the checks below |
@@ -47,9 +47,9 @@ Some switches for working on it, in the address (`?p=p3&q=1`):
 | `src/main.js` | opens the book: the first screen, the corner, quality steps, where you stopped |
 | `src/book/` | the book as an object: boards, spine, twenty-two thick leaves that bend and dip into the fold, the gold on the cover |
 | `src/paper/` | how paper behaves. `fold.js` works out every fold from the angle between two pages; `sheet.js` are the scissors, `kit.js` is the box of cut shapes; `figure.js` the paper people; then ribbons, tape, quilts, lazy tongs, kirigami, honeycomb, light in the fold |
-| `src/core/` | the picture: one paper material, one for everything else, soft shadows from sun and lamp, light that bounces between pages and shines through them, the air (beams from the window, with dust in them), the lens, the hours of the day |
+| `src/core/` | the picture: one paper material, one for everything else, soft shadows from sun and lamp, light that bounces between pages and shines through them, the air (beams from the window, with dust in them), the lens, the hours of the day. `ultra.js` and `view.js` are what the highest quality does differently: light gathered over many pictures, and the room with its window and garden |
 | `src/room/` | the table by the window, and the things a family leaves on it over eighty years |
-| `src/play/` | the stage (`stage.js`: what a page's script can say), the workbench a page is built on (`set.js`), the reader's hands, the camera, the voices, your voice, the music, the sounds, the foxes. `pages.js` has the names of the pages in the order they are bound: everything that belongs to a page goes by its name, so a new one can be bound in anywhere |
+| `src/play/` | the stage (`stage.js`: what a page's script can say), the workbench a page is built on (`set.js`), the reader's hands, the camera, the voices, your voice, the music, the sounds, the foxes. `pace.js` finds out what a computer can draw. `pages.js` has the names of the pages in the order they are bound: everything that belongs to a page goes by its name, so a new one can be bound in anywhere |
 | `src/spreads/` | the book itself, one file per page. `cover.js` is the beginning and the end, `first.js` the page with the red line, `acts.js` the five cards between the acts, `index.js` puts them in order |
 | `assets/` | figures (colour, relief and outline of each), voices, music, sounds, the table's wood, the room |
 | `vendor/` | three.js and the two typefaces |
@@ -72,9 +72,21 @@ st.shot({ p: [0, 1.2, 1.6], t: [0, .4, 0], fov: 30 }, 4);   // lean in, over fou
 - **A thumb must reach.** On a phone nothing to drag starts below 88 % of the picture's height, and no pull needs more than what is left of the screen.
 - **What matters is sharp.** The lens has a real depth of field, but faces, what the hand holds and what stands closest to the heart of a page are never more than slightly soft.
 
-### Speed
+### How good it looks, and how fast it runs
 
-The picture is drawn at one of four sizes. A phone starts at the second, a computer at the third. If the game runs below 27 pictures a second for a while it goes one step down by itself; a big screen that is never late goes one step up, once. Only the page you are on, its neighbours and what the story needs next are kept folded up in memory, and pages are prepared in small slices, so that turning one never stutters.
+There are five qualities. **A computer starts with the highest, ultra, if its graphics card can do it.** That one doesn't add effects. It takes the picture the way a good camera would take it of a real book:
+
+- **Light** is gathered over many pictures. Shadows are soft and smooth, and red paper tints the white page beside it, even from outside the picture.
+- **People** come as larger pictures with rounder outlines, and every curve in the book is cut as a curve.
+- **Paper up close** has fibres at its cut edges, its folds crack a little, and held against the light it shows what is behind it.
+- **The room** has a real window, with a garden, moving leaves and a thin curtain, and they shine back from glass, mugs and gold.
+- **The camera** draws up to 4K, with a fine blur in front of and behind what matters, a touch of it on whatever moves fast, and deeper reds on screens that can show them.
+
+`src/play/pace.js` finds out what a computer can do. A test of a few hundredths of a second, before anything is loaded, says whether ultra is possible at all. Behind the loading screen the game measures how many points a picture may have. While it runs, a computer that falls behind gets fewer points within a second or two (at 70 % of the width you have to look for it), and if that isn't enough, the third quality. What it found out is remembered for this graphics card.
+
+Phones and tablets never get ultra: it would leave them warm and empty in an hour. A phone starts with the second quality; a tablet, and a computer that can't do ultra, with the third. If the game then runs below 27 pictures a second for a while, it goes one step down by itself; a big screen that is never late goes one step up, once.
+
+Only the page you are on, its neighbours and what the story needs next are kept folded up in memory, and pages are prepared in small slices, so that turning one never stutters.
 
 ## Checks
 
@@ -95,9 +107,10 @@ They need the game served on port 8765, and Node with Playwright and a Chromium.
 ## Making things
 
 - **The words** are in [story/voice-script.md](../story/voice-script.md), how they are said in [story/performance.md](../story/performance.md), and how they are recorded in [tools/voice/README.md](../tools/voice/README.md).
-- **A paper person** starts as one picture of a paper figure on a plain background. `python tools/figures/make.py OUT picture.png` cuts it out, works out how far every layer stands out, takes the baked shadows down and writes the three files the game needs; the file's name is the figure's name. `relief.py` rounds and calms the relief (`make.py` does that by itself), `hands.py` draws the backs of hands, `faces.py` makes your mother on page 1: a head with a window along her fringe and her jaw, and the faces that turn past behind it. A prompt for making such pictures in an image tool is in [story/art-prompt.md](../story/art-prompt.md).
+- **A paper person** starts as one picture of a paper figure on a plain background. `python tools/figures/make.py OUT picture.png` cuts it out, works out how far every layer stands out, takes the baked shadows down and writes the three files the game needs; the file's name is the figure's name. For ultra, `big.py` makes larger pictures of those who ever come near (`assets/figures/big1.json` …), out of originals that an enlarging network made larger first. `relief.py` rounds and calms the relief (`make.py` does that by itself), `hands.py` draws the backs of hands, `faces.py` makes your mother on page 1: a head with a window along her fringe and her jaw, and the faces that turn past behind it. A prompt for making such pictures in an image tool is in [story/art-prompt.md](../story/art-prompt.md).
 - **The music** is a score in code, performed by recorded instruments: `tools/music` (see its [CREDITS.md](../tools/music/CREDITS.md)).
 - **The sounds** are cut and mixed by `tools/sound/build.py` (see its [CREDITS.md](../tools/sound/CREDITS.md)).
+- **The room behind the book**, as ultra shows it, is cut out of a photo by `tools/room/view.py`.
 
 ## Credits
 
@@ -105,5 +118,6 @@ They need the game served on port 8765, and Node with Playwright and a Chromium.
 - Music written for this game, played by sampled instruments that their makers gave to the public domain: Versilian Studios, FreePats and a music box from Freesound. Names in [tools/music/CREDITS.md](../tools/music/CREDITS.md).
 - Sounds from 49 public-domain recordings on Freesound. Names in [tools/sound/CREDITS.md](../tools/sound/CREDITS.md).
 - The wood of the table is "Teak Veneer", and the room that shines back from glass and foil is "Studio Country Hall", both from [Poly Haven](https://polyhaven.com) (CC0).
+- The large pictures of the paper people were enlarged with [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) (BSD 3-Clause).
 - Type: Fraunces and Nunito Sans (SIL Open Font License, licences in `vendor/fonts`).
 - 3D: [three.js](https://threejs.org) (MIT, licence in `vendor`).
