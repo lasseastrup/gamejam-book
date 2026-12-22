@@ -1,0 +1,20 @@
+# One More Time
+
+[![Two people dancing at two in the morning, in a pop-up book on a wooden table](media/one-more-time.jpg)](media/one-more-time.mp4)
+
+A whole life told in three words, folded out of white paper. You open the book with your hands and read it with your own voice. It takes about half an hour, in a browser, with a mouse or on a phone held sideways.
+
+**[Watch the film](media/one-more-time.mp4)**, a minute and a half cut from the game itself. Or open the book:
+
+```sh
+cd game
+python3 -m http.server 8765
+# then open http://localhost:8765
+```
+
+| Folder | What is in it |
+|---|---|
+| [`game/`](game/README.md) | the game: how to play it, how to run it, how it is put together |
+| [`story/`](story/next-level.md) | what it is about and why every page does what it does; the poem, the script the actors got, the art brief |
+| `tools/` | how the [paper people](tools/figures), the [voices](tools/voice/README.md), the [music](tools/music), the [sound of paper](tools/sound) and the [film](tools/film/README.md) were made, and the [checks](tools/check) that keep paper from passing through paper |
+| [`first-version/`](first-version/README.md) | the first version of the game, kept as it was |
