@@ -27,7 +27,7 @@ let slow = 0, fast = 0, last = 0, warm = 0; const loop = t => {
 if (!q.has('sim')) requestAnimationFrame(loop);
 
 // ---- the first screen and the corner
-const start = async (voice, from) => { st.wake(); $('title').classList.remove('on'); if (voice) { await st.mic.ask(); } mic(); $('menu').classList.add('on'); st.begin?.(from); };
+const start = async (voice, from) => { st.wake(); $('title').classList.remove('on'); if (voice) await st.mic.ask(); else st.mic.forget(); mic(); $('menu').classList.add('on'); st.begin?.(from); };
 const mic = () => $('bMic').classList.toggle('off', !st.mic.on), snd = () => $('bSound').classList.toggle('off', !!st.mute);
 $('goVoice').onclick = () => start(true); $('goTap').onclick = () => start(false);
 $('bMic').onclick = async () => { if (st.mic.on) st.mic.on = false; else await st.mic.ask(); mic(); }; $('bSound').onclick = () => { st.sound(!!st.mute); snd(); };
