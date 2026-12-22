@@ -105,6 +105,9 @@ uniform sampler2D uFiber;
 uniform vec3 uTint;
 uniform float uThin, uRough, uAge, uLift, uGrain;
 uniform vec3 uGlowIn;       // light from inside, behind the paper
+#ifdef SLICE
+uniform vec2 uSlice;        // only the stretch x +- y of a long strip is out in the open; the rest is inside the page
+#endif
 #ifdef RELIEF
 uniform sampler2D uArt, uArtN;
 uniform float uFlip, uPale;  // pale: people who are only paper to you
@@ -125,6 +128,9 @@ varying vec4 vC;
 varying vec2 vU;
 
 void main() {
+#ifdef SLICE
+  if (abs(vU.x - uSlice.x) > uSlice.y) discard;
+#endif
   vec3 Ng = normalize(vN);
   if (!gl_FrontFacing) Ng = -Ng;
   vec3 V = normalize(cameraPosition - vP);
@@ -335,8 +341,14 @@ const DEPTH_VERT = /* glsl */`
 attribute vec2 aArt;
 #endif
 varying vec3 vN; varying float vZ;
+#ifdef SLICE
+varying vec2 vU;
+#endif
 ${BEND}${TURN}
 void main() {
+#ifdef SLICE
+  vU = uv;
+#endif
   vec3 p = position, n = normal; bendSheet(p, n);
 #ifdef CARD
   p.z = min(p.z, 0.003);            // a relief throws its shadow as the flat card it is, and never onto itself
@@ -345,11 +357,19 @@ void main() {
   vN = mat3(viewMatrix) * turnN(n); vZ = -mv.z;
   gl_Position = projectionMatrix * mv;
 }`;
-const DEPTH_FRAG = /* glsl */`
-void main() { gl_FragColor = vec4(gl_FragCoord.z, 0.0, 0.0, 1.0); }`;
-const PRE_FRAG = /* glsl */`
+const SLICE = /* glsl */`
+#ifdef SLICE
+varying vec2 vU; uniform vec2 uSlice;
+void slice() { if (abs(vU.x - uSlice.x) > uSlice.y) discard; }
+#else
+void slice() {}
+#endif
+`;
+const DEPTH_FRAG = /* glsl */`${SLICE}
+void main() { slice(); gl_FragColor = vec4(gl_FragCoord.z, 0.0, 0.0, 1.0); }`;
+const PRE_FRAG = /* glsl */`${SLICE}
 varying vec3 vN; varying float vZ;
-void main() { vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; gl_FragColor = vec4(n, vZ); }`;
+void main() { slice(); vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; gl_FragColor = vec4(n, vZ); }`;
 
 const shared = keys => Object.fromEntries(keys.map(k => [k, U[k]]));
 const LIGHTS = ['uSunDir', 'uSunColor', 'uSunVP', 'uSunMap', 'uSunDepth', 'uSunInfo', 'uSunOn', 'uLampPos', 'uLampColor', 'uLampVP', 'uLampMap', 'uLampDepth',
@@ -364,12 +384,12 @@ function make(frag, vert, uniforms, defines, opts = {}) {
 }
 const depthCache = new Map();
 function depthPair(defines, uniforms) {
-  // a sheet that bends needs its own pair (its own bend); everything else shares
-  const key = (defines.BEND !== undefined ? 'own' : '') + (defines.RELIEF !== undefined ? 'r' : '');
+  // a sheet that bends or slides through a slit needs its own pair; everything else shares
+  const key = (defines.BEND !== undefined || defines.SLICE !== undefined ? 'own' : '') + (defines.RELIEF !== undefined ? 'r' : '');
   const own = key.startsWith('own');
   if (!own && depthCache.has(key)) return depthCache.get(key);
-  const d = {}; if (defines.BEND !== undefined) d.BEND = ''; if (defines.RELIEF !== undefined) d.RELIEF = '';
-  const u = {}; if (uniforms.uBend) u.uBend = uniforms.uBend;
+  const d = {}; for (const k of ['BEND', 'RELIEF', 'SLICE']) if (defines[k] !== undefined) d[k] = '';
+  const u = {}; for (const k of ['uBend', 'uSlice']) if (uniforms[k]) u[k] = uniforms[k];
   const pair = {
     depth: new THREE.ShaderMaterial({ vertexShader: DEPTH_VERT, fragmentShader: DEPTH_FRAG, uniforms: u, defines: d.RELIEF !== undefined ? { ...d, CARD: '' } : { ...d }, side: THREE.DoubleSide }),
     pre: new THREE.ShaderMaterial({ vertexShader: DEPTH_VERT, fragmentShader: PRE_FRAG, uniforms: u, defines: { ...d }, side: THREE.DoubleSide }),
@@ -388,6 +408,7 @@ export function paper(o = {}) {
   const d = {};
   if (o.bend) { d.BEND = ''; u.uBend = { value: new THREE.Vector4(o.bend.dir ?? Math.PI / 2, o.bend.k ?? 0, o.bend.from ?? 0, 0) }; }
   if (o.art) { d.RELIEF = ''; u.uArt = { value: o.art }; u.uArtN = { value: o.artN }; u.uFlip = { value: o.flip ? -1 : 1 }; u.uPale = { value: o.pale ?? 0 }; }
+  if (o.slice) { d.SLICE = ''; u.uSlice = { value: new THREE.Vector2(0, o.slice) }; }
   if (o.print) { d.PRINT = ''; u.uPrint = { value: o.print }; }
   if (o.edge !== false) d.EDGE = ''; if (o.leaf) d.LEAF = '';
   const m = make(PAPER_FRAG, PAPER_VERT, u, d, o);
