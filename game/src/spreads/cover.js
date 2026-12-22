@@ -9,10 +9,12 @@ import { PAGES, face } from '../play/foxes.js';
 const { min, max } = Math;
 
 const SHUT = { p: [0.74, 2.62, 2.35], t: [0.70, 0.12, 0.06], fov: 33, ap: 0.012 }, NEAR = { p: [0.70, 1.75, 1.75], t: [0.68, 0.22, -0.18], fov: 32, ap: 0.02 };
-export const title = st => { st.coverLight = { hour: 6.7, own: null }; st.shot({ ...SHUT, p: [0.98, 1.80, 2.78], t: [0.66, 0.02, 0.32], fov: 33 }, 0); };
+// early sun, low through the window behind the book: a beam of it lies across the red cloth, and the gold answers
+const EARLY = { hour: 6.7, light: { az: -40, el: 28, leaf: 0.34, air: 3.4, size: 0.03, sun: [1.56, 0.94, 0.47], sky: [0.18, 0.20, 0.285], room: [0.18, 0.15, 0.135], lamp: 0, expo: 1.05, bloom: 0.09, vig: 0.49, sat: 1.07 } };
+export const title = st => { st.coverLight = EARLY; st.shot({ ...SHUT, p: [0.98, 1.80, 2.78], t: [0.66, 0.02, 0.32], fov: 33 }, 0); };
 
 export async function cover(st) {
-  const b = st.book, lit = b.cover.uniforms.uFoilLit.value; st.coverLight = { hour: 6.7, own: null };
+  const b = st.book, lit = b.cover.uniforms.uFoilLit.value; st.coverLight = EARLY;
   const P = { shoes: 1, cake: 2, pier: 5, shed: 6, morning: 7, hospital: 9, kitchen: 12, pillow: 17 };
   // the pages the wind will open are folded now, one at a time, while nobody is looking
   (async () => { for (const k of Object.values(P)) { await st.wait(0.45); st.need(k); } st.life(0, 18, 0.35); })();
@@ -30,7 +32,7 @@ export async function cover(st) {
 }
 
 // ---- the end, which is the beginning. The book lies shut. The night goes by. Somebody small comes in
-const NIGHT = { az: -70, el: 34, leaf: 0.18, size: 0.03, sun: [0.12, 0.155, 0.28], sky: [0.040, 0.050, 0.092], room: [0.010, 0.012, 0.024], lamp: 0, expo: 1.30, bloom: 0.08, vig: 0.62, sat: 1.0 }, DAWN = { az: -84, el: 12, leaf: 0.30, size: 0.03, sun: [1.55, 0.66, 0.28], sky: [0.135, 0.150, 0.235], room: [0.10, 0.07, 0.06], lamp: 0, expo: 1.08, bloom: 0.09, vig: 0.54, sat: 1.08 };
+const NIGHT = { az: -70, el: 34, leaf: 0.18, air: 1.4, size: 0.03, sun: [0.12, 0.155, 0.28], sky: [0.040, 0.050, 0.092], room: [0.010, 0.012, 0.024], lamp: 0, expo: 1.30, bloom: 0.08, vig: 0.62, sat: 1.0 }, DAWN = { az: -84, el: 12, leaf: 0.30, air: 2.8, size: 0.03, sun: [1.55, 0.66, 0.28], sky: [0.135, 0.150, 0.235], room: [0.10, 0.07, 0.06], lamp: 0, expo: 1.08, bloom: 0.09, vig: 0.54, sat: 1.08 };
 // a whole life under one thumb. Every page that goes by is a note: forwards it is the waltz, backwards it is the waltz going home
 const ON = [81, 83, 90, 90, 88, 81, 83, 88, 88, 81, 83, 86, 86, 85, 83, 83, 81, 78, 81, 86], HOME = [86, 85, 88, 90, 86, 81, 86, 88, 91, 91, 93, 93, 91, 90, 90, 83, 81, 81, 78, 74], WIDE = { p: [0.10, 1.62, 3.42], t: [0.0, 0.50, 0.0], fov: 36, ap: 0.007 };
 async function thumb(st, to, d, { wide = 5, up = 6, down = 8 } = {}) {

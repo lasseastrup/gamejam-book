@@ -26,6 +26,43 @@ vec3 ballLight(vec3 P, vec3 n) {
 
 `;
 
+export const WINDOW = /* glsl */`
+// what the window does to the sun: its frame (kept off the book), and the
+// shade of leaves moving outside
+float cookie(vec3 P) {
+  float k = 1.0;
+  vec3 r = normalize(cross(vec3(0.0, 1.0, 0.0), uSunDir)), u = cross(uSunDir, r);
+  vec3 q = P - vec3(0.0, 0.25, 0.0);
+  vec2 w = vec2(dot(q, r), dot(q, u));
+  if (uWin.x > 0.0) {
+    vec2 e = smoothstep(vec2(-uWin.z), vec2(uWin.z), uWin.xy - abs(w));
+    vec2 b = smoothstep(vec2(0.02), vec2(0.02 + uWin.z * 1.4), abs(abs(w) - uWin.xy * 0.74));   // glazing bars, well outside the book
+    k = e.x * e.y * mix(1.0, b.x * b.y, uWin.w);
+  }
+  if (uCookie.x > 0.001) {
+    vec2 c = w * uCookie.y; float t = uCookie.z, n = 0.0;
+    n += sin(c.x * 2.1 + sin(c.y * 1.7 + t * 0.23) * 1.3 + t * 0.11);
+    n += sin(c.y * 2.7 + sin(c.x * 2.3 - t * 0.19) * 1.1);
+    n += 0.6 * sin((c.x + c.y) * 4.3 + sin(c.x * 3.9 + t * 0.31) * 1.4);
+    k *= mix(1.0, 0.42 + 0.58 * smoothstep(-0.9, 1.3, n * 0.62), uCookie.x);
+  }
+  return k;
+}
+`;
+
+// The air between the window and the paper: does the light get there, and how is it parted on its way?
+export const IN_AIR = /* glsl */`
+float inSun(vec3 P) { vec4 s = uSunVP * vec4(P, 1.0); vec3 p = s.xyz * 0.5 + 0.5; return any(greaterThan(abs(p - 0.5), vec3(0.5))) ? 1.0 : texture(uSunMap, vec3(p.xy, p.z - 0.001)); }
+float inLamp(vec3 P) { vec4 s = uLampVP * vec4(P, 1.0); if (s.w <= 0.05) return 0.0; vec3 p = s.xyz / s.w * 0.5 + 0.5; return any(greaterThan(abs(p.xy - 0.5), vec2(0.5))) ? 0.0 : texture(uLampMap, vec3(p.xy, p.z - 0.0008)); }
+float ahead(float c) { return 0.45 + min(0.32 / pow(max(1.64 - 1.6 * c, 0.05), 1.5), 2.1); }        // dust throws most of the light on, not back
+// the panes of the window and the leaves outside part the light into shafts: soft ones, that have long run into each other where they reach the paper
+float shafts(vec3 P) {
+  vec3 r = normalize(cross(vec3(0.0, 1.0, 0.0), uSunDir)), u = cross(uSunDir, r), q = P - vec3(0.0, 0.25, 0.0); vec2 w = vec2(dot(q, r), dot(q, u)); float t = uTime;
+  float a = 0.5 + 0.5 * sin(w.x * 3.3 + 0.5 * sin(w.y * 1.3 + t * 0.09) + t * 0.022 + 2.9), b = 0.5 + 0.5 * sin(w.x * 7.9 - 0.9 * sin(w.y * 1.9 - t * 0.07) - t * 0.08 + 1.3), c = 0.5 + 0.5 * sin(w.y * 2.7 + 0.6 * sin(w.x * 1.7 + t * 0.06) + 0.6);
+  return 0.10 + 2.4 * a * a * (0.35 + 0.65 * b * b) * (0.30 + 0.70 * c);
+}
+`;
+
 export const LIGHT_PARS = /* glsl */`
 ${BALL}
 vec3 vFwd() { return -vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]); }
@@ -119,28 +156,7 @@ float lampShadow(vec3 P, vec3 n) {
   return sh / float(SOFT_TAPS);
 }
 
-// what the window does to the sun: its frame (kept off the book), and the
-// shade of leaves moving outside
-float cookie(vec3 P) {
-  float k = 1.0;
-  vec3 r = normalize(cross(vec3(0.0, 1.0, 0.0), uSunDir)), u = cross(uSunDir, r);
-  vec3 q = P - vec3(0.0, 0.25, 0.0);
-  vec2 w = vec2(dot(q, r), dot(q, u));
-  if (uWin.x > 0.0) {
-    vec2 e = smoothstep(vec2(-uWin.z), vec2(uWin.z), uWin.xy - abs(w));
-    vec2 b = smoothstep(vec2(0.02), vec2(0.02 + uWin.z * 1.4), abs(abs(w) - uWin.xy * 0.74));   // glazing bars, well outside the book
-    k = e.x * e.y * mix(1.0, b.x * b.y, uWin.w);
-  }
-  if (uCookie.x > 0.001) {
-    vec2 c = w * uCookie.y; float t = uCookie.z, n = 0.0;
-    n += sin(c.x * 2.1 + sin(c.y * 1.7 + t * 0.23) * 1.3 + t * 0.11);
-    n += sin(c.y * 2.7 + sin(c.x * 2.3 - t * 0.19) * 1.1);
-    n += 0.6 * sin((c.x + c.y) * 4.3 + sin(c.x * 3.9 + t * 0.31) * 1.4);
-    k *= mix(1.0, 0.42 + 0.58 * smoothstep(-0.9, 1.3, n * 0.62), uCookie.x);
-  }
-  return k;
-}
-
+${WINDOW}
 // light from the papers around, worked out at half size and fetched back so
 // that it keeps to the surface it belongs to
 vec4 gather(float z, vec3 nv) {

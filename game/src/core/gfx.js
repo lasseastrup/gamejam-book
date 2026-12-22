@@ -3,16 +3,16 @@
 // and then the lens: focus, glow, grade, eyelids.
 import * as THREE from 'three';
 import { U, setTaps } from './material.js';
-import { BALL, COMMON, FULL_VERT } from './glsl.js';
+import { BALL, COMMON, FULL_VERT, IN_AIR, LIGHT_PARS } from './glsl.js';
 
 const HALF = THREE.HalfFloatType;
 export const SOLID = 0, CASTS = 1, CLEAR = 2;          // what a mesh takes part in
 
 export const TIERS = [
-  { name: 'low',    h: 620,  block: 4,  soft: 6,  sun: 1024, lamp: 512,  dirs: 2, steps: 3, dof: 14, msaa: 2 },
-  { name: 'phone',  h: 760,  block: 5,  soft: 9,  sun: 1536, lamp: 768,  dirs: 2, steps: 4, dof: 20, msaa: 4 },
-  { name: 'good',   h: 960,  block: 7,  soft: 12, sun: 2048, lamp: 1024, dirs: 2, steps: 5, dof: 28, msaa: 4 },
-  { name: 'best',   h: 1300, block: 7,  soft: 12, sun: 2560, lamp: 1024, dirs: 2, steps: 5, dof: 28, msaa: 4 },      // the same programs as 'good', so the step up costs nothing but pixels
+  { name: 'low',    h: 620,  block: 4,  soft: 6,  sun: 1024, lamp: 512,  dirs: 2, steps: 3, dof: 14, msaa: 2, air: 7 },
+  { name: 'phone',  h: 760,  block: 5,  soft: 9,  sun: 1536, lamp: 768,  dirs: 2, steps: 4, dof: 20, msaa: 4, air: 9 },
+  { name: 'good',   h: 960,  block: 7,  soft: 12, sun: 2048, lamp: 1024, dirs: 2, steps: 5, dof: 28, msaa: 4, air: 14 },
+  { name: 'best',   h: 1300, block: 7,  soft: 12, sun: 2560, lamp: 1024, dirs: 2, steps: 5, dof: 28, msaa: 4, air: 14 },      // the same programs as 'good', so the step up costs nothing but pixels
 ];
 
 const GI_FRAG = /* glsl */`
@@ -143,10 +143,34 @@ void main() {
   gl_FragColor = c / w;
 }`;
 
+// The air of the room. A little dust hangs in it, so the light on its way to the paper can be seen: a few steps along every line of sight,
+// and at each of them the question whether the sun, the lamp or the mirror ball gets there. The paper cuts its own shape out of the beams.
+const AIR_FRAG = /* glsl */`
+${COMMON}
+${LIGHT_PARS}
+uniform vec4 uProj; uniform mat4 uCamWorld; uniform float uTime; varying vec2 vUv;
+${IN_AIR}
+vec3 inBall(vec3 P) { vec3 d = P - uBall.xyz; return ballLight(P, -normalize(d)); }
+void main() {
+  float z = texture(uPre, vUv).w; z = z <= 0.0 ? 5.2 : min(z, 5.2);
+  vec3 q = vec3((vUv * 2.0 - 1.0) * uProj.xy, -1.0), D = mat3(uCamWorld) * q, C = uCamWorld[3].xyz; float len = length(q); vec3 dir = D / len;
+  float n = ign(gl_FragCoord.xy), st = z / float(AIR); vec3 s = vec3(0.0);
+  vec3 sun = uSunColor * uSunOn * ahead(dot(dir, uSunDir)); bool lamp = uLampOn > 0.5, ball = uBall.w > 0.002;
+  for (int i = 0; i < AIR; i++) {
+    vec3 P = C + D * (float(i) + n) * st; if (P.y < 0.0) break;
+    float w = 0.72 + 0.28 * sin(P.x * 2.3 + sin(P.z * 1.9 + uTime * 0.05) * 1.4 + uTime * 0.07) * sin(P.y * 2.9 - uTime * 0.06 + P.z * 1.3); w *= exp(-P.y * 0.30);
+    if (uSunOn > 0.5) s += sun * inSun(P) * cookie(P) * shafts(P) * w;
+    if (lamp) { vec3 l = uLampPos - P; float r2 = dot(l, l); s += 0.45 * uLampColor / (r2 + 0.10) * inLamp(P) * ahead(dot(dir, l / sqrt(r2))) * w; }
+    if (ball) s += inBall(P) * 4.0 * w;
+    for (int k = 0; k < 4; k++) { vec3 l = uGlowPos[k].xyz - P; float R = uGlowPos[k].w, r2 = dot(l, l), f = max(1.0 - r2 / (R * R), 0.0); s += uGlowColor[k] * f * f / (1.0 + r2 * 22.0) * 0.3 * w; }
+  }
+  gl_FragColor = vec4(s * st * len, 1.0);
+}`;
+
 const FINAL_FRAG = /* glsl */`
 ${COMMON}
 uniform highp sampler2D uTex, uBloom, uDof; uniform vec4 uGrade; uniform vec3 uShadowTint, uHighTint; uniform vec2 uRes; uniform float uTime, uExpo, uLid, uFade, uBloomK, uSoft, uDream;
-uniform highp sampler2D uFar; uniform vec4 uSpecs, uEyes;     // how far down, how big, how tilted, how far apart; how much there is of them, how bad the eyes are without, wet eyes
+uniform highp sampler2D uFar, uAir; uniform float uAirK; uniform vec4 uSpecs, uEyes;     // how far down, how big, how tilted, how far apart; how much there is of them, how bad the eyes are without, wet eyes
 varying vec2 vUv;
 float rbox(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
 float lens(vec2 p) { float a = uSpecs.w; return rbox(vec2(abs(p.x) - mix(0.385, 0.445, a), p.y), vec2(mix(0.478, 0.372, a), mix(0.452, 0.335, a)), mix(0.37, 0.30, a)); }
@@ -184,6 +208,7 @@ void main() {
   vec4 df = texture(uDof, uv);
   vec3 c = mix(dec(clean(uv)), df.rgb, clamp(df.a + uSoft, 0.0, 1.0));
   float fz = max(gone, uEyes.z); if (fz > 0.001) c = mix(c, texture(uFar, vUv).rgb, fz);
+  if (uAirK > 0.0) c += texture(uAir, uv).rgb * uAirK;
   vec3 bl = texture(uBloom, vUv).rgb;
   c = mix(c, bl, uBloomK) + bl * uDream;
   c = mix(c, rimc, rim);
@@ -256,7 +281,7 @@ export class Gfx {
     this.lampCam = new THREE.PerspectiveCamera(100, 1, 0.12, 7); this.lampCam.layers.set(CASTS);
     this.sunAt = new THREE.Vector3(0, 0.3, 0); this.sunWide = 2.15; this.lampAim = new THREE.Vector3(0, 0, 0);
     this.focus = 3; this.aperture = 0; this.nearK = 1; this.time = 0;
-    this.look = { expo: 1, sat: 1.04, contrast: 0.22, grain: 0.035, vig: 0.42, bloom: 0.055, shadow: new THREE.Color(0.97, 1.0, 1.05), high: new THREE.Color(1.02, 1.0, 0.97), lid: 0, fade: 0, soft: 0, dream: 0, specs: null, wet: 0, bleed: 1.15, radius: 0.5 };
+    this.look = { air: 1, expo: 1, sat: 1.04, contrast: 0.22, grain: 0.035, vig: 0.42, bloom: 0.055, shadow: new THREE.Color(0.97, 1.0, 1.05), high: new THREE.Color(1.02, 1.0, 0.97), lid: 0, fade: 0, soft: 0, dream: 0, specs: null, wet: 0, bleed: 1.15, radius: 0.5 };
     this.list = []; this.quadScene = new THREE.Scene(); this.quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false; this.quadScene.add(this.quad);
     const q = (frag, u, defines = {}) => new THREE.ShaderMaterial({ vertexShader: FULL_VERT, fragmentShader: frag, defines, depthTest: false, depthWrite: false, blending: THREE.NoBlending,
@@ -269,10 +294,12 @@ export class Gfx {
       up: q(UP_FRAG, { uTex: null, uAdd: null, uPx: V2(), uK: 0.6 }),
       dof: q(DOF_FRAG, { uTex: null, uPre: null, uPx: V2(), uLens: V4() }, { TAPS: 24 }),
       far: q(FAR_FRAG, { uTex: null, uPx: V2(), uR: 12 }, { TAPS: 40 }),
+      air: q(AIR_FRAG, { uProj: V4(), uCamWorld: new THREE.Matrix4() }, { AIR: 12, BLOCK_TAPS: 1, SOFT_TAPS: 1 }),
       tent: q(TENT_FRAG, { uTex: null, uPx: V2() }),
-      final: q(FINAL_FRAG, { uTex: null, uPre: null, uPx: V2(), uBloom: null, uDof: null, uGrade: V4(), uShadowTint: new THREE.Color(), uHighTint: new THREE.Color(), uRes: V2(), uTime: 0, uExpo: 1, uLid: 0, uFade: 0, uBloomK: 0.05, uSoft: 0, uDream: 0, uFar: null, uSpecs: new THREE.Vector4(0, 1, 0, 0), uEyes: V4() }),
+      final: q(FINAL_FRAG, { uTex: null, uPre: null, uPx: V2(), uBloom: null, uDof: null, uGrade: V4(), uShadowTint: new THREE.Color(), uHighTint: new THREE.Color(), uRes: V2(), uTime: 0, uExpo: 1, uLid: 0, uFade: 0, uBloomK: 0.05, uSoft: 0, uDream: 0, uFar: null, uAir: null, uAirK: 0, uSpecs: new THREE.Vector4(0, 1, 0, 0), uEyes: V4() }),
       fiber: q(FIBER_FRAG, {}),
     };
+    for (const k of ['uSunDir', 'uSunColor', 'uSunVP', 'uSunMap', 'uSunDepth', 'uSunInfo', 'uSunOn', 'uLampPos', 'uLampColor', 'uLampVP', 'uLampMap', 'uLampDepth', 'uLampInfo', 'uLampOn', 'uLampSize', 'uGlowPos', 'uGlowColor', 'uCookie', 'uWin', 'uBall', 'uBallCol', 'uTime', 'uPre', 'uGI', 'uSH', 'uBounce', 'uScreen', 'uGIOn']) this.m.air.uniforms[k] = U[k];
     // the paper's grain, made once
     const f = new THREE.WebGLRenderTarget(512, 512, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping });
     f.texture.anisotropy = Math.min(8, r.capabilities.getMaxAnisotropy());
@@ -292,7 +319,7 @@ export class Gfx {
     const r = this.r;
     this.tier = Math.max(0, Math.min(TIERS.length - 1, i)); const t = this.t = TIERS[this.tier];
     setTaps(t.block, t.soft);
-    const def = (m, o) => { if (Object.keys(o).some(k => m.defines[k] !== o[k])) { Object.assign(m.defines, o); m.needsUpdate = true; } }; def(this.m.gi, { DIRS: t.dirs, STEPS: t.steps }); def(this.m.dof, { TAPS: t.dof });
+    const def = (m, o) => { if (Object.keys(o).some(k => m.defines[k] !== o[k])) { Object.assign(m.defines, o); m.needsUpdate = true; } }; def(this.m.gi, { DIRS: t.dirs, STEPS: t.steps }); def(this.m.dof, { TAPS: t.dof }); def(this.m.air, { AIR: t.air });
     const shadow = n => {
       const d = new THREE.DepthTexture(n, n, THREE.UnsignedIntType); d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter;
       const rt = new THREE.WebGLRenderTarget(n, n, { type: HALF, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: d, generateMipmaps: false });
@@ -311,12 +338,12 @@ export class Gfx {
     if (!force && W === this.W && H === this.H) return;
     this.W = W; this.H = H; const hw = this.hw = W >> 1, hh = this.hh = H >> 1;
     this.r.setSize(W, H, false);
-    for (const t of [this.main, this.pre, this.gi1, this.gi2, this.dof, this.dof2, this.far1, this.far2, ...(this.mips || []), ...(this.ups || [])]) t?.dispose();
+    for (const t of [this.main, this.pre, this.gi1, this.gi2, this.dof, this.dof2, this.far1, this.far2, this.air1, this.air2, ...(this.mips || []), ...(this.ups || [])]) t?.dispose();
     const rt = (w, h, o = {}) => new THREE.WebGLRenderTarget(w, h, { type: HALF, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, generateMipmaps: false, ...o });
     this.main = rt(W, H, { depthBuffer: true, samples: this.t.msaa });
     this.pre = rt(hw, hh, { depthBuffer: true, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
     this.gi1 = rt(hw, hh); this.gi2 = rt(hw, hh); this.dof = rt(hw, hh); this.dof2 = rt(hw, hh);
-    this.far1 = rt(hw >> 1, hh >> 1); this.far2 = rt(hw >> 1, hh >> 1); this.mips = []; this.ups = [];
+    this.far1 = rt(hw >> 1, hh >> 1); this.far2 = rt(hw >> 1, hh >> 1); this.air1 = rt(hw >> 1, hh >> 1); this.air2 = rt(hw >> 1, hh >> 1); this.mips = []; this.ups = [];
     for (let i = 0, a = hw, b = hh; i < 6 && b >= 4; i++, a >>= 1, b >>= 1) { this.mips.push(rt(a, b)); this.ups.push(rt(a, b)); }
     this.fresh = true;
     U.uScreen.value.set(W, H, hw, hh);
@@ -370,7 +397,10 @@ export class Gfx {
     const f = M.dof.uniforms; f.uTex.value = this.mips[0].texture; f.uPre.value = this.pre.texture; f.uPx.value.set(1 / this.hw, 1 / this.hh);
     f.uLens.value.set(this.focus, this.aperture * this.hh, Math.min(0.05, this.aperture * 1.2 + 0.004) * this.hh, this.nearK); this.pass(M.dof, this.dof);
     const T = M.tent.uniforms; T.uTex.value = this.dof.texture; T.uPx.value.set(1 / this.hw, 1 / this.hh); this.pass(M.tent, this.dof2);
-    const F = M.final.uniforms; F.uTex.value = this.main.texture; F.uPre.value = this.pre.texture; F.uPx.value.set(1 / this.W, 1 / this.H); F.uBloom.value = up.texture; F.uDof.value = this.dof2.texture; F.uGrade.value.set(L.sat, L.contrast, L.grain, L.vig);
+    // the light on its way through the air
+    const F = M.final.uniforms; F.uAirK.value = this.noAir ? 0 : L.air * 0.030; F.uAir.value = this.air2.texture;
+    if (F.uAirK.value > 0) { const p = c.projectionMatrix.elements, A = M.air.uniforms; U.uPre.value = this.pre.texture; A.uProj.value.set(1 / p[0], 1 / p[5], 0, 0); A.uCamWorld.value.copy(c.matrixWorld); this.pass(M.air, this.air1); T.uTex.value = this.air1.texture; T.uPx.value.set(1 / this.air1.width, 1 / this.air1.height); this.pass(M.tent, this.air2); }
+    F.uTex.value = this.main.texture; F.uPre.value = this.pre.texture; F.uPx.value.set(1 / this.W, 1 / this.H); F.uBloom.value = up.texture; F.uDof.value = this.dof2.texture; F.uGrade.value.set(L.sat, L.contrast, L.grain, L.vig);
     F.uShadowTint.value.copy(L.shadow); F.uHighTint.value.copy(L.high); F.uTime.value = this.time; F.uExpo.value = L.expo; F.uLid.value = L.lid; F.uFade.value = L.fade; F.uBloomK.value = L.bloom; F.uSoft.value = L.soft; F.uDream.value = L.dream;
     const G = L.specs, k = G?.k ?? 0; F.uEyes.value.set(k, G?.blur ?? 1, L.wet, 0); if (k > 0) F.uSpecs.value.set(G.y, G.z, G.roll, G.apart); F.uFar.value = this.far2.texture;
     if (k > 0.001 || L.wet > 0.001) { const W = this.far1.width, H = this.far1.height, E = M.far.uniforms; E.uTex.value = this.mips[1].texture; E.uPx.value.set(1 / W, 1 / H); E.uR.value = H * 0.046 * (G?.far ?? 1); this.pass(M.far, this.far1); T.uTex.value = this.far1.texture; T.uPx.value.set(1 / W, 1 / H); this.pass(M.tent, this.far2); }

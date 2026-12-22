@@ -8,7 +8,7 @@ import { PAGES } from '../play/foxes.js';
 const { sin, cos, exp, PI, max, min, abs, sign } = Math, A = 99, CY = 0.430;
 
 // morning, from over the shoulder of whoever is reading now
-export const MORNING = { az: -112, el: 33, leaf: 0.22, size: 0.026, sun: [1.62, 1.12, 0.64], sky: [0.200, 0.235, 0.330], room: [0.20, 0.16, 0.13], lamp: 0, expo: 0.98, bloom: 0.09, vig: 0.46, sat: 1.10 };
+export const MORNING = { az: -112, el: 33, leaf: 0.22, air: 2.0, size: 0.026, sun: [1.62, 1.12, 0.64], sky: [0.200, 0.235, 0.330], room: [0.20, 0.16, 0.13], lamp: 0, expo: 0.98, bloom: 0.09, vig: 0.46, sat: 1.10 };
 
 const leaf = (l, w) => ridge(cut(blob([[0, 0], [w, l * 0.34], [w * 0.68, l * 0.74], [0, l], [-w * 0.68, l * 0.74], [-w, l * 0.34]]), { t: 0.004, max: 0.06 }), 0.35);
 // one ring of the wood: a sheet with a round clearing cut into it, and leaves all along the edge

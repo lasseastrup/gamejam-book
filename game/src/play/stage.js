@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { Gfx } from '../core/gfx.js';
 import { U } from '../core/material.js';
 import { Light, loadRoom, lightFor, mixLight, blankLight, clamp01, smooth } from '../core/light.js';
+import { Dust } from '../core/dust.js';
 import { Room } from '../room/room.js';
 import { Book, PW, PH } from '../book/book.js';
 import { Hands, Grab } from './hands.js';
@@ -23,7 +24,7 @@ export class Stage {
     this.hands.taps.push(p => this.tapped(p)); this.waits = new Set(); this.tweens = new Set(); this.t = 0; this.ts = 0; this.time = 1; this.sets = []; this.hour = 6.6; this.own = null; this.lit = blankLight(); this.la = blankLight(); this.lb = blankLight(); this.talking = false; this.said = 0; this.quiet = 0; this.every = []; this.era = 0;
   }
   async load(spreads, title) {
-    this.light = new Light(this.gfx, await loadRoom('assets/room/room.jpg')); this.room = new Room(this.gfx, this); this.spreads = spreads; this.book = new Book(this.gfx, spreads.length, { title });
+    this.light = new Light(this.gfx, await loadRoom('assets/room/room.jpg')); this.room = new Room(this.gfx, this); this.dust = new Dust(this.gfx); this.spreads = spreads; this.book = new Book(this.gfx, spreads.length, { title });
     await this.voice.load('assets/voice/manifest.json');
   }
   // sound needs a touch first
@@ -60,7 +61,7 @@ export class Stage {
     for (const w of [...this.waits]) this.check(w, dt);
     this.shine(dt); const j = this.book?.joints[Math.max(0, Math.min(this.book.K - 1, Math.round(this.book.at)))];
     if (j && this.book.at > -0.5 && this.book.at < this.book.K - 0.5) { this.rest ??= new THREE.Matrix4(); this.rest.makeRotationZ(this.book.tiltAt(this.book.at)); this.rest.setPosition(0, this.book.gut, 0); this.eyes.frame = this.rest; } else this.eyes.frame = null;
-    this.eyes.tick(dt, this.gfx.cssW / this.gfx.cssH); this.lens(dt); this.light?.tick(dt); this.gfx.scene.updateMatrixWorld();
+    this.eyes.tick(dt, this.gfx.cssW / this.gfx.cssH); this.lens(dt); this.light?.tick(dt); this.dust?.tick(dt, this.book.at); this.gfx.scene.updateMatrixWorld();
   }
   // what you can take hold of is never more than a little soft: the lens finds it as soon as it is yours
   lens(dt) {

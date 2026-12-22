@@ -45,7 +45,7 @@ Some switches for working on it, in the address (`?p=4&q=1`):
 | `src/main.js` | opens the book: the first screen, the corner, quality steps, where you stopped |
 | `src/book/` | the book as an object: boards, spine, nineteen thick leaves that bend and dip into the fold, the gold on the cover |
 | `src/paper/` | how paper behaves. `fold.js` works out every fold from the angle between two pages; `sheet.js` are the scissors, `kit.js` is the box of cut shapes; `figure.js` the paper people; then ribbons, tape, quilts, lazy tongs, kirigami, honeycomb, light in the fold |
-| `src/core/` | the picture: one paper material, one for everything else, soft shadows from sun and lamp, light that bounces between pages and shines through them, the lens, the hours of the day |
+| `src/core/` | the picture: one paper material, one for everything else, soft shadows from sun and lamp, light that bounces between pages and shines through them, the air (beams from the window, with dust in them), the lens, the hours of the day |
 | `src/room/` | the table by the window, and the things a family leaves on it over eighty years |
 | `src/play/` | the stage (`stage.js`: what a page's script can say), the workbench a page is built on (`set.js`), the reader's hands, the camera, the voices, your voice, the music, the sounds, the foxes |
 | `src/spreads/` | the book itself, one file per page. `acts.js` has the five cards between the acts, `cover.js` the beginning and the end, `index.js` the order |

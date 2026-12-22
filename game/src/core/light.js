@@ -24,7 +24,7 @@ const DAY = [
   { h: 24,   az: -28, el: 46, sun: C(0.080, 0.112, 0.208), sky: C(0.034, 0.047, 0.090), room: C(0.016, 0.022, 0.044), lamp: 1.0, expo: 1.3, size: 0.05 },
 ];
 const blank = () => ({ az: 0, el: 40, sun: C(0, 0, 0), sky: C(0, 0, 0), room: C(0, 0, 0), lamp: 0, expo: 1, size: 0.05,
-  lampAt: new THREE.Vector3(1.35, 1.25, 0.35), lampAim: new THREE.Vector3(-0.1, 0.1, 0), lampCol: C(1.5, 0.92, 0.46), leaf: 0.35, rain: 0, bloom: 0.055, vig: 0.42, sat: 1.04 });
+  lampAt: new THREE.Vector3(1.35, 1.25, 0.35), lampAim: new THREE.Vector3(-0.1, 0.1, 0), lampCol: C(1.5, 0.92, 0.46), leaf: 0.35, air: 1, rain: 0, bloom: 0.055, vig: 0.42, sat: 1.04 });
 
 export function dayAt(hour, out = blank()) {
   const h = ((hour % 24) + 24) % 24;
@@ -43,7 +43,7 @@ export function dayAt(hour, out = blank()) {
 // a page can ask for its own light on top of the hour's
 export function mixLight(a, b, t, out = blank()) {
   let da = b.az - a.az; if (da < -180) da += 360; if (da > 180) da -= 360;
-  out.az = a.az + da * t; for (const k of ['el', 'lamp', 'expo', 'size', 'leaf', 'rain', 'bloom', 'vig', 'sat']) out[k] = lerp(a[k], b[k], t);
+  out.az = a.az + da * t; for (const k of ['el', 'lamp', 'expo', 'size', 'leaf', 'air', 'rain', 'bloom', 'vig', 'sat']) out[k] = lerp(a[k], b[k], t);
   for (const k of ['sun', 'sky', 'room', 'lampCol']) out[k].lerpColors(a[k], b[k], t);
   out.lampAt.lerpVectors(a.lampAt, b.lampAt, t); out.lampAim.lerpVectors(a.lampAim, b.lampAim, t);
   return out;
@@ -97,7 +97,7 @@ export class Light {
     const bk = 0.24; U.uBounce.value.setRGB(l.sky.r * bk + l.sun.r * 0.11, l.sky.g * bk + l.sun.g * 0.105, l.sky.b * bk + l.sun.b * 0.10);
     const lp = l.lamp; U.uLampOn.value = lp > 0.003 ? 1 : 0; U.uLampPos.value.copy(l.lampAt); g.lampAim.copy(l.lampAim); U.uLampColor.value.copy(l.lampCol).multiplyScalar(lp * (1 + this.flicker));
     g.sky.material.uniforms.uGain.value.copy(l.room).multiplyScalar(0.8); U.uEnvGain.value = (l.room.r + l.room.g + l.room.b) / 3 * 0.8 + 0.02;
-    U.uCookie.value.x = l.leaf; g.look.expo = l.expo; g.look.bloom = l.bloom; g.look.vig = l.vig; g.look.sat = l.sat;
+    U.uCookie.value.x = l.leaf; g.look.air = l.air; g.look.expo = l.expo; g.look.bloom = l.bloom; g.look.vig = l.vig; g.look.sat = l.sat;
   }
   tick(dt) { this.t += dt; U.uCookie.value.z = this.t; U.uTime.value = this.t; }
 }

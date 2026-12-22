@@ -145,6 +145,7 @@ The next time you take it from the table it has a strip of tape on the spine, an
 - **Paper with a thickness.** Every shape is cut out of a sheet with a front, a back and a white core you can see where the edge is wide enough. Light goes through it.
 - **People are reliefs**, not flat cards: hair, sleeves and noses are pressed out of the sheet and catch the light, and from the side you see that it is only paper.
 - **One light at a time.** The sun has a place for every hour; lamps are lamps. Shadows are sharp where paper touches and soft where it stands away. White pages light each other, and a coloured jumper colours the page beside it.
+- **Air.** The sun comes in through a window with panes, and on its way to the book it can be seen: soft shafts, cut to shape by whatever paper stands in them, with dust that glints, drifts, and goes out of the way when a page comes past. Most of it is there on the first screen and at dawn on the last; on the pages it is only a breath.
 - **The pages are thick and bend**, dip into the fold on both sides, and lie in a stack that gets thinner on one side and thicker on the other.
 - **A lens.** It has a real depth of field, because that is what makes a small thing look small. But what you hold in your hand, and who the page is about, is never more than slightly soft, and the lens stays on a face until the page has been turned.
 - **Shots.** Every page has its own: over the edge of a crib, from the ceiling, on a pillow, from under a throw. Before a page can be turned the whole book is in the picture again.

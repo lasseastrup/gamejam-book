@@ -327,7 +327,7 @@ void main() {
   spec += env(reflect(-V, N), rough) * mix(1.0, gi.a, 0.8);
 #ifdef FOIL
   // gold is a mirror: the tall window at the far end of the room stands in it, a soft bright band that wanders over the letters as the curtain moves and as you do
-  if (gold > 0.0) { vec3 R = reflect(-V, N); float b = atan(R.x, max(-R.z, 0.05)) + 0.10 - 0.36 * sin(uTime * 0.40); b *= b; spec += gold * skyLight(vec3(0.0, 1.0, 0.0)) * vec3(1.18, 1.0, 0.80) * (5.0 * exp(-b / 0.005) + 0.95 * exp(-b / 0.20) + 0.22); }
+  if (gold > 0.0) { vec3 R = reflect(-V, N); float b = atan(R.x, max(-R.z, 0.05)) + 0.10 - 0.36 * sin(uTime * 0.40); b *= b; spec += gold * (skyLight(vec3(0.0, 1.0, 0.0)) * vec3(1.12, 1.0, 0.84) + uSunColor * uSunOn * 0.26) * (5.0 * exp(-b / 0.005) + 0.95 * exp(-b / 0.20) + 0.22); }
 #endif
   vec3 c = lit + spec * F + uSheen * pow(1.0 - nv, 3.0) * skyLight(N) * alb;
 #ifdef DECAL
