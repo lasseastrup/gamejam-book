@@ -15,6 +15,11 @@ and take it again if a word is missing.
     python tools/voice/record.py                  # what has changed
     python tools/voice/record.py 'p1.*' --check   # these, and listen to them
     python tools/voice/record.py --retake p2.up   # another take
+    python tools/voice/record.py --rebuild p2.up  # the same take, cut again
+
+Set WORDS_MODEL (see words.py): then it listens where every word really is, and
+puts the breathing space between two lines where nobody is speaking. Without it
+no space is put in, and the words float up a little early or late.
 
 The key is read from ELEVENLABS_API_KEY.
 """
@@ -25,6 +30,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 from generate import parse_script, display_tokens  # noqa: E402  the same reading of the script as before
+import words as ear  # noqa: E402
 
 OUT = ROOT / "game/assets/voice"; CACHE = Path(os.environ.get("VOICE_CACHE", HERE / "cache" / "v3")); SR = 44100
 CONF = json.loads((HERE / "voices.json").read_text()); PICK = HERE / "takes.json"
@@ -99,6 +105,14 @@ def level(x, target=-19.0):
     y = x * g; lim = 0.89; return np.where(np.abs(y) > lim * 0.7, np.sign(y) * (lim * 0.7 + lim * 0.3 * np.tanh((np.abs(y) - lim * 0.7) / (lim * 0.3))), y)
 
 
+def to16(x): return np.frombuffer(subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", "-f", "f32le", "-ac", "1", "-ar", "16000", "-"], input=x.astype("<f4").tobytes(), check=True, capture_output=True).stdout, dtype="<f4").copy()
+
+
+def hush(x, lo, hi):
+    """The quietest moment between two words, and how loud it still is there, next to the voice."""
+    n = SR // 100; a = int(lo * SR); e = {i: float((x[max(0, i - n): i + n] ** 2).mean()) for i in range(a, max(a + 1, int(hi * SR)), n // 4)}; i = min(e, key=e.get); return i / SR, (e[i] / (2 * float((x ** 2).mean()) + 1e-12)) ** 0.5
+
+
 def build(cue, script, take):
     who = CONF["voices"][cue["speaker"]]; people = who if isinstance(who, list) else [who]; lines = shown(cue, script); mix = None; words = None
     for i, p in enumerate(people):
@@ -121,17 +135,21 @@ def build(cue, script, take):
             else: raise SystemExit(f"{cue['id']}: script says {t[0]!r}, performance says {got[j] if j < len(got) else 'nothing'!r} (word {k + 1})")
         spans.append([s, e])
     if j != len(got): raise SystemExit(f"{cue['id']}: performance goes on: {got[j:j + 4]}")
-    # breathing space: never less than this between lines, sentences and stanzas
+    # the times that come with a take are wrong around a pause, a laugh or a breath: silence put in there would cut a word in two. So listen first
+    if ear.MODEL and any(ear.letters(t[0]) for _, t in toks): spans = [list(r) for r in ear.listen(to16(x), [t[0] for _, t in toks])[0]]
+    # breathing space: never less than this between lines, sentences and stanzas. Where the voice runs straight on, it is left alone
     cuts = []
     for k in range(1, len(toks)):
         a, b = toks[k - 1], toks[k]
-        if a[0] == b[0]: continue
+        if a[0] == b[0] or not ear.MODEL: continue
         gap = spans[k][0] - spans[k - 1][1]; st = lines[a[0]][0] != lines[b[0]][0]; need = 0.75 if st else 0.32 if re.search(r"[.!?…][\"'”’)]*$", a[1][0]) else 0.10
-        if gap < need: cuts.append(((spans[k][0] + spans[k - 1][1]) / 2, need - gap))
+        if not 0.05 < gap < need: continue
+        at, loud = hush(x, spans[k - 1][1], spans[k][0])
+        if loud < 0.032: cuts.append((at, need - gap))            # 30 dB under the voice, or it is no pause
     if cuts:
-        y, last, add = [], 0, 0.0; shift = []
-        for at, more in cuts: i = int(at * SR); y += [x[last:i], np.zeros(int(more * SR), np.float32)]; last = i; shift.append((at, more))
-        x = np.concatenate(y + [x[last:]]); spans = [[s + sum(m for a, m in shift if a <= s), e + sum(m for a, m in shift if a <= s)] for s, e in spans]
+        y, last, shift, r = [], 0, [], np.linspace(0, 1, SR // 250, dtype=np.float32)
+        for at, more in cuts: i = int(at * SR); p = x[last:i].copy(); p[-len(r):] *= r[::-1][-len(p):]; y += [p, np.zeros(int(more * SR), np.float32)]; last = i; shift.append((at, more))
+        p = x[last:].copy(); p[: len(r)] *= r[: len(p)]; x = np.concatenate(y + [p]); spans = [[s + sum(m for a, m in shift if a <= s), e + sum(m for a, m in shift if a <= s)] for s, e in spans]
     # trim the ends
     n = SR // 100; r = np.sqrt((x[: len(x) // n * n].reshape(-1, n) ** 2).mean(1) + 1e-12); on = np.where(r > max(r.max() * 0.012, 6e-4))[0]; first = min([s for s, _ in spans], default=9e9); a = max(0, min(on[0] * n / SR - 0.04, first - 0.02)); b = min(len(x) / SR, on[-1] * n / SR + 0.16)
     x = x[int(a * SR): int(b * SR)]; spans = [[max(0.0, s - a), max(0.0, e - a)] for s, e in spans]; f = int(SR * 0.012); x[:f] *= np.linspace(0, 1, f); x[-f * 4:] *= np.linspace(1, 0, f * 4)
@@ -143,7 +161,7 @@ def build(cue, script, take):
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); ap.add_argument("cues", nargs="*"); ap.add_argument("--check", action="store_true"); ap.add_argument("--retake", action="store_true"); ap.add_argument("--jobs", type=int, default=3); a = ap.parse_args()
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); ap.add_argument("cues", nargs="*"); ap.add_argument("--check", action="store_true"); ap.add_argument("--retake", action="store_true"); ap.add_argument("--rebuild", action="store_true"); ap.add_argument("--jobs", type=int, default=3); a = ap.parse_args()
     perf = performance(); script = {c.id: c for c in parse_script(ROOT / "story/voice-script.md")}; takes = json.loads(PICK.read_text()) if PICK.exists() else {}
     mf = OUT / "manifest.json"; man = json.loads(mf.read_text()) if mf.exists() else {}; man = man if man.get("version") == VERSION else {"version": VERSION, "cues": {}}; old = man["cues"]; OUT.mkdir(parents=True, exist_ok=True)
     ids = [i for i in perf if not a.cues or any(fnmatch.fnmatch(i, p) for p in a.cues)]
@@ -151,7 +169,7 @@ def main():
         for i in ids: takes[i] = takes.get(i, 0) + 1
     def one(i):
         c = perf[i]; k = hashlib.sha1(json.dumps([VERSION, c, CONF, takes.get(i, 0), shown(c, script)], sort_keys=True).encode()).hexdigest()[:16]
-        if old.get(i, {}).get("key") == k and (OUT / f"{i}.mp3").exists(): return i, old[i], False
+        if not a.rebuild and old.get(i, {}).get("key") == k and (OUT / f"{i}.mp3").exists(): return i, old[i], False
         r = build(c, script, takes.get(i, 0)); r["key"] = k; return i, r, True
     new, bad = [], []
     with cf.ThreadPoolExecutor(a.jobs) as ex:
@@ -177,6 +195,7 @@ def main():
     for f in OUT.glob("*.mp3"):
         if f.stem not in man["cues"] and len(man["cues"]) == len(perf): f.unlink()
     print(f"{len(new)} new, {len(man['cues'])} of {len(perf)} cues, {sum(c['duration'] for c in man['cues'].values()) / 60:.1f} minutes")
+    if new and not ear.MODEL: print("Now run words.py --write, so that every word floats up when it is really said.")
 
 
 main()

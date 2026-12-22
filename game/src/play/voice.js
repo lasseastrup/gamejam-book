@@ -31,8 +31,8 @@ export class Voice {
     const st = this.st, c = this.cues[id]; if (!c) { console.warn('no cue', id); on.end?.(); return; }
     const L = lines ? c.lines.slice(lines[0], lines[1]) : c.lines, k0 = lines ? lines[0] : 0, t0 = k0 > 0 ? Math.max(0, (c.lines[k0 - 1].end + L[0].start) / 2) : 0, t1 = lines && lines[1] < c.lines.length ? (L[L.length - 1].end + c.lines[lines[1]].start) / 2 : c.duration;
     let live = null; const era = st.era, b = await this.get(id); if (era !== st.era) return new Promise(() => {}); const words = (c.speaker === 'narrator' || show) && !quiet, seen = {}, ev = [];
-    L.forEach((l, i) => {
-      ev.push([l.start - 0.08, () => { if (!words) return; if (i && l.stanza !== L[i - 1].stanza) st.words.clear(); l.el = st.words.line(l.words, l.words.length < 4 && l.words.some(w => /b/.test(w[1]) || /^[“"]?[A-Z]{2,}[^a-z]*$/.test(w[0]))); }]);
+    L.forEach((l, i) => {      // a line is laid down a moment before its first word, so that the one above is out of the way when that word comes
+      ev.push([l.start - 0.20, () => { if (!words) return; if (i && l.stanza !== L[i - 1].stanza) st.words.clear(); l.el = st.words.line(l.words, l.words.length < 4 && l.words.some(w => /b/.test(w[1]) || /^[“"]?[A-Z]{2,}[^a-z]*$/.test(w[0]))); }]);
       l.words.forEach((w, k) => { const s = strip(w[0]); seen[s] = (seen[s] ?? 0) + 1; const f = on[s + '#' + seen[s]] ?? (seen[s] === 1 ? on[s] : null); ev.push([w[2] - 0.04, () => { if (words) l.el?.spans[k].classList.add('on'); f?.(); }]); });
     });
     if (on.end) ev.push([t1 - 0.02, on.end]); ev.sort((a, b2) => a[0] - b2[0]);

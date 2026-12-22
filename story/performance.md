@@ -613,7 +613,7 @@ Again!
 [old man reading to a child, playful, wheezy] And the fox jumped up... and shouted: hello again!
 
 ### p12.intro
-[content, golden] From the chair by the window
+[content, golden] From the chair by the window... [pause]
 you watch your kid...
 [amazed] your KID...
 throw their kid at the sky.

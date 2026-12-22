@@ -9,7 +9,7 @@ Every line in the game is acted by an [ElevenLabs](https://elevenlabs.io) voice,
 | `voices.json` | which voice plays whom. A list of voices is a crowd. `pitch` moves a whole voice up, throat and all (in semitones), for smaller people; `gain` makes it louder or softer |
 | `takes.json` | which take of a cue is used, counted from 0 |
 
-It writes `game/assets/voice/<cue>.mp3` and `game/assets/voice/manifest.json`.
+It writes `game/assets/voice/<cue>.mp3` and `game/assets/voice/manifest.json`. With `WORDS_MODEL` set (see [When a word is said](#when-a-word-is-said)) it first listens to a take, so that it knows where every word really is.
 
 ## Recording
 
@@ -29,6 +29,20 @@ python tools/voice/record.py --retake p2.up    # another take of this one
 - **Level:** every cue is brought to the same loudness, with a soft limit for shouts.
 
 The cue ids are used in the game (`game/src/spreads/*.js`). If you rename one, change it there too.
+
+## When a word is said
+
+The times that come back with a recording are good inside a phrase and wrong around a pause, a laugh or a breath: a word is said to begin when the silence before it does. That was more than 0.15 seconds off for one word in six, and as much as a second, which you can feel when the words float up as they are spoken. `words.py` lets the sound itself decide. A small speech model gives the chance of every letter in every fiftieth of a second, the best way to lay the letters of the line along the sound is found, and every word then begins where its own sound begins.
+
+```sh
+export WORDS_MODEL=~/models/wav2vec2     # model_quantized.onnx and vocab.json of huggingface.co/Xenova/wav2vec2-base-960h
+python tools/voice/words.py              # what would move
+python tools/voice/words.py --write      # move it
+```
+
+`record.py` uses the same ear. It gives two lines at least a tenth of a second between them, two sentences a third and two stanzas three quarters, and it only puts that silence where nobody is speaking: a silence in the wrong place cuts a word in two. Where the voice runs straight on from one line to the next, it is left alone. `--rebuild` cuts a cue again from the take that is already there.
+
+It needs `numpy`, `onnxruntime` and `ffmpeg`, and takes about three minutes for the whole book.
 
 ## What is left from the first version
 
