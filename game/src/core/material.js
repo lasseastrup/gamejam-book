@@ -26,7 +26,7 @@ export const U = {
   uAge: { value: 0 },
   // only in ultra (see ultra.js): the fine shadows, what the light falls on first, and where the pages in the air were one picture ago
   uFrame: { value: 0 }, uSunVP2: { value: new THREE.Matrix4() }, uSunMap2: { value: null }, uSunDepth2: { value: null }, uSunInfo2: { value: new THREE.Vector4(1 / 2048, 4, 6, 0) },
-  uFluxA: { value: null }, uFluxVP: { value: new THREE.Matrix4() }, uVP0: { value: new THREE.Matrix4() }, uVP1: { value: new THREE.Matrix4() },
+  uFluxA: { value: null }, uFluxVP: { value: new THREE.Matrix4() }, uVP0: { value: new THREE.Matrix4() }, uVP1: { value: new THREE.Matrix4() }, uVS: { value: new THREE.Vector2(1, 1) },
   uMip: { value: 0 },                             // the pictures on the paper may be a little finer than one drawing shows, because ultra lays many on top of each other
   uView: { value: null }, uViewOn: { value: 0 }, uViewIn: { value: new THREE.Color(0, 0, 0) }, uViewOut: { value: new THREE.Color(0, 0, 0) }, uViewLamp: { value: new THREE.Color(0, 0, 0) },      // the room behind the book (view.js)
   uAir0: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, uGut0: { value: new THREE.Vector4(0, 1.3, 0.9, 0.0043) },
@@ -489,8 +489,12 @@ void main() {
 const VEL_FRAG = /* glsl */`
 layout(location = 0) out highp vec4 o0; layout(location = 1) out highp vec4 o1;
 ${SLICE}
-varying vec3 vN; varying float vZ; varying vec4 vA, vB; uniform float uReact;
-void main() { slice(); vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; o0 = vec4(n, vZ); o1 = vec4((vA.xy / vA.w - vB.xy / vB.w) * 0.5, uReact, vB.w); }`;
+varying vec3 vN; varying float vZ; varying vec4 vA, vB; uniform float uReact; uniform vec2 uVS;
+// Of an edge so thin that it hits a single point, the place can come out wildly wrong. Then it isn't where the point is, and counts as not there
+void main() {
+  slice(); vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; vec2 a = vA.xy / vA.w; bool ok = all(lessThan(abs(a - gl_FragCoord.xy / uVS * 2.0 + 1.0) * uVS, vec2(4.0)));
+  o0 = vec4(n, ok ? vZ : 0.0); o1 = ok ? vec4((a - vB.xy / vB.w) * 0.5, uReact, vB.w) : vec4(0.0);
+}`;
 
 // What the light falls on: its colour, how thin it is, where it is and which way it faces. Every point of it is a small lamp for the paper around it
 const FLUX_VERT = /* glsl */`
@@ -578,7 +582,7 @@ function depthPair(defines, uniforms) {
     pre: new THREE.ShaderMaterial({ vertexShader: DEPTH_VERT, fragmentShader: PRE_FRAG, uniforms: u, defines: { ...d }, side: THREE.DoubleSide }),
   };
   // made when they are first asked for: only ultra does
-  let vel = null; Object.defineProperty(pair, 'vel', { get: () => { if (vel) return vel; const v = { ...u, uAir0: U.uAir0, uGut0: U.uGut0, uVP0: U.uVP0, uVP1: U.uVP1, uPM: { value: new THREE.Matrix4() }, uReact: { value: 0 } }; for (const k of ['uBend', 'uCrease']) if (uniforms[k]) v[k + '0'] = uniforms[k + '0']; vel = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VEL_VERT, fragmentShader: VEL_FRAG, uniforms: v, defines: { ...d }, side: THREE.DoubleSide }); vel.userData.vel = true; return vel; } });
+  let vel = null; Object.defineProperty(pair, 'vel', { get: () => { if (vel) return vel; const v = { ...u, uAir0: U.uAir0, uGut0: U.uGut0, uVP0: U.uVP0, uVP1: U.uVP1, uVS: U.uVS, uPM: { value: new THREE.Matrix4() }, uReact: { value: 0 } }; for (const k of ['uBend', 'uCrease']) if (uniforms[k]) v[k + '0'] = uniforms[k + '0']; vel = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VEL_VERT, fragmentShader: VEL_FRAG, uniforms: v, defines: { ...d }, side: THREE.DoubleSide }); vel.userData.vel = true; return vel; } });
   if (!own) depthCache.set(key, pair);
   return pair;
 }

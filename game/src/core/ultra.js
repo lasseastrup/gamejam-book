@@ -242,7 +242,7 @@ export class Ultra {
     // from here on the camera stands a hair aside
     const phases = Math.max(16, Math.ceil(16 * (W / w) * (W / w))), k = 1 + this.n % phases, J = this.j.set(halton(k, 2) - 0.5, halton(k, 3) - 0.5); P[8] -= 2 * J.x / w; P[9] -= 2 * J.y / h;
     // shapes, and where they were
-    G.swap('vel'); r.setClearColor(0x000000, 0); c.layers.set(0); r.setRenderTarget(this.pre); r.clear(); r.render(s, c); c.layers.enable(2); G.swap(null);
+    U.uVS.value.set(hw, hh); G.swap('vel'); r.setClearColor(0x000000, 0); c.layers.set(0); r.setRenderTarget(this.pre); r.clear(); r.render(s, c); c.layers.enable(2); G.swap(null);
     const [pre, vel] = this.pre.textures, iw = this.now & 1, giNew = this.gi[iw], giOld = this.gi[1 - iw], cut = fresh ? 1 : 0, anew = this.anew || fresh; this.anew = false; U.uGIOn.value = 0;
     if (!G.noGI) {
       gu.uPre.value = pre; gu.uVel.value = vel; gu.uLast.value = this.half.texture; gu.uProj.value.set(proj[0], proj[1], 0, 0); gu.uSize.value.set(hw, hh); gu.uInvView.value.copy(c.matrixWorld); gu.uSeen.value.copy(VP); gu.uRadius.value = L.radius * 1.3; gu.uBleed.value = anew ? 0 : L.bleed; gu.uFrame.value = frame; G.pass(X.gi, this.gi1);
