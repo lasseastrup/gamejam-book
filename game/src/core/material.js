@@ -79,6 +79,17 @@ vec4 pressed(vec4 q) {
 const TURN = /* glsl */`
 vec3 turnN(vec3 n) { mat3 m = mat3(modelMatrix); vec3 a = cross(m[1], m[2]); return (n.x * a + n.y * cross(m[2], m[0]) + n.z * cross(m[0], m[1])) * (dot(m[0], a) < 0.0 ? -1.0 : 1.0); }
 `;
+// Somebody cut in two along a fold (x = 0), each half with a face that stands out of the paper. While the fold is flat they are round right up to it;
+// as soon as it folds, the paper lies down flat towards the crease, so that the two halves stay together there instead of tearing open
+const CREASE = /* glsl */`
+#ifdef CREASE
+uniform float uCrease;
+void crease(inout vec3 p, inout vec3 n) { float k = min(abs(p.x) / 0.055, 1.0), f = mix(1.0, k * k * (3.0 - 2.0 * k), uCrease); p.z *= f; n = vec3(n.xy * f, n.z * f + (n.z < 0.0 ? f - 1.0 : 1.0 - f)); }
+#else
+void crease(inout vec3 p, inout vec3 n) {}
+#endif
+`;
+
 const PAPER_VERT = /* glsl */`
 attribute vec4 color;         // a: how thin the paper is there
 #ifdef EDGE
@@ -96,10 +107,10 @@ varying vec4 vLeaf;         // a page of the book: where this would be if it did
 varying vec3 vP, vN;
 varying vec4 vC;
 varying vec2 vU;
-${BEND}${TURN}${PRESS}
+${BEND}${CREASE}${TURN}${PRESS}
 void main() {
   vec3 p = position, n = normal;
-  bendSheet(p, n);
+  crease(p, n); bendSheet(p, n);
   vec4 w = pressed(modelMatrix * vec4(p, 1.0));
   vP = w.xyz;
   vN = turnN(n);
@@ -368,12 +379,12 @@ varying vec3 vN; varying float vZ;
 #ifdef SLICE
 varying vec2 vU;
 #endif
-${BEND}${TURN}${PRESS}
+${BEND}${CREASE}${TURN}${PRESS}
 void main() {
 #ifdef SLICE
   vU = uv;
 #endif
-  vec3 p = position, n = normal; bendSheet(p, n);
+  vec3 p = position, n = normal; crease(p, n); bendSheet(p, n);
 #ifdef CARD
   p.z = min(p.z, 0.003);            // a relief throws its shadow as the flat card it is, and never onto itself
 #endif
@@ -409,11 +420,11 @@ function make(frag, vert, uniforms, defines, opts = {}) {
 const depthCache = new Map();
 function depthPair(defines, uniforms) {
   // a sheet that bends or slides through a slit needs its own pair; everything else shares
-  const key = (defines.BEND !== undefined || defines.SLICE !== undefined ? 'own' : '') + (defines.RELIEF !== undefined ? 'r' : '');
+  const key = (defines.BEND !== undefined || defines.SLICE !== undefined || defines.CREASE !== undefined ? 'own' : '') + (defines.RELIEF !== undefined ? 'r' : '');
   const own = key.startsWith('own');
   if (!own && depthCache.has(key)) return depthCache.get(key);
-  const d = {}; for (const k of ['BEND', 'RELIEF', 'SLICE']) if (defines[k] !== undefined) d[k] = '';
-  const u = { uAir: U.uAir, uGut: U.uGut }; for (const k of ['uBend', 'uSlice']) if (uniforms[k]) u[k] = uniforms[k];
+  const d = {}; for (const k of ['BEND', 'RELIEF', 'SLICE', 'CREASE']) if (defines[k] !== undefined) d[k] = '';
+  const u = { uAir: U.uAir, uGut: U.uGut }; for (const k of ['uBend', 'uSlice', 'uCrease']) if (uniforms[k]) u[k] = uniforms[k];
   const pair = {
     depth: new THREE.ShaderMaterial({ vertexShader: DEPTH_VERT, fragmentShader: DEPTH_FRAG, uniforms: u, defines: d.RELIEF !== undefined ? { ...d, CARD: '' } : { ...d }, side: THREE.DoubleSide }),
     pre: new THREE.ShaderMaterial({ vertexShader: DEPTH_VERT, fragmentShader: PRE_FRAG, uniforms: u, defines: { ...d }, side: THREE.DoubleSide }),
@@ -433,6 +444,7 @@ export function paper(o = {}) {
   if (o.bend) { d.BEND = ''; u.uBend = { value: new THREE.Vector4(o.bend.dir ?? Math.PI / 2, o.bend.k ?? 0, o.bend.from ?? 0, 0) }; }
   if (o.art) { d.RELIEF = ''; u.uArt = { value: o.art }; u.uArtN = { value: o.artN }; u.uFlip = { value: o.flip ? -1 : 1 }; u.uPale = { value: o.pale ?? 0 }; }
   if (o.slice) { d.SLICE = ''; u.uSlice = { value: new THREE.Vector2(0, o.slice) }; }
+  if (o.crease) { d.CREASE = ''; u.uCrease = { value: 0 }; }
   if (o.print) { d.PRINT = ''; u.uPrint = { value: o.print }; }
   if (o.edge !== false) d.EDGE = ''; if (o.leaf) d.LEAF = '';
   const m = make(PAPER_FRAG, PAPER_VERT, u, d, o);

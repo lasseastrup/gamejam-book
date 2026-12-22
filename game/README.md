@@ -66,6 +66,7 @@ st.shot({ p: [0, 1.2, 1.6], t: [0, .4, 0], fov: 30 }, 4);   // lean in, over fou
 
 - **Everything that stands up is worked out from the page angle.** Nothing is animated open. Shut the book and all of it lies flat inside, and nothing passes through anything else on the way.
 - **A page in the air presses what is under it.** `book.js` tells the paper material where the pages in the air are, and everything that stands in a spread stays on its own side of the two pages it stands between (`pressed()` in `core/material.js`). So even what is a little too thick or too long for its page never shows through the one that covers it. What stands in the room and not in the book is made with `S.room()`: no page presses it.
+- **Somebody with a fold down the middle stays in one piece.** Faces stand out of the paper, so the two halves would tear open along a crease. `Set3.bent()` lays them flat towards the crease as soon as it folds (`crease` in `core/material.js`), and somebody who is glued to a V all the time gets `fold: 0.06`. The halves of every V-fold reach over each other by a hair, so no light comes through the crease.
 - **Nothing moves by itself.** Air may stir it, a page may carry it, you may pull it.
 - **No text in the book.** At most two rows of words float in the top sixth of the picture, above the paper and not over it, in ink or in light, whichever can be read.
 - **A thumb must reach.** On a phone nothing to drag starts below 88 % of the picture's height, and no pull needs more than what is left of the screen.

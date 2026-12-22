@@ -19,7 +19,7 @@ export const p8 = {
   build(S) {
     const st = S.st; reseed(88);
     // ---- the sky: it leans over you like a hand over candlelight, and it is glued to both pages
-    const cv = S.v({ z: -0.46, a: A, b: B }), ct = cos(B * D) / sin(B * D), over = (geos, m) => { const l = [], r = []; for (const g of geos.flat(3)) { const [a, b] = halves(g); if (a) l.push(warp(a, (x, y, z) => [x - y * ct, y, z])); if (b) r.push(warp(b, (x, y, z) => [x + y * ct, y, z])); } if (l.length) S.put(cv.left, l, m); if (r.length) S.put(cv.right, r, m); };
+    const cv = S.v({ z: -0.46, a: A, b: B }), ct = cos(B * D) / sin(B * D), over = (geos, m) => { const l = [], r = []; for (const g of geos.flat(3)) { const [a, b] = halves(g); if (a) l.push(warp(a, (x, y, z) => [x - y * ct + 0.0007, y, z])); if (b) r.push(warp(b, (x, y, z) => [x + y * ct - 0.0007, y, z])); } if (l.length) S.put(cv.left, l, m); if (r.length) S.put(cv.right, r, m); };
     const R = 0.605, HY = 0.665, puffs = (list, z, o = {}) => list.map(([x, y, r], i) => cut(circ(r, x, y), { z: z + (i % 3) * 0.007, seg: 14, thin: 1.9, t: 0.004, ...o }));
     const frame = poly([[-0.98, 0], [0.98, 0], [0.98, 0.94], ...Array.from({ length: 17 }, (_, i) => { const a = lerp(0.42, PI - 0.42, i / 16); return [cos(a) * 1.02 * 0.96, HY + sin(a) * 0.60 + 0.02]; }), [-0.98, 0.94]]); frame.holes = [hole(circ(R - 0.035, 0, HY))]; over([cut(frame, { thin: 1.5 })]);
     // clouds in front of the wheel, banked up on both sides and along the foot
@@ -54,7 +54,7 @@ export const p8 = {
     // ---- the tab in the floor. The same one
     const tab = S.tab(1, { x: 0.44, y: -0.36, len: 0.28, w: 0.19, out: 0.12, drag: [0, 1, 0.36], reach: 0.22, weight: 0.09, stiff: 60, damp: 10, rest: 'back' }), g = tab.grab;
     // ---- and behind the sky, where nobody looks, your father has been standing all the time
-    const ov = S.v({ z: -0.80, a: A }), OH = 1.19; for (const s of [-1, 1]) S.put(s < 0 ? ov.left : ov.right, S.person('dad-up', OH, { half: s, tint: ink.green }));
+    const ov = S.v({ z: -0.80, a: A }), OH = 1.19; for (const s of [-1, 1]) S.put(s < 0 ? ov.left : ov.right, S.person('dad-up', OH, { half: s, fold: 0.06, tint: ink.green }));
     const face = new THREE.Group(); face.position.set(0.10, 0.75, 0.95); S.j.g.add(face); const fill = S.glow(face, [0.62, 0.56, 0.50], 1.5);
     let up = 0, air = 0, dip = 0, dv = 0, grow = 1, heavy = 0, tilt = 0, sway = 0, yr = 0, dad = 0, hold = 0;
     let aloft = 0, tossed = 0;

@@ -152,7 +152,7 @@ The next time you take it from the table it has a strip of tape on the spine, an
 ## What the picture is made of
 
 - **Paper with a thickness.** Every shape is cut out of a sheet with a front, a back and a white core you can see where the edge is wide enough. Light goes through it.
-- **People are reliefs**, not flat cards: hair, sleeves and noses are pressed out of the sheet and catch the light, and from the side you see that it is only paper.
+- **People are reliefs**, not flat cards: hair, sleeves and noses are pressed out of the sheet and catch the light, and from the side you see that it is only paper. Where the page folds somebody down the middle, the two halves stay together along the crease, one in the light and one in the shade.
 - **One light at a time.** The sun has a place for every hour; lamps are lamps. Shadows are sharp where paper touches and soft where it stands away. White pages light each other, and a coloured jumper colours the page beside it.
 - **Air.** The sun comes in through a window with panes, and on its way to the book it can be seen: soft shafts, cut to shape by whatever paper stands in them, with dust that glints, drifts, and goes out of the way when a page comes past. Most of it is there on the first screen and at dawn on the last; on the pages it is only a breath.
 - **The pages are thick and bend**, dip into the fold on both sides, and lie in a stack that gets thinner on one side and thicker on the other.

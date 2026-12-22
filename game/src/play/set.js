@@ -10,7 +10,7 @@ import { Grab } from './hands.js';
 import { PW, PH, mark } from '../book/book.js';
 import { PAGES } from './pages.js';
 
-const q = new THREE.Vector3(), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const LAP = 0.0007, q = new THREE.Vector3(), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export class Set3 {
   constructor(st, j, i) {
     Object.assign(this, { st, j, i, id: PAGES[i], flat: [], press: [], grabs: [], glows: [], every: [], taps: [], figs: new Set(), ready: [], bin: [], open: 0 });
@@ -27,9 +27,9 @@ export class Set3 {
     let p = to; if (to.isGroup && !o.stiff) { p = to.userData.soft; if (!p || !p.parent) { p = to.userData.soft = new THREE.Group(); p.userData.fold = to.userData.fold; to.add(p); this.flat.push(p); } }
     const m = what.isObject3D ? what : piece(what, o); if (o.x || o.y || o.z) m.position.set(o.x ?? 0, o.y ?? 0, o.z ?? 0); if (o.rz || o.ry || o.rx) m.rotation.set(o.rx ?? 0, o.ry ?? 0, o.rz ?? 0); if (o.s) m.scale.setScalar(o.s); p.add(m); if (m.press && !this.press.includes(m)) this.press.push(m); return m;
   }
-  // a V-fold right across the gutter. Its paper is given flat, x = 0 on the crease, and cut in two there
+  // a V-fold right across the gutter. Its paper is given flat, x = 0 on the crease, and cut in two there. It is one sheet: the halves reach over each other by a hair (LAP), so no light comes through the crease
   v(o, geos, m = {}) { const v = (o.on ?? this.j).add(new VFold(o)); if (geos) this.across(v, geos, m); return v; }
-  across(v, geos, m = {}) { const A = [], B = []; for (const g of geos.flat(3)) { const [l, r] = halves(g); if (l) A.push(l); if (r) B.push(r); } return [A.length && this.put(v.left, A, m), B.length && this.put(v.right, B, m)]; }
+  across(v, geos, m = {}) { const A = [], B = []; for (const g of geos.flat(3)) { const [l, r] = halves(g); if (l) A.push(l.translate(LAP, 0, 0)); if (r) B.push(r.translate(-LAP, 0, 0)); } return [A.length && this.put(v.left, A, m), B.length && this.put(v.right, B, m)]; }
   // one panel standing by itself on the right (1) or left (-1) page
   card(side, o, what, m) { const v = (o.on ?? this.j).add(new VFold(o)), p = side > 0 ? v.right : v.left; p.fold = v; if (what) this.put(p, what, m); return p; }
   floor(o) { return (o.on ?? this.j).add(new Floor(o)); }
@@ -57,7 +57,7 @@ export class Set3 {
     const g = new THREE.Group(); g.name = 'bent'; g.position.set(0, y, z); v.stem.add(g); g.L = new THREE.Group(); g.R = new THREE.Group(); g.add(g.L, g.R); g.parts = []; const c = new THREE.Vector3(), a = new THREE.Vector3(), zz = new THREE.Vector3();
     const old = v.then; v.then = k => {
       old?.(k); const e = v.right.matrix.elements; a.set(e[0], e[1], e[2]); c.copy(v.c); a.addScaledVector(c, -c.dot(a)).normalize(); zz.set(0, -c.z, c.y); const f = Math.atan2(-a.dot(zz), a.x) * clamp((Math.PI - k.th - 0.004) / 0.12); g.R.rotation.y = f; g.L.rotation.y = -f;
-      const q = k.th > Math.PI - 0.004 ? 1 : Math.max(0.03, Math.min(1, k.th / 1.5, 1.25 * v.lift)); for (const o of g.parts) o.scale.z = q;
+      const q = k.th > Math.PI - 0.004 ? 1 : Math.max(0.03, Math.min(1, k.th / 1.5, 1.25 * v.lift)); const cr = Math.min(1, Math.abs(f) / 0.06); for (const o of g.parts) { o.scale.z = q; if (!o.crease) continue; o.crease(cr); o.position.x = (o.parent === g.R ? -1 : 1) * (Math.max(0, o.position.z) * Math.tan(clamp(f, -1.1, 1.1)) + LAP * cr); }      // the halves reach over each other by a hair, and a card in front of another meets its other half a little further out
     }; return g;
   }
   // somebody who can bend the knees. Paper doesn't stretch, so it takes two cards: the legs stand still, and everything above the
