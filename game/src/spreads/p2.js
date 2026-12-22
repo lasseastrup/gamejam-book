@@ -9,7 +9,7 @@ import { kitchen, KA } from './kitchen.js';
 import { clamp01, smooth } from '../core/light.js';
 const { sin, cos, PI, max, min, abs } = Math;
 
-const LIGHT = { az: -76, el: 23, leaf: 0.06, sun: [1.62, 1.26, 0.86], sky: [0.36, 0.40, 0.50], expo: 1.06, size: 0.03 };
+const LIGHT = { az: -76, el: 23, leaf: 0.06, tall: 1.6, sun: [1.62, 1.26, 0.86], sky: [0.36, 0.40, 0.50], expo: 1.06, size: 0.03 };
 export const p2 = {
   hour: 10.4, light: LIGHT, shot: { p: [0.0, 0.50, 2.18], t: [0.16, 0.53, 0.0], fov: 37, ap: 0.016 },
   build(S) {
@@ -36,7 +36,8 @@ export const p2 = {
       // the higher, the further you lie back in the air
       const lie = smooth(clamp01((up - 0.42) / 0.5)) * state.lift; tilt += (lie * 1.12 - tilt) * min(1, dt * 7); lean.rotation.set(-tilt + sin(t * 1.7) * 0.05 * lie, 0, sin(t * 2.3) * 0.05 * rest + sin(t * 1.1) * 0.10 * lie + wob * 0.2);
       tg.rotation.z = 0; gold += (smooth(clamp01((up - 0.45) / 0.4)) - gold) * min(1, dt * 3); void spin; void slow; void fast2;
-      S.own = { ...LIGHT, sun: LIGHT.sun.map((x, i) => lerp(x, [1.95, 1.36, 0.70][i], gold)), sky: LIGHT.sky.map((x, i) => lerp(x, [0.52, 0.46, 0.42][i], gold)), bloom: 0.055 + 0.10 * gold, expo: 1.04 + 0.05 * gold };
+      // up there the kid flies into the sun: it comes round to the face
+      S.own = { ...LIGHT, az: lerp(LIGHT.az, -104, gold), el: lerp(LIGHT.el, 30, gold), sun: LIGHT.sun.map((x, i) => lerp(x, [1.95, 1.36, 0.70][i], gold)), sky: LIGHT.sky.map((x, i) => lerp(x, [0.52, 0.46, 0.42][i], gold)), bloom: 0.055 + 0.10 * gold, expo: 1.04 + 0.05 * gold };
     });
     // ---- the camera goes up with you
     const LOW = [0.02, 0.66, 2.36, 0.28, 0.432, 0.05, 39], MID = [-0.10, 0.94, 2.10, 0.28, 1.32, 0.05, 42], TOP = [0.02, 3.62, 0.66, 0.30, 2.38, 0.10, 52];

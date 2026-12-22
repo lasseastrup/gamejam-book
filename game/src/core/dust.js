@@ -15,7 +15,7 @@ export class Dust {
     const u = this.u = { uBox: { value: BOX }, uAt: { value: new THREE.Vector3() }, uWind: { value: this.wind }, uLens: { value: new THREE.Vector4() }, uK: { value: 1 } }; for (const k of ['uPre', 'uSunDir', 'uSunColor', 'uSunVP', 'uSunMap', 'uSunOn', 'uLampPos', 'uLampColor', 'uLampVP', 'uLampMap', 'uLampOn', 'uGlowPos', 'uGlowColor', 'uCookie', 'uWin', 'uTime']) u[k] = U[k];
     this.g = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneMinusDstColorFactor, blendDst: THREE.OneFactor, vertexShader: `
 ${COMMON}
-uniform vec3 uSunDir, uSunColor, uLampPos, uLampColor, uCookie, uBox, uAt, uWind; uniform mat4 uSunVP, uLampVP; uniform highp sampler2DShadow uSunMap, uLampMap; uniform float uSunOn, uLampOn, uTime, uK; uniform vec4 uGlowPos[4], uWin, uLens; uniform vec3 uGlowColor[4];
+uniform vec3 uSunDir, uSunColor, uLampPos, uLampColor, uBox, uAt, uWind; uniform vec4 uCookie; uniform mat4 uSunVP, uLampVP; uniform highp sampler2DShadow uSunMap, uLampMap; uniform float uSunOn, uLampOn, uTime, uK; uniform vec4 uGlowPos[4], uWin, uLens; uniform vec3 uGlowColor[4];
 attribute vec4 aSeed; varying vec3 vC; varying float vSoft;
 #ifdef LATE
 uniform highp sampler2D uPre;

@@ -62,7 +62,7 @@ export const p3 = {
     const lid = (a, b, d) => st.tween(d, p => { st.gfx.look.lid = lerp(a, b, p); });
     return {
       B, mini, leaf, block, async play(st) {
-        const near = { p: [-0.02, 1.14, 1.86], t: [-0.03, 0.25, 0.20], fov: 36, ap: 0.018 }, foxy = { p: [-0.10, 0.78, 1.62], t: [0.03, 0.36, 0.30], f: [0.02, 0.36, 0.55], fov: 33, ap: 0.026 };
+        const near = { p: [-0.02, 1.14, 1.86], t: [-0.03, 0.25, 0.20], fov: 36, ap: 0.018 }, foxy = { p: [-0.10, 0.78, 1.62], t: [0.03, 0.36, 0.30], f: [0.0, 0.50, 0.62], fov: 33, ap: 0.024 };
         const turnTo = async k => { mode = 'leaf'; base = leaf.min = k - 1; leaf.max = leaf.lureTo = k; leaf.on = true; await st.until(() => leaf.t > k - 0.03 && !leaf.held, { hint: leaf, auto: () => { leaf.goal = k; } }); leaf.on = false; leaf.goal = null; leaf.move(k); base = k; st.sfx('leaf'); };
         const sweep = async to => { mode = 'block'; block.t = 1 - to; block.v = 0; block.lureTo = to; block.on = true; await st.until(() => (to ? block.t > 0.97 : block.t < 0.03) && !block.held, { hint: block, auto: () => { block.goal = to; } }); block.on = false; block.goal = null; block.move(to); st.sfx('leaf'); };
         const dive = async (after, blink) => { st.shot(inside(near, 0.9), 2.6); await st.wait(1.15); await lid(0, 1, blink * 0.5); after?.(); st.shot({ ...near, p: near.p.map((x, i) => x + (x - near.t[i]) * 0.55) }, 0); st.shot(near, 2.4); await st.wait(blink * 0.3); await lid(1, 0, blink * 0.8); };

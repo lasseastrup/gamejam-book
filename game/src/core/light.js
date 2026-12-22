@@ -24,7 +24,7 @@ const DAY = [
   { h: 24,   az: -28, el: 46, sun: C(0.080, 0.112, 0.208), sky: C(0.034, 0.047, 0.090), room: C(0.016, 0.022, 0.044), lamp: 1.0, expo: 1.3, size: 0.05 },
 ];
 const blank = () => ({ az: 0, el: 40, sun: C(0, 0, 0), sky: C(0, 0, 0), room: C(0, 0, 0), lamp: 0, expo: 1, size: 0.05,
-  lampAt: new THREE.Vector3(1.35, 1.25, 0.35), lampAim: new THREE.Vector3(-0.1, 0.1, 0), lampCol: C(1.5, 0.92, 0.46), leaf: 0.35, air: 1, rain: 0, bloom: 0.055, vig: 0.42, sat: 1.04 });
+  lampAt: new THREE.Vector3(1.35, 1.25, 0.35), lampAim: new THREE.Vector3(-0.1, 0.1, 0), lampCol: C(1.5, 0.92, 0.46), leaf: 0.35, tall: 0, air: 1, rain: 0, bloom: 0.055, vig: 0.42, sat: 1.04 });
 
 export function dayAt(hour, out = blank()) {
   const h = ((hour % 24) + 24) % 24;
@@ -43,7 +43,7 @@ export function dayAt(hour, out = blank()) {
 // a page can ask for its own light on top of the hour's
 export function mixLight(a, b, t, out = blank()) {
   let da = b.az - a.az; if (da < -180) da += 360; if (da > 180) da -= 360;
-  out.az = a.az + da * t; for (const k of ['el', 'lamp', 'expo', 'size', 'leaf', 'air', 'rain', 'bloom', 'vig', 'sat']) out[k] = lerp(a[k], b[k], t);
+  out.az = a.az + da * t; for (const k of ['el', 'lamp', 'expo', 'size', 'leaf', 'tall', 'air', 'rain', 'bloom', 'vig', 'sat']) out[k] = lerp(a[k], b[k], t);
   for (const k of ['sun', 'sky', 'room', 'lampCol']) out[k].lerpColors(a[k], b[k], t);
   out.lampAt.lerpVectors(a.lampAt, b.lampAt, t); out.lampAim.lerpVectors(a.lampAim, b.lampAim, t);
   return out;
@@ -99,7 +99,7 @@ export class Light {
     g.sky.material.uniforms.uGain.value.copy(l.room).multiplyScalar(0.8); U.uEnvGain.value = (l.room.r + l.room.g + l.room.b) / 3 * 0.8 + 0.02;
     // the room as ultra shows it (view.js): the garden behind the glass is as bright as the day out there, and after dark a good deal darker than the paper, moon or not; the lamp reaches the walls a little
     U.uViewIn.value.copy(l.room).multiplyScalar(0.8); { const w = 0.06 + 0.29 * clamp01((l.sun.r / Math.max(l.sun.b, 1e-4) - 0.6) / 0.4); U.uViewOut.value.setRGB(l.sky.r * 0.9 + l.sun.r * w, l.sky.g * 0.9 + l.sun.g * w, l.sky.b * 0.9 + l.sun.b * w).multiplyScalar(0.9 - 0.5 * l.lamp); } U.uViewOut.value.multiplyScalar(0.4 + 0.6 * smooth(clamp01(U.uViewOut.value.g / 0.35))); U.uViewLamp.value.copy(l.lampCol).multiplyScalar(lp * 0.012);
-    U.uCookie.value.x = l.leaf; g.look.air = l.air; g.look.expo = l.expo; g.look.bloom = l.bloom; g.look.vig = l.vig; g.look.sat = l.sat;
+    U.uCookie.value.x = l.leaf; U.uCookie.value.w = l.tall; g.look.air = l.air; g.look.expo = l.expo; g.look.bloom = l.bloom; g.look.vig = l.vig; g.look.sat = l.sat;
   }
   tick(dt) { this.t += dt; U.uCookie.value.z = this.t; U.uTime.value = this.t; }
 }

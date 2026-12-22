@@ -37,8 +37,9 @@ float cookie(vec3 P) {
   vec3 q = P - vec3(0.0, 0.25, 0.0);
   vec2 w = vec2(dot(q, r), dot(q, u));
   if (uWin.x > 0.0) {
-    vec2 e = smoothstep(vec2(-uWin.z), vec2(uWin.z), uWin.xy - abs(w));
-    vec2 b = smoothstep(vec2(0.02), vec2(0.02 + uWin.z * 1.4), abs(abs(w) - uWin.xy * 0.74));   // glazing bars, well outside the book
+    vec2 s = uWin.xy; if (w.y > 0.0) s.y += uCookie.w;                      // a taller window, for a page on which somebody flies high
+    vec2 e = smoothstep(vec2(-uWin.z), vec2(uWin.z), s - abs(w));
+    vec2 b = smoothstep(vec2(0.02), vec2(0.02 + uWin.z * 1.4), abs(abs(w) - s * 0.74));   // glazing bars, well outside the book
     k = e.x * e.y * mix(1.0, b.x * b.y, uWin.w);
   }
   if (uCookie.x > 0.001) {
@@ -98,7 +99,7 @@ uniform highp sampler2D uGI;      // rgb: light from other paper, a: how open to
 uniform highp sampler2D uPre;     // view normal, distance
 uniform vec4 uScreen;             // full size, half size
 uniform float uGIOn;
-uniform vec3 uCookie;             // leaf shade: strength, scale, time
+uniform vec4 uCookie;             // leaf shade: strength, scale, time; how much taller the window is
 uniform vec4 uWin;                // the window's light on the table: half width, half height, softness, bars
 
 #ifdef ULTRA

@@ -18,7 +18,7 @@ export const U = {
   uSH: { value: Array.from({ length: 9 }, v3) },
   uBounce: { value: new THREE.Color(0.2, 0.19, 0.17) },
   uGI: { value: null }, uPre: { value: null }, uScreen: { value: new THREE.Vector4(1, 1, 1, 1) }, uGIOn: { value: 0 },
-  uCookie: { value: new THREE.Vector3(0, 1, 0) }, uWin: { value: new THREE.Vector4(2.3, 1.75, 0.05, 1) },
+  uCookie: { value: new THREE.Vector4(0, 1, 0, 0) }, uWin: { value: new THREE.Vector4(2.3, 1.75, 0.05, 1) },
   uBall: { value: new THREE.Vector4(0, 1, 0, 0) }, uBallCol: { value: new THREE.Vector4(1, 0.95, 0.85, 0) },
   uTime: { value: 0 },
   uFiber: { value: null },
