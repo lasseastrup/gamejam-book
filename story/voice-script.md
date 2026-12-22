@@ -723,7 +723,9 @@ The narration is the poem from [the story](one-more-time.md). The other lines be
 - Ohhh, go on then.
 
 ### p12.you.shout · you_old
-- ONE MORE TIME!
+- ONE
+- MORE
+- TIME!
 
 ---
 

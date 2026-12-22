@@ -27,10 +27,10 @@ export class Voice {
   // another page lies open: a line that nobody asked for since the page before the last one is let go (unpacked, the whole poem would be 200 MB)
   page() { this.turn++; for (const [k, n] of [...this.used]) if (n < this.turn - 1) { this.used.delete(k); this.buf.delete(k); } }
   // Say a cue, or some of its lines. on: { word: fn } calls back as that word is spoken ("word#2"
-  // for its second time, end when it's over). quiet: a sound without words on the screen
-  async say(id, { on = {}, quiet = false, vol = 1, rate = 1, lines = null, pan = 0, show = false } = {}) {
+  // for its second time, end when it's over). quiet: a sound without words on the screen. tight: without the breath before it
+  async say(id, { on = {}, quiet = false, vol = 1, rate = 1, lines = null, tight = false, pan = 0, show = false } = {}) {
     const st = this.st, c = this.cues[id]; if (!c) { console.warn('no cue', id); on.end?.(); return; }
-    const L = lines ? c.lines.slice(lines[0], lines[1]) : c.lines, k0 = lines ? lines[0] : 0, t0 = k0 > 0 ? Math.max(0, (c.lines[k0 - 1].end + L[0].start) / 2) : 0, t1 = lines && lines[1] < c.lines.length ? (L[L.length - 1].end + c.lines[lines[1]].start) / 2 : c.duration;
+    const L = lines ? c.lines.slice(lines[0], lines[1]) : c.lines, k0 = lines ? lines[0] : 0, t0 = k0 > 0 ? Math.max(0, tight ? L[0].start - 0.05 : (c.lines[k0 - 1].end + L[0].start) / 2) : 0, t1 = lines && lines[1] < c.lines.length ? (L[L.length - 1].end + c.lines[lines[1]].start) / 2 : c.duration;
     let live = null; const era = st.era, b = await this.get(id); if (era !== st.era) return new Promise(() => {}); const words = (c.speaker === 'narrator' || show) && !quiet, seen = {}, ev = [];
     L.forEach((l, i) => {      // a line is laid down a moment before its first word, so that the one above is out of the way when that word comes
       ev.push([l.start - 0.20, () => { if (!words) return; if (i && l.stanza !== L[i - 1].stanza) st.words.clear(); l.el = st.words.line(l.words, l.words.length < 4 && l.words.some(w => /b/.test(w[1]) || /^[“"]?[A-Z]{2,}[^a-z]*$/.test(w[0])), show && /^one more time/.test(l.words.map(w => bare(w[0])).join(' '))); }]);

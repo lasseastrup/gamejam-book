@@ -662,7 +662,9 @@ and shout it with them,
 [groans long and theatrically, then gives in, smiling] Ohhh, go on then.
 
 ### p12.you.shout | you_old
-[old man, shouting with joy, cracking] ONE MORE TIME!
+[old man, shouting with joy] ONE! [long pause]
+[shouting louder, voice cracking] MORE! [long pause]
+[shouting at the top of his lungs, overjoyed] TIME!
 
 ### act5.card | you_old
 [old, soft, peaceful] One more time...

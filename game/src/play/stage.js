@@ -97,8 +97,9 @@ export class Stage {
     if (this.auto && w.auto && w.t > w.after && !w.did) { w.did = true; w.auto(); }
     if (this.hands.touched !== w.seen) { w.seen = this.hands.touched; w.t = Math.min(w.t, w.after); if (w.hint?.isGrab) w.hint.lure = 0; } else if (w.t > HINT && w.hint && !w.told) { if (w.hint.isGrab) w.hint.lure = 1; else { w.told = true; w.hint(); } }
   }
-  // drive a grab from the outside, as if a hand did it. A real hand that takes hold of it goes first
-  async lead(g, to, d = 1.2) { const a = g.t; let mine = true; g.goal = null; await this.tween(d, p => { if (g.held) mine = false; if (mine) g.move(a + (to - a) * p); }); }
+  // drive a grab from the outside, as if a hand did it. A real hand that takes hold of it goes first, and so does the next one of these; once it can't be taken hold of any more, this hand lets go of it too.
+  // Tells whether it was this hand all the way
+  async lead(g, to, d = 1.2) { const a = g.t, me = g.led = (g.led ?? 0) + 1; let mine = true; g.goal = null; await this.tween(d, p => { if (g.held || !g.on || g.led !== me) mine = false; if (mine) g.move(a + (to - a) * p); }); return mine && g.led === me && !g.held; }
   // The space bar, for whoever can't drag: the hand that plays the book by itself does whatever the book is waiting for. Every place that waits knows how
   step() {
     let any = false;
