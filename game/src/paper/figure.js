@@ -19,7 +19,7 @@ const pic = async (from, srgb) => {
   t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 4; t.needsUpdate = true; return t;
 };
 // max: no picture longer than this (a small screen has no use for more, and a small memory neither). fine: ultra, where everybody has a rounder outline, and
-// whoever comes near gets a larger picture as soon as it has arrived (nobody waits for it). swap: puts it in place in a quiet moment
+// whoever comes near gets a larger picture as soon as it has arrived (nobody waits for it). swap: puts it in place in a quiet moment (false: too late, they have gone)
 export const figures = { base: 'assets/figures/', list: null, max: 0, fine: () => false, swap: (t, f) => f() };
 // the large pictures travel together, one packet for every part of the book (tools/figures/big.py writes them, and reads this list)
 export const PACKS = [
@@ -35,7 +35,7 @@ async function larger(id, f) {
   const n = PACKS.findIndex(p => p.includes(id)); if (n < 0) return; if (!packs.has(n)) packs.set(n, fetch(`${figures.base}big${n + 1}.json`).then(r => r.ok ? r.json() : null).catch(() => null));
   const two = (await packs.get(n))?.[id]; if (!two || !f.on || !figures.fine()) return;
   const pics = await Promise.all(two.map(s => createImageBitmap(webp(s), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })));
-  [f.art, f.nrm].forEach((t, i) => figures.swap(t, () => { if (!f.on) { pics[i].close?.(); return; } t.dispose(); t.source = new THREE.Source(pics[i]); t.anisotropy = 8; t.onUpdate = () => { t.onUpdate = null; pics[i].close?.(); }; t.needsUpdate = true; }));
+  [f.art, f.nrm].forEach((t, i) => figures.swap(t, () => { if (!f.on) { pics[i].close?.(); return false; } t.dispose(); t.source = new THREE.TextureSource(pics[i]); t.anisotropy = 8; t.onUpdate = () => { t.onUpdate = null; pics[i].close?.(); }; t.needsUpdate = true; }));
 }
 
 // and some always come together, small ones too: a file for each, {"<id>": [outline, colours, slopes], …} (tools/figures/pack.py)
@@ -55,7 +55,8 @@ export async function loadFigure(id) {
 }
 // everybody who is there, in their larger pictures: for whoever takes photographs
 export async function settled() { for (const p of [...cache.values()]) await (await p.catch(() => null))?.more; }
-export async function forget(ids) { for (const id of ids) { const p = cache.get(id); if (!p) continue; cache.delete(id); const f = await p.catch(() => null); if (f) { f.on = false; f.art.dispose(); f.nrm.dispose(); for (const g of f.geos.values()) g.dispose(); } } }
+// all of them at once, before anything else can happen: a page that is made while they go must not be handed somebody who is leaving
+export async function forget(ids) { for (const p of ids.map(id => { const p = cache.get(id); cache.delete(id); return p; })) { const f = p && await p.catch(() => null); if (f) { f.on = false; f.art.dispose(); f.nrm.dispose(); for (const g of f.geos.values()) g.dispose(); } } }
 
 // The outline of somebody who is seen from very near: every side of it becomes three, on a curve that runs through its neighbours too. Real corners stay corners
 export function rounder(d) {

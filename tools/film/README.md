@@ -12,7 +12,7 @@ OUT=/tmp/film PLAYERS=~/instruments sh tools/film/make.sh
 |---|---|
 | `film.js` | the cut: which clip comes when, where the camera is, and what moves. From the gold letters to the first chapter it is one unbroken take |
 | `first.js` | what happens when on the game's first page, read straight out of the game (`game/src/spreads/first.js`): camera, movements, sounds |
-| `shoot.js`, `lib.js` | take the clips out of the game, picture by picture, each into its own folder. `node shoot.js film.js out 480 270 2 4 D F5` makes small, quick ones of two clips to look at; `B:120-240` takes only those pictures of a clip, so that several can share a long one; `DRAWS=2` draws every picture twice before it is taken, which ultra (quality 4) needs for its light |
+| `shoot.js`, `lib.js` | take the clips out of the game, picture by picture, each into its own folder. `node shoot.js film.js out 480 270 2 4 D F5` makes small, quick ones of two clips to look at; `B:120-240` takes only those pictures of a clip, so that several can share a long one; `DRAWS=2` draws every picture twice before it is taken, which ultra (quality 4) needs for its light; `GAME=http://localhost:8767` shoots a copy of the game that is served there, so that the game itself can go on changing during a long shoot |
 | `times.js` | what is said and what is read, and when |
 | `ink.py` | how bright it is behind the words in the finished pictures, and so whether they are written in dark or in light ink |
 | `words.js` | the floating words, as transparent pictures |

@@ -116,12 +116,15 @@ void main() {
   gl_FragColor = vec4(v, c, 1.0);
 }`;
 
-// and the same for a square with its neighbours: two squares around for what moves, one for the lens
+// and the same for a square with its neighbours: two squares around for what moves, and for the lens as far as its blur reaches from there
 const NEAR = /* glsl */`
 uniform highp sampler2D uTile; varying vec2 vUv;
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy), size = textureSize(uTile, 0); vec2 v = vec2(0.0); float vm = 0.0, c = 0.0;
-  for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) { vec3 q = texelFetch(uTile, clamp(p + ivec2(i, j), ivec2(0), size - 1), 0).xyz; vec2 qp = q.xy * vec2(size); float l = dot(qp, qp); if (l > vm) { vm = l; v = q.xy; } if (max(abs(i), abs(j)) < 2) c = max(c, q.z); }
+  for (int j = -4; j <= 4; j++) for (int i = -4; i <= 4; i++) {
+    vec3 q = texelFetch(uTile, clamp(p + ivec2(i, j), ivec2(0), size - 1), 0).xyz; int d = max(abs(i), abs(j)); if (q.z + 1.0 > float((d - 1) * SQ)) c = max(c, q.z);
+    if (d < 3) { vec2 qp = q.xy * vec2(size); float l = dot(qp, qp); if (l > vm) { vm = l; v = q.xy; } }
+  }
   gl_FragColor = vec4(v, c, 1.0);
 }`;
 
@@ -192,7 +195,7 @@ export class Ultra {
       gi: q(GI, { uPre: null, uVel: null, uLast: null, uFluxA: null, uFluxB: null, uFluxC: null, uProj: V4(), uFlux: V4(), uFluxAt: V4(), uSize: V2(), uInvView: M4(), uSeen: M4(), uFluxVP: M4(), uFluxCol: V3(), uRadius: 0.5, uBleed: 1, uFrame: 0 }, { DIRS: 2, STEPS: 5, FLUX: 10 }),
       keep: q3(KEEP, { uTex: null, uOld: null, uOldN: null, uPre: null, uVel: null, uPx: V2(), uFresh: 1, uCap: 24 }),
       tile: q(TILE, { uPre: null, uVel: null, uLens: V4(), uKind: 0 }, { SQ }),
-      near: q(NEAR, { uTile: null }),
+      near: q(NEAR, { uTile: null }, { SQ }),
       dof: q(DOF, { uTex: null, uPre: null, uTile: null, uPx: V2(), uLens: V4(), uFrame: 0, uKind: 0 }, { TAPS: 26, SQ }),
       lens: q(LENS, { uTex: null, uDof: null, uAir: null, uAirK: 0, uSoft: 0 }),
       lay: q(LAY, { uCur: null, uPre: null, uVel: null, uOld: null, uOldN: null, uIn: V4(), uOut: V4(), uProj: V4(), uJit: V2(), uFresh: 1, uCap: 22, uInvView: M4(), uVP0: M4() }),
