@@ -13,15 +13,15 @@ const HAIR = {
 export class Shade {
   constructor(S, kind = 'buns') {
     const st = this.st = S.st; S.every.push((dt, t) => this.tick(dt, t)); S.bin.push(() => this.gone()); const g = this.g = new THREE.Group(); g.name = 'shade'; const neck = cut(blob([[-0.075, -0.15], [0.075, -0.15], [0.10, -0.34], [0.34, -0.44], [0.40, -0.95], [-0.40, -0.95], [-0.34, -0.44], [-0.10, -0.34]]));
-    const m = this.m = piece([...HAIR[kind](), neck], { noShadow: false }); m.layers.set(CASTS); g.add(m); g.visible = false; st.gfx.scene.add(g); this.to = [0, 0]; this.k = 0; this.far = 1.5; this.roll = 0; this.size = 1; this.x = new THREE.Vector3(1, 0, 0); this.y = new THREE.Vector3(0, 0, -1); this.up = new THREE.Vector3(0, 1, 0); g.matrixAutoUpdate = false;
+    const m = this.m = piece([...HAIR[kind](), neck], { noShadow: false }); m.layers.set(CASTS); g.add(m); g.visible = false; st.gfx.scene.add(g); this.to = [0, 0]; this.k = 0; this.far = 1.5; this.roll = 0; this.size = 1; this.laugh = 0; this.x = new THREE.Vector3(1, 0, 0); this.y = new THREE.Vector3(0, 0, -1); this.up = new THREE.Vector3(0, 1, 0); g.matrixAutoUpdate = false;
   }
   // at: where on the page the head's shadow falls. It leans in over d seconds, and out again with away()
   come(at, d = 2.4) { this.to = at; this.g.visible = true; return this.st.tween(d, p => { this.k = p; }); }
   away(d = 1.6) { const k = this.k; return this.st.tween(d, p => { this.k = k * (1 - p); if (p >= 1) this.g.visible = false; }); }
   tick(dt, t) {
-    if (!this.g.visible) return; const d = U.uSunDir.value, [x, z] = this.to, k = this.k; const nod = Math.sin(t * 0.8) * 0.02 + Math.sin(t * 2.3) * 0.008;
+    if (!this.g.visible) return; const d = U.uSunDir.value, [x, z] = this.to, k = this.k; this.laugh = Math.max(0, this.laugh - dt * 0.45); const L = this.laugh, nod = Math.sin(t * 0.8) * 0.02 + Math.sin(t * 2.3) * 0.008 + L * Math.sin(t * 9) * 0.03;
     // held level with the page, its shadow keeps its shape however low the sun stands
-    this.g.matrix.makeBasis(this.x, this.y, this.up); this.g.matrix.setPosition(x + d.x * this.far + nod, d.y * this.far, z + (1 - k) * 1.5 + d.z * this.far); this.m.rotation.z = this.roll + nod * 2; this.m.scale.setScalar(this.size);
+    this.g.matrix.makeBasis(this.x, this.y, this.up); this.g.matrix.setPosition(x + d.x * this.far + nod, d.y * this.far, z + (1 - k) * 1.5 + d.z * this.far - L * Math.abs(Math.sin(t * 13)) * 0.05); this.m.rotation.z = this.roll + nod * 2; this.m.scale.setScalar(this.size);
   }
   gone() { this.st.gfx.scene.remove(this.g); this.m.geometry.dispose(); }
 }

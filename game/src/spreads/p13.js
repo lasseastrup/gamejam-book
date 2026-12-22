@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { cut, put, circ, rect, poly, blob, smoothPoly, star, hole, ink, piece, reseed, rr } from '../paper/sheet.js';
 import { windowFrame, curtain, moon, hills, panelled, stroke, curve, thing, rays, sheet, at, lerp } from '../paper/kit.js';
 import { Hinge } from '../paper/fold.js';
-import { sew, patch, next, CLOTH } from '../paper/quilt.js';
+import { sew, patch, duvet, next, CLOTH } from '../paper/quilt.js';
 import { CASTS } from '../core/gfx.js';
 import { clamp01, smooth } from '../core/light.js';
 const { sin, cos, PI, max, min, abs } = Math, A = 78, W = 1.15, H = 0.70, Z0 = -0.19;
@@ -38,8 +38,7 @@ export const p13 = {
       const g = []; for (let i = 0; i < 4; i++) for (const q of patch(BW / 4 - 0.002, 0.058, next(), { puff: 0.009, thread: 4 })) { q.translate(s * (BW / 4 * (i + 0.5)), -0.045, 0.004); g.push(q); }
       g.push(sheet(26, 5, (u, q) => { const x = s * u * (BW + 0.006), y = -0.024 + q * 0.031 - 0.005 * (1 - q) * abs(sin(u * PI * 6)); return [x, y, (0.015 + 0.009 * sin(q * PI) + 0.002 * sin(u * 31 + q * 3)) * (1 - q ** 6)]; }, { color: 0xfffaf2, thin: 0.9 })); S.put(s > 0 ? F.frontR : F.frontL, g);
       // the duvet: a fold of the same quilt lying up to their chests, its white edge turned over
-      const hump = (x, y, z) => { const a = (y + 0.187) / 0.022, h = 0.050 * Math.sqrt(max(0, 1 - a * a)) * (1 - 0.35 * (abs(x) / BW) ** 4) * (0.55 + 0.45 * smooth(clamp01(abs(x) / 0.035))); return [x, -0.187 + a * 0.022 * (1 + 0.10 * sin(x * 40)), 0.004 + h + z * (1 - a * a * 0.6)]; };
-      const duvet = new THREE.Group(); S.put(s > 0 ? F.floorR : F.floorL, duvet); soft.push(duvet); duvet.add(piece([sheet(30, 24, (u, q) => { const x = s * u * (BW - 0.004); return hump(x, -0.187 + (q * 2 - 1) * 0.022 * 0.999, 0.0014 * sin(x * 70)); }, { color: 0xfffaf2, thin: 0.9 }), ...Array.from({ length: 5 }, (_, i) => sheet(5, 16, (u, q) => { const x = s * (BW / 5 * (i + 0.04 + 0.92 * u)); return hump(x, -0.187 - 0.0215 + q * 0.026, 0.0062); }, { color: CLOTH[next()], thin: 0.5 }))]));
+      const du = new THREE.Group(); S.put(s > 0 ? F.floorR : F.floorL, du); soft.push(du); du.add(piece(duvet(s, { w: BW, y: -0.187 })));
       S.put(s > 0 ? F.sideR : F.sideL, cut(rect(0.24, BH - 0.004, s > 0 ? -0.075 : 0.075, 0), { color: 0xfffaf2 }));
     }
     // ---- a lamp on a small table, on their side

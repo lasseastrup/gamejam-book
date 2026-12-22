@@ -19,8 +19,15 @@ export function patch(w, d, who, { puff = 0.016, kind = 0, thread = 6 } = {}) {
 }
 // whose patch lies where: never the same twice in a row
 let k = 0; export const next = () => KIN[k++ % KIN.length];
-export function sew(S, side, { cols, w, rows, skip = () => false, seed = 1, z = 0.004, x0 = 0.004 }) {
-  const page = side > 0 ? S.R.g : S.L.g, geos = []; reseed(seed); k = seed; for (let j = 0; j < rows.length; j++) for (let i = 0; i < cols; i++) { const who = next(), kind = [0, 1, 0, 2, 0, 3, 0][Math.floor(rnd() * 7)], [a, b] = rows[j]; if (skip(i, j)) continue; for (const g of patch(w, b - a, who, { kind: b - a > 0.12 ? kind : 0, thread: 5, puff: 0.016 * rr(0.8, 1.15) })) { g.translate(side * (x0 + w * (i + 0.5)), -(a + b) / 2, z); geos.push(g); } }
+export function sew(S, side, { cols, w, rows, skip = () => false, seed = 1, z = 0.004, x0 = 0.004, kin = null }) {
+  const page = side > 0 ? S.R.g : S.L.g, geos = []; reseed(seed); k = seed; for (let j = 0; j < rows.length; j++) for (let i = 0; i < cols; i++) { const who = kin ? kin[(k++ * 7) % kin.length] : next(), kind = [0, 1, 0, 2, 0, 3, 0][Math.floor(rnd() * 7)], [a, b] = rows[j]; if (skip(i, j)) continue; for (const g of patch(w, b - a, who, { kind: b - a > 0.12 ? kind : 0, thread: 5, puff: 0.016 * rr(0.8, 1.15) })) { g.translate(side * (x0 + w * (i + 0.5)), -(a + b) / 2, z); geos.push(g); } }
   return S.put(page, piece(geos));
 }
+// A fold of the quilt lying up to somebody's chest, with its white edge turned over. In a page's own space: x outwards from
+// the gutter, y its middle, z up. h: how high it stands, r: half how deep it is
+export function duvet(s, { w = 0.43, y = 0, h = 0.05, r = 0.022, n = 5, z = 0.004 } = {}) {
+  const hump = (x, v, up) => { const a = (v * 2 - 1) * 0.999, H = h * Math.sqrt(1 - a * a) * (1 - 0.35 * (abs(x) / w) ** 4) * (0.55 + 0.45 * soft(abs(x) / 0.035)); return [x, y + a * r * (1 + 0.10 * Math.sin(x * 40)), z + H + up * (1 - a * a * 0.6)]; };
+  return [sheet(30, 24, (u, v) => { const x = s * u * (w - 0.004); return hump(x, v, 0.0014 * Math.sin(x * 70)); }, { color: 0xfffaf2, thin: 0.9 }), ...Array.from({ length: n }, (_, i) => sheet(9, 16, (u, v) => { const p = hump(s * (w / n * (i + 0.025 + 0.95 * u)), 0.012 + v * 0.60, 0.0050); p[2] += 0.0055 * (1 - (2 * u - 1) ** 4); return p; }, { color: [CLOTH.person, CLOTH.mum, CLOTH.gk, CLOTH.you, CLOTH.kid, CLOTH.dad, CLOTH.gk][(i * 2 + (s > 0 ? 3 : 0)) % 7], thin: 0.5 }))];
+}
+const soft = t => { t = Math.min(1, t); return t * t * (3 - 2 * t); };
 void PI;

@@ -47,6 +47,15 @@ export async function outline(id, h, { flip = false, step = 1 } = {}) {
   const { d } = await loadFigure(id), q = u16(d.p), w = h * d.w, sx = flip ? -1 : 1, X = i => (q[i * 3] / 65535 - 0.5) * w * sx, Yy = i => q[i * 3 + 1] / 65535 * h, area = ([s, len]) => { let a = 0; for (let i = 0; i < len; i++) { const u = s + i, v = s + (i + 1) % len; a += X(u) * Yy(v) - X(v) * Yy(u); } return Math.abs(a); };
   const [s, len] = [...d.rings].sort((a, b) => area(b) - area(a))[0], out = []; for (let i = 0; i < len; i += step) out.push([X(s + i), Yy(s + i)]); return out;
 }
+// the same, cut out of felt: no curl or finger too thin for a pair of scissors. soft: how wide the scissors' bend is
+export async function felt(id, h, { flip = false, soft = 0.020, inset = 0.003 } = {}) {
+  const p = await outline(id, h, { flip }), D = [0]; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; D.push(D[i] + Math.hypot(b[0] - a[0], b[1] - a[1])); } const L = D[p.length], step = 0.005, n = Math.round(L / step), q = []; let k = 0;
+  for (let i = 0; i < n; i++) { const s = i / n * L; while (D[k + 1] < s) k++; const f = (s - D[k]) / Math.max(1e-9, D[k + 1] - D[k]), a = p[k], b = p[(k + 1) % p.length]; q.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]); }
+  // the bend is rounded by drawing the outline with a fat brush: average along the edge, twice
+  let r = q; for (let pass = 0; pass < 2; pass++) { const w = Math.max(1, Math.round(soft / step)), o = []; for (let i = 0; i < n; i++) { let x = 0, y = 0; for (let j = -w; j <= w; j++) { const c = r[(i + j + n * 9) % n]; x += c[0]; y += c[1]; } o.push([x / (2 * w + 1), y / (2 * w + 1)]); } r = o; }
+  let A = 0; for (let i = 0; i < n; i++) { const a = r[i], b = r[(i + 1) % n]; A += a[0] * b[1] - b[0] * a[1]; } const sg = A > 0 ? 1 : -1;
+  return r.map((c, i) => { const a = r[(i + n - 1) % n], b = r[(i + 1) % n], tx = b[0] - a[0], ty = b[1] - a[1], l = Math.hypot(tx, ty) || 1; return [c[0] - ty / l * sg * inset, Math.max(0, c[1] + tx / l * sg * inset)]; }).filter((_, i) => i % 2 === 0);
+}
 // drop the triangles well outside an oval
 function keepNear(g, [x, y, rx, ry]) { const P = g.attributes.position, I = g.index.array, k = [], near = i => ((P.getX(i) - x) / rx) ** 2 + ((P.getY(i) - y) / ry) ** 2 < 1.7; for (let i = 0; i < I.length; i += 3) if (near(I[i]) || near(I[i + 1]) || near(I[i + 2])) k.push(I[i], I[i + 1], I[i + 2]); g.setIndex(k); }
 

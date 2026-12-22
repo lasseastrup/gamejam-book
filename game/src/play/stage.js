@@ -19,7 +19,7 @@ export class Stage {
   constructor({ canvas, words, ui, tier, params }) {
     this.q = params; this.fast = params.get('fast') ? +params.get('fast') : 0; this.auto = params.has('auto'); this.ui = ui;
     this.gfx = new Gfx(canvas, tier); this.words = new Words(words); this.voice = new Voice(this); this.mic = new Mic(this); this.yours = new Yours(this, ui.yours); this.hands = new Hands(canvas, this.gfx.cam); this.eyes = new Eyes(this.gfx, this.hands);
-    this.hands.taps.push(p => this.tapped(p)); this.waits = new Set(); this.tweens = new Set(); this.t = 0; this.ts = 0; this.time = 1; this.sets = []; this.hour = 6.6; this.own = null; this.lit = blankLight(); this.la = blankLight(); this.lb = blankLight(); this.talking = false; this.said = 0; this.quiet = 0;
+    this.hands.taps.push(p => this.tapped(p)); this.waits = new Set(); this.tweens = new Set(); this.t = 0; this.ts = 0; this.time = 1; this.sets = []; this.hour = 6.6; this.own = null; this.lit = blankLight(); this.la = blankLight(); this.lb = blankLight(); this.talking = false; this.said = 0; this.quiet = 0; this.every = [];
   }
   async load(spreads, title) {
     this.light = new Light(this.gfx, await loadRoom('assets/room/room.jpg')); this.room = new Room(this.gfx, this); this.spreads = spreads; this.book = new Book(this.gfx, spreads.length, { title });
@@ -49,6 +49,7 @@ export class Stage {
     for (const w of [...this.tweens]) { w.t += dt; const p = Math.min(1, w.t / w.d); w.f(w.e(p), p); if (p >= 1) { this.tweens.delete(w); w.done(); } }
     this.voice.tick(dt); this.hands.tick(slow); this.score?.tick(dt);
     for (const S of this.sets) if (S && S.j.g.visible) { S.step(slow, this.ts); S.tick?.(slow, this.ts); }
+    for (const f of this.every) f(slow, this.ts);
     this.glowing();
     this.room?.tick?.(dt, this.t);
     for (const w of [...this.waits]) this.check(w, dt);
@@ -116,7 +117,7 @@ export class Stage {
   async run(from = -1, scripts) {
     for (let i = from; i <= this.spreads.length; i++) {
       this.at = i; for (let k = 0; k < this.sets.length; k++) if (k < i - 1 || k > i + 1) this.drop(k); this.need(i); this.wait(1.2).then(() => { if (this.at === i) this.need(i + 1); }); this.saveAt?.(i); this.score?.page(i);
-      if (i < 0) await scripts.cover(this); else if (i >= this.spreads.length) return scripts.back(this); else { const S = this.need(i); await S.play?.(this); S.over = true; await this.turn(); }
+      if (i < 0) await scripts.cover(this); else if (i >= this.spreads.length) return scripts.back(this); else { const S = this.need(i); await S.play?.(this); S.over = true; if (this.spreads[i].last) return scripts.back(this); await this.turn(); }   // the last one ends with the book shut
     }
   }
 }

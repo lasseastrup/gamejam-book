@@ -9,6 +9,7 @@ import { SOLID, CASTS } from '../core/gfx.js';
 import { cut, rect, piece, ink, reseed, rr, warp, glue } from '../paper/sheet.js';
 import { Joint } from '../paper/fold.js';
 import { clamp01 } from '../core/light.js';
+import { stuck } from '../paper/tape.js';
 
 export const PW = 1.3, PH = 1.8;                            // a page: width, height
 const STEP = 0.0094, LEAF = 0.0086, BOARD = 0.034, OVER = 0.05, PI = Math.PI;
@@ -47,6 +48,10 @@ export class Book {
     for (let i = 0; i < L; i++) { const m = piece(geos[i % 3].clone(), { mat: lm }); m.name = 'leaf'; this.g.add(m); this.leaves.push(m); m.userData.off = [rr(-0.0035, 0.0035), rr(-0.0035, 0.0035)]; }
     this.joints = Array.from({ length: K }, (_, i) => { const j = new Joint('spread' + i); j.g.position.y = this.gut; j.g.visible = false; j.i = i; this.g.add(j.g); return j; });
     this.set(-1);
+  }
+  // a loved book: one more strip of tape for every time it has been read
+  mend(n = 0) {
+    for (const m of this.tapes ?? []) this.front.remove(m); this.tapes = [[-0.004, -0.66, 0.20, 0.05], [-0.004, 0.57, 0.23, -0.04], [1.10, 0.66, 0.27, -0.80], [-0.004, -0.10, 0.18, 0.02], [1.13, -0.90, 0.25, 0.86], [0.44, 0.835, 0.26, -0.06], [-0.004, 0.24, 0.21, -0.07]].slice(0, n).map(([x, z, l, a], i) => { const m = stuck(l, 0.105, { torn: true }); m.position.set(x, BOARD + 0.0012 + i * 0.0004, z); m.rotation.set(-PI / 2, 0, 0); m.rotation.z = a; this.front.add(m); return m; });
   }
   // how far the open book leans, from the difference between its two piles
   tilt(k) { return Math.asin(((this.K - 1 - k) - k) * STEP / 2 / PW); }

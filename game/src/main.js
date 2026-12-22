@@ -9,7 +9,7 @@ const $ = id => document.getElementById(id), q = new URLSearchParams(location.se
 const store = { get: k => { try { return JSON.parse(localStorage.getItem('omt.' + k)); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem('omt.' + k, JSON.stringify(v)); } catch { /* private window */ } } };
 const load = p => $('load').style.setProperty('--p', p);
 
-const st = new Stage({ canvas: $('gl'), words: $('words'), ui: { yours: $('yours'), lure: $('lure'), title: $('title'), menu: $('menu') }, tier: q.has('q') ? +q.get('q') : touch ? (small ? 1 : 2) : 2, params: q });
+const st = new Stage({ canvas: $('gl'), words: $('words'), ui: { yours: $('yours'), lure: $('lure'), title: $('title'), menu: $('menu'), end: $('end') }, tier: q.has('q') ? +q.get('q') : touch ? (small ? 1 : 2) : 2, params: q });
 window.game = st; st.store = store; st.reads = store.get('reads') ?? 0; const size = () => { const r = $('frame').getBoundingClientRect(); st.gfx.resize(r.width, r.height, Math.min(devicePixelRatio || 1, 2)); st.hands.w = r.width; st.hands.h = r.height; document.documentElement.style.setProperty('--u', Math.min(r.width / 100, r.height / 56.25) + 'px'); };
 addEventListener('resize', size); size(); load(0.1);
 await Promise.all([document.fonts.load('600 60px Fraunces'), document.fonts.load('italic 600 60px Fraunces'), document.fonts.load('400 20px Fraunces')]); load(0.3);
@@ -38,7 +38,9 @@ addEventListener('visibilitychange', () => { if (st.ac) document.hidden ? st.ac.
 // ---- off we go
 const go = store.get('go'); store.set('go', null); const from = q.has('p') ? +q.get('p') : go ?? -1; st.bend = L => { st.room?.lit?.(L); };
 if (from >= 0) st.book.set(Math.min(from, spreads.length)); else st.book.set(-1); st.need(Math.max(0, from)); if (from < 0) scripts.title(st); else st.shot((spreads[from] ?? {}).shot ?? { p: [0.12, 2.3, 2.95], t: [0.04, 0.2, 0], fov: 34 }, 0);
-st.begin = f => { st.run(f ?? from, scripts); };
+st.begin = f => { st.run(f ?? from, scripts); }; st.book.mend(Math.min(7, st.reads));
+// shut, and on the table again. A little more worn than it was
+st.restart = () => { st.said = 0; st.book.mend(Math.min(7, st.reads)); st.book.cover.uniforms.uFoil && (st.book.cover.uniforms.uFoil.value = coverFoil(st.reads)); st.book.set(-1); st.need(0); scripts.title(st); $('menu').classList.remove('on'); $('title').classList.add('on'); st.begin = () => { st.run(-1, scripts); }; };
 load(1); st.tick(0.016); if (!q.has('sim')) st.draw(0.016); $('load').classList.add('done');
 if (q.has('auto')) start(false); else if (from >= 0 && go === null) { const b = $('title'); b.classList.add('on'); } else $('title').classList.add('on');
 window.ready = true;
