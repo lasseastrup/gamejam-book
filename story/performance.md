@@ -82,9 +82,6 @@ You've only got the one word.
 ### p1.boo2 | mum
 [sing-song, delighted] Peekaboo!
 
-### p1.boo3 | mum
-[silly, giggling] Boo!
-
 ### p1.boo4 | mum
 [tender, soft, smiling] Boo.
 
@@ -139,9 +136,6 @@ when you're four.
 
 ### p2.dad.last2 | dad
 [puffing, pretending to be stern] Okay. LAST one. Really.
-
-### p2.dad.really | dad
-[laughs] Really.
 
 ### p2.dad.groan | dad
 [groans long and theatrically, then gives in, smiling] Ohhh, go on then.
@@ -245,9 +239,6 @@ You ask it...
 [warm, wide, golden] And the summer,
 still young enough, still dumb enough, still yours,
 [grinning] says yes.
-
-### p4.you.shout | you_teen
-[shouting, wild, laughing] ONE MORE TIME!
 
 ### p4.you.ask | you_teen
 [breathless, grinning, hopeful] One more time?

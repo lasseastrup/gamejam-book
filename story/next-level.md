@@ -15,7 +15,7 @@ And there is one thing it knows from the first page and only shows you on the la
 ## Six rules
 
 1. **The book is white. Colour is people.** Every dyed paper in the book belongs to somebody, and comes and goes with them.
-2. **Everything folds.** Every pop-up is a real mechanism, solved from the angle between its two pages. Shut the book and all of it lies flat. Nothing pops up on an open page by itself. Paper never passes through paper.
+2. **Everything folds.** Every pop-up is a real mechanism, solved from the angle between its two pages. Shut the book and all of it lies flat. Nothing pops up on an open page by itself. Paper never passes through paper, and it never stretches: a paper fox jumps up a strip, a father gives at the knees because he is two cards, a splash rises out of its slot, a swing goes out through a round sun cut right through the page.
 3. **Turning the page turns the day.** The light swings with the page while you drag it: the sun goes over, night comes, and it stops where you stop.
 4. **You can go inside.** The camera goes from the table right in among the paper, and comes back out for the page turn. It never cuts. It only blinks.
 5. **The real room lives the life too.** A glass of milk and crayons. Headphones and pictures from the pier. Coffee that went cold, twice, and a bottle at body temperature. Reading glasses on top of what they are for. Tea, a flower somebody picked, a picture in a frame. They change between the acts, while you blink, and leave their marks in the wood. On the last morning there is milk again, and new crayons.

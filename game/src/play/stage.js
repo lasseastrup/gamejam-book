@@ -149,7 +149,7 @@ export class Stage {
 
   async run(from = -1, scripts) {
     for (let i = from; i <= this.spreads.length; i++) {
-      this.at = i; if (i >= 0) for (let k = 0; k < this.sets.length; k++) if (k < i - 1 || k > i + 1) this.drop(k); this.need(i); this.wait(1.2).then(() => { if (this.at === i) this.need(i + 1); }); this.saveAt?.(i); this.score?.page(i); this.foley?.page(i);
+      this.at = i; if (i >= 0) for (let k = 0; k < this.sets.length; k++) if (k < i - 1 || k > i + 1) this.drop(k); this.need(i); this.wait(1.2).then(() => { if (this.at === i) this.need(i + 1); }); this.saveAt?.(i); this.voice.page(); this.score?.page(i); this.foley?.page(i);
       if (i < 0) await scripts.cover(this); else if (i >= this.spreads.length) return scripts.back(this); else { const S = this.need(i); await S.play?.(this); S.over = true; if (this.spreads[i].last) return scripts.back(this); await this.turn(); }   // the last one ends with the book shut
     }
   }

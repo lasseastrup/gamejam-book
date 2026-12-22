@@ -1,8 +1,8 @@
 # ONE MORE TIME: Voice script
 
-*Every spoken line in the game, cut into cues: 175 of them, just under twenty minutes.*
+*Every spoken line in the game, cut into cues: 172 of them, just under twenty minutes.*
 
-The narration is the poem from [the story](one-more-time.md). The other lines belong to the people in it. Three words of the book are yours: when it is your turn to say them, no cue plays, the game listens. The cues of the reader's own part (`act1.card`, `p1.you`, `p4.you.shout` …) are only heard when somebody would rather tap than talk.
+The narration is the poem from [the story](one-more-time.md). The other lines belong to the people in it. Three words of the book are yours: when it is your turn to say them, no cue plays, the game listens. The cues of the reader's own part (`act1.card`, `p1.you`, `p4.you.ask` …) are only heard when somebody would rather tap than talk.
 
 ## How this file works
 
@@ -99,9 +99,6 @@ The narration is the poem from [the story](one-more-time.md). The other lines be
 ### p1.boo2 · mum
 - Peekaboo!
 
-### p1.boo3 · mum
-- Boo!
-
 ### p1.boo4 · mum
 - Boo.
 
@@ -158,9 +155,6 @@ The narration is the poem from [the story](one-more-time.md). The other lines be
 
 ### p2.dad.last2 · dad
 - Okay. *Last* one. Really.
-
-### p2.dad.really · dad
-- Really.
 
 ### p2.dad.groan · dad · speed 1.2
 - Ohhh, go on then.
@@ -275,9 +269,6 @@ The narration is the poem from [the story](one-more-time.md). The other lines be
 - And the summer,
 - still young enough, still dumb enough, still yours,
 - says yes.
-
-### p4.you.shout · you_teen
-- ONE MORE TIME!
 
 ### p4.you.ask · you_teen
 - One more time?

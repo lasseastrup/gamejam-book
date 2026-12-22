@@ -6,7 +6,7 @@ What the game is about, and why every page does what it does, is in [story/next-
 
 ## How to play
 
-It plays the same with a mouse and on a phone held sideways.
+It plays the same with a mouse and on a phone held sideways. Held upright, the story waits.
 
 - **Read it with your voice, or tap.** The book asks once, at the start. Whenever it is your turn, three words float up: say them, any way you like, or tap them. The microphone is only listened to at those moments, nothing is uploaded, and what it heard is gone when the tab is closed.
 - **Drag the cover and the pages.** Take them by the edge and pull them over. They have weight. Let go too early and they fall back.
@@ -79,6 +79,7 @@ They need the game served on port 8765, and Node with Playwright and a Chromium.
 | Command | What it does |
 |---|---|
 | `node tools/check/folds.mjs 5 7` | shuts the given spreads in small steps and lists paper that passes through paper, through a page, or sticks out of the shut book (all spreads if none is given) |
+| `node tools/check/moves.mjs 5 7` | plays the given spreads from beginning to end by itself, page turn included, and lists paper that cuts through paper on the way |
 | `node tools/check/reader.js 0 19` | a robot reads the book by hand: finds what a page waits for, takes hold of it on the screen, drags it. `W=844 H=390 TOUCH=1 SLOPPY=12` makes it a phone and a clumsy thumb. `-1 0` is the cover, `20 20` the end |
 | `node tools/check/thumbs.js 0 19` | the same, and says how low on the screen every drag starts |
 | `node tools/check/jumps.js 7 14` | picks fourteen pages from the list, each at a random moment of another page, and looks for anything left behind |

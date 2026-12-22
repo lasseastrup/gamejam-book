@@ -24,16 +24,18 @@ let dark = null, push = 0; st.dark = (dt = 1) => {
   if (d !== dark) { dark = d; push = 0; document.body.classList.toggle('night', d); }
 };
 
+// held upright, a phone only asks to be turned (see #rotate). The story waits, as it does behind another app
+const upright = matchMedia('(orientation: portrait) and (max-width: 820px) and (pointer: coarse)'), away = () => document.hidden || upright.matches;
 // quality follows the machine: slower than 27 frames a second for a while, one step down. On a big screen that is never late: once, one step up, and back if it can't keep up
 let slow = 0, last = 0, warm = 0, up = touch || q.has('q') || store.get('big') === false ? 2 : 0, beat = 0; const D = [], loop = t => {
-  requestAnimationFrame(loop); const dt = Math.min(0.1, (t - last) / 1000 || 0.016); last = t; if (document.hidden) return; st.tick(dt); st.draw(dt); st.dark(dt);
+  requestAnimationFrame(loop); const dt = Math.min(0.1, (t - last) / 1000 || 0.016); last = t; if (away()) return; st.tick(dt); st.draw(dt); st.dark(dt);
   if (++warm > 90 && !q.has('q')) { slow = dt > 0.037 ? slow + dt : Math.max(0, slow - dt * 0.7); if (slow > 2.2 && st.gfx.tier > 0) { st.gfx.setTier(st.gfx.tier - 1); slow = 0; warm = 0; up = 2; } }
   if (up < 2 && warm > 60 && D.push(dt) >= 90) { D.sort((a, b) => a - b); const m = D[45], late = D[84]; D.length = 0; if (up === 0) { if (m < 0.0175 && late < m * 1.35 && st.gfx.tier === 2 && st.gfx.cssH * st.gfx.dpr > 1050) { up = 1; beat = m; st.gfx.setTier(3); } } else if (m > Math.max(beat * 1.3, 0.0172)) { up = 2; store.set('big', false); st.gfx.setTier(2); } }
 };
 if (!q.has('sim')) requestAnimationFrame(loop);
 
 // ---- the first screen and the corner
-const start = async voice => { st.wake(); $('title').classList.remove('on'); if (voice) await st.mic.ask(); else st.mic.forget(); mic(); $('menu').classList.add('on'); st.begin?.(); };
+let going = false; const start = async voice => { if (going) return; going = true; st.wake(); $('title').classList.remove('on'); if (voice) await st.mic.ask(); else st.mic.forget(); mic(); $('menu').classList.add('on'); st.begin?.(); };
 const mic = () => $('bMic').classList.toggle('off', !st.mic.on), snd = () => $('bSound').classList.toggle('off', !!st.mute);
 $('goVoice').onclick = () => start(true); $('goTap').onclick = () => start(false);
 $('bMic').onclick = async () => { if (st.mic.on) st.mic.on = false; else await st.mic.ask(); mic(); }; $('bSound').onclick = () => { st.sound(!!st.mute); snd(); };
@@ -41,7 +43,7 @@ const list = document.querySelector('#pages .list'), mark = new Map(); names.for
 // one more of them: a row of faces for a moment, and his place in the list
 let shown = 0; st.foxes.seen = i => { mark.get(i)?.classList.add('on'); const F = $('foxes'), n = ++shown; F.innerHTML = PAGES.map(k => face(st.foxes.has(k) && k !== i)).join(''); F.classList.add('on'); const e = F.children[PAGES.indexOf(i)]; setTimeout(() => e.classList.add('on', 'new'), 420); setTimeout(() => { if (n === shown) F.classList.remove('on'); }, 4200); };
 $('bPages').onclick = () => $('pages').classList.add('on'); $('pages').onclick = e => { if (e.target === $('pages') || e.target === list) $('pages').classList.remove('on'); }; addEventListener('keydown', e => { if (e.key === 'Escape') $('pages').classList.remove('on'); });
-addEventListener('visibilitychange', () => { if (st.ac) document.hidden ? st.ac.suspend() : st.ac.resume(); }); addEventListener('pointerdown', () => { if (st.ac && st.ac.state !== 'running') st.ac.resume(); }, true);           // a phone call, another app: the next touch brings the sound back
+const hush = () => { if (st.ac) away() ? st.ac.suspend() : st.ac.resume(); }; addEventListener('visibilitychange', hush); upright.addEventListener?.('change', hush); addEventListener('pointerdown', () => { if (st.ac && st.ac.state !== 'running' && !away()) st.ac.resume(); }, true);           // a phone call, another app: the next touch brings the sound back
 
 // a phone may take the picture away from a page that slept too long. Then the book is simply opened again where it was
 $('gl').addEventListener('webglcontextlost', e => e.preventDefault()); $('gl').addEventListener('webglcontextrestored', () => location.reload());
@@ -61,7 +63,7 @@ let begun = false; const soon = async () => {
 };
 st.room.year(place > 0 ? place : from, true); st.begin = async () => { begun = true; W.hidden = true; if (place > 0) await scripts.open(st, place); st.run(place > 0 ? place : from, scripts); }; st.book.mend(Math.min(7, st.reads));
 // shut, and on the table again. A little more worn than it was
-st.restart = () => { st.said = 0; st.foley.to('cover', 3); st.book.mend(Math.min(7, st.reads)); st.book.cover.uniforms.uFoil && (st.book.cover.uniforms.uFoil.value = coverFoil(st.reads, st.foxes.n)); st.book.set(-1); st.room.year(-1); if (st.room.old) st.blink(); st.need(0); scripts.title(st); $('menu').classList.remove('on'); $('title').classList.add('on'); st.begin = () => { st.run(-1, scripts); }; };
+st.restart = () => { going = false; st.said = 0; st.foley.to('cover', 3); st.book.mend(Math.min(7, st.reads)); st.book.cover.uniforms.uFoil && (st.book.cover.uniforms.uFoil.value = coverFoil(st.reads, st.foxes.n)); st.book.set(-1); st.room.year(-1); if (st.room.old) st.blink(); st.need(0); scripts.title(st); $('menu').classList.remove('on'); $('title').classList.add('on'); st.begin = () => { st.run(-1, scripts); }; };
 load(1); st.tick(0.016); if (!q.has('sim')) st.draw(0.016); $('load').classList.add('done');
 if (q.has('auto')) start(false); else { $('title').classList.add('on'); soon(); }
 window.ready = true;

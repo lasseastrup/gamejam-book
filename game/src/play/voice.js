@@ -16,14 +16,15 @@ export class Words {
 }
 
 export class Voice {
-  constructor(st) { this.st = st; this.cues = {}; this.buf = new Map(); this.now = new Set(); this.base = 'assets/voice/'; }
+  constructor(st) { this.st = st; this.cues = {}; this.buf = new Map(); this.used = new Map(); this.turn = 0; this.now = new Set(); this.base = 'assets/voice/'; }
   async load(url) { const m = await (await fetch(url)).json(); this.cues = m.cues; }
   get(id) {
-    const c = this.cues[id]; if (!c || !this.st.ac) return Promise.resolve(null);
+    const c = this.cues[id]; if (!c || !this.st.ac) return Promise.resolve(null); this.used.set(id, this.turn);
     if (!this.buf.has(id)) this.buf.set(id, fetch(this.base + c.file).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => this.st.ac.decodeAudioData(b)).catch(() => null)); return this.buf.get(id);
   }
   ready(...ids) { for (const p of ids) for (const i of p.endsWith('*') ? Object.keys(this.cues).filter(k => k.startsWith(p.slice(0, -1))) : [p]) this.get(i); }
-  forget(p) { for (const k of [...this.buf.keys()]) if (k.startsWith(p)) this.buf.delete(k); }
+  // another page lies open: a line that nobody asked for since the page before the last one is let go (unpacked, the whole poem would be 200 MB)
+  page() { this.turn++; for (const [k, n] of [...this.used]) if (n < this.turn - 1) { this.used.delete(k); this.buf.delete(k); } }
   // Say a cue, or some of its lines. on: { word: fn } calls back as that word is spoken ("word#2"
   // for its second time, end when it's over). quiet: a sound without words on the screen
   async say(id, { on = {}, quiet = false, vol = 1, rate = 1, lines = null, pan = 0, show = false } = {}) {

@@ -20,7 +20,7 @@ export const p2 = {
     const T = S.card(-1, { z: 0.40, a: KA }), tx = -0.70; S.put(T, [cut(rect(0.50, 0.024, tx, 0.235, 0.01), { t: 0.016, z: 0.02 }), cut(rect(0.44, 0.04, tx, 0.198), { z: 0.012 }), ...[-0.2, 0.2].map(x => cut(poly([[tx + x - 0.016, 0], [tx + x + 0.016, 0], [tx + x + 0.021, 0.2], [tx + x - 0.021, 0.2]]), { z: 0.014, t: 0.012 })), at(thing('bowl', 0.95), tx + 0.05, 0.257, 0.03), ...[[0.0, 0.05, 0.035], [0.1, 0.045, 0.033], [0.05, 0.078, 0.036]].map(([x, y, r]) => cut(circ(r, tx + x, 0.257 + y + 0.045), { z: 0.022 })), at(thing('mug', 0.7), tx - 0.15, 0.257, 0.03)]);
     S.put(T, chair(0.40).map(g => at(g, tx - 0.32, 0, -0.01)));
     // ---- your father, and the tongs behind his back
-    const M = S.card(1, { z: 0.15, a: KA }), X = 0.47, dh = 0.62, dad = S.put(M, S.person('dad-up', dh, { tint: ink.green }), { x: X }), N = 12, SL = 0.225, lo = 0.155, hi = 1.10, y0 = 0.245;
+    const M = S.card(1, { z: 0.15, a: KA }), X = 0.47, dh = 0.62, dad = S.put(M, new THREE.Group(), { x: X }), knees = S.body(dad, 'dad-up', dh, { tint: ink.green }), N = 12, SL = 0.225, lo = 0.155, hi = 1.10, y0 = 0.245;
     const tg = tongs({ n: N, L: SL, w: 0.024 }), G = new THREE.Group(); G.position.set(X + 0.004, y0, -0.020); (M.userData.soft).add(G); G.add(tg); const top = new THREE.Group(); G.add(top);
     const kid = S.person('kid-fly', 0.30, { tint: ink.red }), lean = new THREE.Group(); top.add(lean); kid.position.set(0, -0.13, 0.012); lean.add(kid); lean.position.z = 0.045;
     // ---- the tab in the floor. Red things are yours
@@ -32,10 +32,10 @@ export const p2 = {
       { const M = st.score, q = smooth(clamp01(g.t * 1.25)); M?.mix('p2', { vol: lerp(0.90, 0.50, q) * (1 - aloft) }, 0.15); M?.mix('p2up', { vol: 0.95 * q * (1 - aloft) }, 0.15); }
       const was = up; up = g.t; vy += ((up - was) / max(dt, 1e-3) - vy) * min(1, dt * 14); wob += (vy * 0.10 - wob) * min(1, dt * 9);
       bob = max(0, bob - dt * 1.6); hug = max(0, hug - dt * 2.4); const rest = 1 - smooth(clamp01(up * 6));
-      place(); top.position.y += rest * (0.010 * sin(t * 2.1) + 0.05 * bob * abs(sin(t * 9)));
+      const give = -dh * 0.8 * (0.06 * hug * abs(cos((1 - hug) * 9)) + 0.012 * bob); knees.dip(give); place(); top.position.y += rest * (0.010 * sin(t * 2.1) + 0.05 * bob * abs(sin(t * 9)) + give);
       // the higher, the further you lie back in the air
       const lie = smooth(clamp01((up - 0.42) / 0.5)) * state.lift; tilt += (lie * 1.12 - tilt) * min(1, dt * 7); lean.rotation.set(-tilt + sin(t * 1.7) * 0.05 * lie, 0, sin(t * 2.3) * 0.05 * rest + sin(t * 1.1) * 0.10 * lie + wob * 0.2);
-      dad.scale.y = 1 - 0.06 * hug * abs(cos((1 - hug) * 9)) - 0.012 * bob; tg.rotation.z = 0; gold += (smooth(clamp01((up - 0.45) / 0.4)) - gold) * min(1, dt * 3); void spin; void slow; void fast2;
+      tg.rotation.z = 0; gold += (smooth(clamp01((up - 0.45) / 0.4)) - gold) * min(1, dt * 3); void spin; void slow; void fast2;
       S.own = { ...LIGHT, sun: LIGHT.sun.map((x, i) => lerp(x, [1.95, 1.36, 0.70][i], gold)), sky: LIGHT.sky.map((x, i) => lerp(x, [0.52, 0.46, 0.42][i], gold)), bloom: 0.055 + 0.10 * gold, expo: 1.04 + 0.05 * gold };
     });
     // ---- the camera goes up with you

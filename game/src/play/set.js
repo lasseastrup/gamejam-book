@@ -59,6 +59,11 @@ export class Set3 {
       const q = k.th > Math.PI - 0.004 ? 1 : Math.max(0.03, Math.min(1, k.th / 1.5, 1.25 * v.lift)); for (const o of g.parts) o.scale.z = q;
     }; return g;
   }
+  // somebody who can bend the knees. Paper doesn't stretch, so it takes two cards: the legs stand still, and everything above the
+  // hem (a share of the height) slides down in front of them (what the legs have above the hem is cut narrower, so it never peeps out). to: a group, or a bent pair. .dip(y) moves the upper card
+  body(to, id, h, { hem = 0.395, ...o } = {}) {
+    const tops = []; for (const [g, half] of to.L ? [[to.L, -1], [to.R, 1]] : [[to, 0]]) { const legs = this.person(id, h, { ...o, half, below: h * (hem + 0.085), nip: h * hem }), top = this.person(id, h, { ...o, half, above: h * hem }); top.position.z = 0.010; g.add(legs, top); tops.push(top); to.parts?.push(legs, top); } return { tops, dip: y => { for (const t of tops) t.position.y = y; } };
+  }
   person(id, h, o = {}) { const f = figure(id, h, o); this.figs.add(id); this.ready.push(f.ready); this.press.push(f); return f; }
 
   // ---- things to take hold of
