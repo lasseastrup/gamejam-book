@@ -1,6 +1,6 @@
 game/assets/voice/auditions/
 __pycache__/
 .venv/
-game/tools/paint/guides/
-game/tools/paint/raw/
-game/tools/paint/sheets/
+first-version/tools/paint/guides/
+first-version/tools/paint/raw/
+first-version/tools/paint/sheets/
