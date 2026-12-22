@@ -85,6 +85,7 @@ They need the game served on port 8765, and Node with Playwright and a Chromium.
 | `node tools/check/words.mjs 5 7` | plays the given spreads by itself and lists what stands behind the floating words: a wall is fine, a face is not |
 | `node tools/check/reader.js 0 19` | a robot reads the book by hand: finds what a page waits for, takes hold of it on the screen, drags it. `W=844 H=390 TOUCH=1 SLOPPY=12` makes it a phone and a clumsy thumb. `-1 0` is the cover, `20 20` the end |
 | `node tools/check/thumbs.js 0 19` | the same, and says how low on the screen every drag starts |
+| `node tools/check/leaves.mjs` | opens, shuts and riffles the big book, and lists pages that go through the cover, the back or each other, or that jump |
 | `node tools/check/keys.mjs` | reads the whole book with nothing but the space bar |
 | `node tools/check/jumps.js 7 14` | picks fourteen pages from the list, each at a random moment of another page, and looks for anything left behind |
 

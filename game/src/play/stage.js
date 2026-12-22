@@ -136,7 +136,7 @@ export class Stage {
   // you blink, and some years have gone by: whatever stood on the table is something else
   async blink() { const L = this.gfx.look; if (this.blinking || L.lid > 0.02) return; this.blinking = true; await this.tween(0.20, p => { L.lid = p; }); await this.wait(0.12); await this.tween(0.52, p => { L.lid = 1 - p; }); L.lid = 0; await this.wait(0.35); this.blinking = false; }
   // fly to a place in the book by itself (wind, or starting in the middle)
-  async fly(to, d = 1.6, riffle = 1, e = smooth) { const a = this.book.at; if (riffle > 1) this.sfx(Math.abs(to - a) > 1.6 ? 'riffle' : 'leaf', { vol: 0.45 + 0.09 * Math.min(6, Math.abs(to - a)) }); this.flying = riffle > 1 && Math.abs(to - a) > 1.6; await this.tween(d, p => this.book.set(a + (to - a) * p, p < 1 ? riffle : 1), e); this.flying = false; }
+  async fly(to, d = 1.6, riffle = 1, e = smooth) { const a = this.book.at; if (riffle > 1) this.sfx(Math.abs(to - a) > 1.6 ? 'riffle' : 'leaf', { vol: 0.45 + 0.09 * Math.min(6, Math.abs(to - a)) }); this.flying = riffle > 1 && Math.abs(to - a) > 1.6; const w = (riffle - 1) * Math.min(1, 0.34 + 0.22 * Math.abs(to - a)); await this.tween(d, p => this.book.set(a + (to - a) * p, 1 + w * Math.min(1, p * 4, (1 - p) * 4)), e); this.flying = false; }
 
   // ---- to another page, from the list
   // Whatever was going on is over, and nothing that was still waiting for something ever goes on

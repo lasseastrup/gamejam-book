@@ -75,19 +75,23 @@ export class Book {
     if (w > 1) { over[0] = clamp01(at + 1); over[L - 1] = clamp01(at - K + 1); }
     const nl = over.filter(p => p >= 1).length, nr = over.filter(p => p <= 0).length, open0 = clamp01(at + 1), open1 = 1 - clamp01(at - K + 1);
     const k = Math.min(K - 1, Math.floor(at + 1e-9)), p = clamp01(at - k), psi = k < 0 ? lerp(0, this.tilt(0), p) : k === K - 1 ? lerp(this.tilt(k), 0, p) : lerp(this.tilt(k), this.tilt(k + 1), p);
+    const hb = BOARD + this.total, b = 1 - open1, A0 = PI * open0, Fy = lerp(hb, BOARD, soft(open0)), Ab = PI * b, By = lerp(0, hb + BOARD, soft(b));
+    // Paper never goes through paper. A page in the air stays inside the cover, below the page before it, and above the pile it comes from: when the cover comes down, it takes them all with it
+    const asin = x => Math.asin(Math.max(-1, Math.min(1, x))), fly = over.map((q, j) => q > 0 && q < 1 ? this.angle(j - 1, q) : null), thin = LEAF / PW;
+    let cap = Math.min(PI - asin((BOARD + nl * STEP - lerp(gut, BOARD + nl * STEP, soft(1 - open1))) / PW), A0 - asin((LEAF * 0.75 + (G - Fy) * Math.cos(A0)) / PW)), low = Math.max(asin((BOARD + nr * STEP - lerp(gut, BOARD + nr * STEP, soft(1 - open0))) / PW), Ab + asin((LEAF * 0.75 + BOARD - (G - By) * Math.cos(Ab)) / PW));
+    for (let j = L - 1; j >= 0; j--) if (fly[j] !== null) { fly[j] = low = Math.max(fly[j], low); low += thin; }
+    for (let j = 0; j < L; j++) if (fly[j] !== null) { fly[j] = cap = Math.min(fly[j], cap); cap -= thin; }
     const ang = []; let li = 0;
     for (let j = 0; j < L; j++) {
       const m = this.leaves[j], [ox, oz] = m.userData.off, q = over[j]; m.position.z = oz;
-      if (q > 0 && q < 1) { const a = this.angle(j - 1, q); ang[j] = a; this.lay(m, 0, G - LEAF / 2 * Math.abs(Math.cos(a)), a); m.position.z = oz; continue; }
+      if (fly[j] !== null) { const a = fly[j]; ang[j] = a; this.lay(m, 0, G - LEAF / 2 * Math.abs(Math.cos(a)), a); m.position.z = oz; continue; }
       const left = q >= 1, n = left ? nl : nr, i = left ? ++li : L - j, f = i / n;                       // i: which one from the bottom
       const inner = lerp(BOARD, gut, Math.pow(f, 0.8)), full = BOARD + i * STEP, flat = soft(left ? 1 - open1 : 1 - open0);   // shut, the pile lies level
       const y0 = lerp(inner, full, flat), a = Math.asin((full - y0) / PW); ang[j] = left ? PI + psi : psi;
       this.lay(m, ox, y0 - LEAF / 2, left ? PI - a : a); m.position.z = oz;
     }
     // boards. The front one opens with leaf 0; at the end the back one comes over
-    const hb = BOARD + this.total, F = this.front, b = 1 - open1;
-    F.position.set(0, lerp(hb, BOARD, soft(open0)), 0); F.rotation.set(0, 0, PI * open0);
-    this.back.position.set(0, lerp(0, hb + BOARD, soft(b)), 0); this.back.rotation.set(0, 0, PI * b);
+    const F = this.front; F.position.set(0, Fy, 0); F.rotation.set(0, 0, A0); this.back.position.set(0, By, 0); this.back.rotation.set(0, 0, Ab);
     // the spine: a strip of cloth from the lower board up to the hinge of the upper one
     const sp = this.spine, up = b > 0 ? this.back.position.y : F.position.y;
     sp.visible = up > BOARD * 1.5; sp.scale.x = up / (this.total + BOARD * 2); sp.position.set(b > 0 ? 0.02 : 0, 0, 0); sp.rotation.z = PI / 2;
