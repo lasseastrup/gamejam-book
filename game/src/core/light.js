@@ -97,8 +97,8 @@ export class Light {
     const bk = 0.24; U.uBounce.value.setRGB(l.sky.r * bk + l.sun.r * 0.11, l.sky.g * bk + l.sun.g * 0.105, l.sky.b * bk + l.sun.b * 0.10);
     const lp = l.lamp; U.uLampOn.value = lp > 0.003 ? 1 : 0; U.uLampPos.value.copy(l.lampAt); g.lampAim.copy(l.lampAim); U.uLampColor.value.copy(l.lampCol).multiplyScalar(lp * (1 + this.flicker));
     g.sky.material.uniforms.uGain.value.copy(l.room).multiplyScalar(0.8); U.uEnvGain.value = (l.room.r + l.room.g + l.room.b) / 3 * 0.8 + 0.02;
-    // the room as ultra shows it (view.js): the garden behind the glass is as bright as the day out there, the lamp reaches the walls a little
-    U.uViewIn.value.copy(l.room).multiplyScalar(0.8); U.uViewOut.value.setRGB(l.sky.r * 0.9 + l.sun.r * 0.35, l.sky.g * 0.9 + l.sun.g * 0.35, l.sky.b * 0.9 + l.sun.b * 0.35).multiplyScalar(0.9 - 0.5 * l.lamp); U.uViewLamp.value.copy(l.lampCol).multiplyScalar(lp * 0.012);
+    // the room as ultra shows it (view.js): the garden behind the glass is as bright as the day out there, and after dark a good deal darker than the paper, moon or not; the lamp reaches the walls a little
+    U.uViewIn.value.copy(l.room).multiplyScalar(0.8); { const w = 0.06 + 0.29 * clamp01((l.sun.r / Math.max(l.sun.b, 1e-4) - 0.6) / 0.4); U.uViewOut.value.setRGB(l.sky.r * 0.9 + l.sun.r * w, l.sky.g * 0.9 + l.sun.g * w, l.sky.b * 0.9 + l.sun.b * w).multiplyScalar(0.9 - 0.5 * l.lamp); } U.uViewOut.value.multiplyScalar(0.4 + 0.6 * smooth(clamp01(U.uViewOut.value.g / 0.35))); U.uViewLamp.value.copy(l.lampCol).multiplyScalar(lp * 0.012);
     U.uCookie.value.x = l.leaf; g.look.air = l.air; g.look.expo = l.expo; g.look.bloom = l.bloom; g.look.vig = l.vig; g.look.sat = l.sat;
   }
   tick(dt) { this.t += dt; U.uCookie.value.z = this.t; U.uTime.value = this.t; }

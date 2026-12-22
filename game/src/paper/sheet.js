@@ -27,6 +27,27 @@ class Buf {
   }
 }
 
+// How finely curves are cut. For ultra so finely that nobody finds a corner in them, not even in 4K (stage.js)
+export const knife = { fine: () => false };
+const NEAR = 0.0002;                          // that far a corner may stand off its curve then
+// An outline is a row of points. Where it turns a little, and again and again the same way, a curve was meant, and it gets more of them.
+// Corners stay corners, and a single bend stays a bend.
+function round(ring) {
+  const n = ring.length; if (n < 7) return ring;
+  const E = ring.map((p, i) => { const q = ring[(i + 1) % n]; return [q.x - p.x, q.y - p.y]; }), L = E.map(e => Math.hypot(...e)), W = new Float32Array(n), run = new Uint16Array(n);
+  for (let i = 0; i < n; i++) { const h = (i + n - 1) % n, a = E[h], b = E[i], w = Math.atan2(a[0] * b[1] - a[1] * b[0], a[0] * b[0] + a[1] * b[1]); W[i] = Math.abs(w) > 1e-4 && Math.abs(w) < 0.46 && Math.max(L[h], L[i]) < 2.6 * Math.min(L[h], L[i]) ? w : 0; }
+  for (let i = 0; i < n; i++) if (W[i]) { let k = 1; for (let j = 1; j < 3 && W[(i + j) % n] * W[i] > 0; j++) k++; for (let j = 1; j < 3 && W[(i + n - j) % n] * W[i] > 0; j++) k++; run[i] = k; }
+  const out = [], turn = ([x, y], w) => [x * Math.cos(w) - y * Math.sin(w), x * Math.sin(w) + y * Math.cos(w)];
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n, p = ring[i], q = ring[j], l = L[i], A = run[i] > 2, B = run[j] > 2; out.push(p); if (!A && !B) continue;
+    // which way the curve goes at each end, as an angle to the straight line between them
+    let a = A ? -W[i] * L[(i + n - 1) % n] / (L[(i + n - 1) % n] + l) : 0, b = B ? W[j] * L[j] / (L[j] + l) : 0; if (!A) a = -b; if (!B) b = -a; if (a * b > 0) continue;
+    const k = Math.min(16, Math.ceil(Math.sqrt(l * (Math.abs(a) + Math.abs(b)) / 8 / NEAR))), s = turn(E[i], a), e = turn(E[i], b);
+    for (let m = 1; m < k; m++) { const t = m / k, u = t * t, v = u * t, h0 = v - 2 * u + t, h1 = v - u, h = 3 * u - 2 * v; out.push(new THREE.Vector2(p.x + E[i][0] * h + s[0] * h0 + e[0] * h1, p.y + E[i][1] * h + s[1] * h0 + e[1] * h1)); }
+  }
+  return out;
+}
+
 // A flat piece. o: t thickness, color, back (colour of the other side), thin
 // (1 = card, more lets more light through), flat (too thin to have an edge),
 // seg (curve steps), max (cut into
@@ -37,7 +58,7 @@ export function cut(shape, o = {}) {
   for (const s of Array.isArray(shape) ? shape : [shape]) {
     const { shape: outer, holes } = s.extractPoints(o.seg ?? 10);
     const clean = r => { const q = r.filter((p, i) => p.distanceTo(r[(i + 1) % r.length]) > 1e-5); return q; };
-    let ring = clean(outer), hs = holes.map(clean).filter(h => h.length > 2);
+    let ring = clean(outer), hs = holes.map(clean).filter(h => h.length > 2); if (knife.fine()) { ring = round(ring); hs = hs.map(round); }
     if (THREE.ShapeUtils.isClockWise(ring)) ring.reverse();
     hs = hs.map(h => THREE.ShapeUtils.isClockWise(h) ? h : h.reverse());
     let pts = [ring, ...hs].flat(), tri = THREE.ShapeUtils.triangulateShape(ring, hs);

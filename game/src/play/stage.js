@@ -14,6 +14,7 @@ import { Voice, Words } from './voice.js';
 import { Mic, Yours, route } from './mic.js';
 import { Set3 } from './set.js';
 import { figures } from '../paper/figure.js';
+import { knife } from '../paper/sheet.js';
 
 const HINT = 30, gv = new THREE.Vector3(), gd = new THREE.Vector3();
 // the whole book, to turn a page by
@@ -21,7 +22,7 @@ export const WHOLE = { p: [0.12, 2.3, 2.95], t: [0.04, 0.2, 0.0], fov: 34, ap: 0
 export class Stage {
   constructor({ canvas, words, ui, tier, params }) {
     this.q = params; this.fast = params.get('fast') ? +params.get('fast') : 0; this.auto = params.has('auto'); this.ui = ui;
-    figures.max = tier < 2 ? 704 : 0; this.gfx = new Gfx(canvas, tier); figures.fine = () => !!this.gfx.t.ultra; figures.swap = (t, f) => (this.gfx.jobs ??= []).push(() => { f(); if (t.image) this.gfx.r.initTexture(t); }); this.words = new Words(words); this.gfx.where = () => this.words.where(); this.voice = new Voice(this); this.mic = new Mic(this); this.yours = new Yours(this, ui.yours); this.hands = new Hands(canvas, this.gfx.cam); this.eyes = new Eyes(this.gfx, this.hands); this.eyes.tilt = this.tilt = new Tilt(this.hands);
+    figures.max = tier < 2 ? 704 : 0; this.gfx = new Gfx(canvas, tier); knife.fine = figures.fine = () => !!this.gfx.t.ultra; figures.swap = (t, f) => (this.gfx.jobs ??= []).push(() => { f(); if (t.image) this.gfx.r.initTexture(t); }); this.words = new Words(words); this.gfx.where = () => this.words.where(); this.voice = new Voice(this); this.mic = new Mic(this); this.yours = new Yours(this, ui.yours); this.hands = new Hands(canvas, this.gfx.cam); this.eyes = new Eyes(this.gfx, this.hands); this.eyes.tilt = this.tilt = new Tilt(this.hands);
     this.hands.taps.push(p => this.tapped(p)); this.waits = new Set(); this.tweens = new Set(); this.t = 0; this.ts = 0; this.time = 1; this.sets = []; this.hour = 6.6; this.own = null; this.lit = blankLight(); this.la = blankLight(); this.lb = blankLight(); this.talking = false; this.said = 0; this.quiet = 0; this.every = []; this.era = 0;
   }
   async load(spreads, title) {

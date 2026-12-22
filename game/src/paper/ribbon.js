@@ -57,7 +57,7 @@ export class Coil extends Strip {
     const s = [0]; for (let i = 1; i < tail.length; i++) s.push(s[i - 1] + hypot(tail[i][0] - tail[i - 1][0], tail[i][1] - tail[i - 1][1])); const T = s[s.length - 1]; super(n, T + PI * R * R / pitch, { deep, t: 0.013, ...o });
     Object.assign(this, { R1: R, R, pitch, line: tail, s, T, w1, tip: [0, 0, 0], high: deep / 2 });
     // it stands on a round of dark red, so no white looks up between its turns
-    this.foot = piece(cut(circ(1, 0, 0), { t: 0.002, color: 0x6d120d, max: 2 }), { noShadow: true }); this.foot.position.z = 0.0015; this.foot.userData.noCheck = true; this.g.add(this.foot); this.draw(0);
+    this.foot = piece(cut(circ(1, 0, 0), { t: 0.002, color: 0x6d120d, max: 2, seg: 44 }), { noShadow: true }); this.foot.position.z = 0.0015; this.foot.userData.noCheck = true; this.g.add(this.foot); this.draw(0);
   }
   at(q) { const S = this.s, l = this.line; q = max(0, min(this.T, q)); let i = 1; while (i < S.length - 1 && S[i] < q) i++; const k = (q - S[i - 1]) / max(1e-9, S[i] - S[i - 1]), a = l[i - 1], b = l[i]; return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, atan2(b[1] - a[1], b[0] - a[0])]; }
   // out: how much of the tail is out, 0..1. high: how high the hand holds its end

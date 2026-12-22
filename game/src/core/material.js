@@ -270,7 +270,7 @@ void main() {
     lit += uSunColor * sh * mix(through * max(-ngl, 0.0) * 1.0, alb * wrap, face);
     // what gets through a sheet in the way
 #ifdef ULTRA
-    { vec2 f = (uFluxVP * vec4(vP, 1.0)).xy * 0.5 + 0.5; vec4 b = textureLod(uFluxA, f, 0.0); b.rgb *= b.rgb; lit += uSunColor * (1.0 - sh) * alb * pow(b.rgb, vec3(1.35)) * b.a * 0.16; }      // and that is its own colour
+    { vec2 f = (uFluxVP * vec4(vP, 1.0)).xy * 0.5 + 0.5; float turn = spin(61.7); vec3 got = vec3(0.0); for (int i = 0; i < 4; i++) { vec4 b = textureLod(uFluxA, f + ring(i, 4.0, turn) * 0.0055, 0.0); got += pow(b.rgb * b.rgb, vec3(1.35)) * b.a; } lit += uSunColor * (1.0 - sh) * alb * got * 0.04; }      // and that is its own colour, with soft edges like a shadow's
 #else
     lit += uSunColor * (1.0 - sh) * alb * 0.035;
 #endif
