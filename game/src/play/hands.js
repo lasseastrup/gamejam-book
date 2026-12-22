@@ -4,12 +4,13 @@
 // pages and wheels all follow the hand exactly, and never jump.
 import * as THREE from 'three';
 
-const v = new THREE.Vector3(), NEAR = 46;          // a finger is never more precise than this (screen pixels)
+const v = new THREE.Vector3(), v2 = new THREE.Vector2(), NEAR = 46;          // a finger is never more precise than this (screen pixels)
 export class Grab {
   // at(t): where the handle is (world). spots: other places to take hold of it (default: the handle)
   // drag: [dx, dy, len] in the screen (y down), len a share of its height for the whole way
   // reach: size of the thing in the world. min, max: how far it goes. free: a wheel, no ends
   // rest: 'stay' | 'back' (springs home) | array of places it settles at | function(t, speed) -> goal
+  // take(hands): somebody takes hold of it. Called before anything is measured, so it can still say on which side, or where along its edge
   constructor(o) { Object.assign(this, { t: 0, min: 0, max: 1, reach: 0.12, rest: 'stay', on: false, weight: 0.09, stiff: 60, damp: 11, v: 0, goal: null, held: false, wide: 1, idle: 0, isGrab: true, lure: 0 }, o); }
   move(t) { const u = this.free ? t : Math.max(this.min, Math.min(this.max, t)); const d = u - this.t; this.t = u; if (d) this.set?.(u, d); }
 }
@@ -29,6 +30,9 @@ export class Hands {
   screen(p, out = new THREE.Vector2()) { v.copy(p).project(this.cam); return out.set((v.x * 0.5 + 0.5) * this.w, (0.5 - v.y * 0.5) * this.h); }
   size(p, r) { const d = v.copy(p).sub(this.cam.position).length(); return r / (d * Math.tan(this.cam.fov * Math.PI / 360)) * this.h / 2; }       // world size in pixels there
 
+  // which of the places along an edge is under the finger
+  along(at, a, b, n = 24) { const s = new THREE.Vector2(); let best = a, bd = Infinity; for (let i = 0; i <= n; i++) { const z = a + (b - a) * i / n; this.screen(at(z), s); const d = Math.hypot(s.x - this.p.x, s.y - this.p.y); if (d < bd) { bd = d; best = z; } } return best; }
+
   near(slack = 1.25) {
     let best = null, bd = Infinity; const s = new THREE.Vector2();
     for (const g of this.grabs) {
@@ -41,12 +45,12 @@ export class Hands {
     return best;
   }
   take() {
-    const g = this.near(); if (!g) return; this.held = g; g.held = true; g.v = 0; g.t0 = g.t; g.idle = 0; g.goal = null; const h = this.screen(g.at(g.t)); this.off = { x: this.p.x - h.x, y: this.p.y - h.y };
+    const g = this.near(); if (!g) return; this.held = g; g.held = true; g.v = 0; g.t0 = g.t; g.idle = 0; g.goal = null; g.take?.(this); const h = this.screen(g.at(g.t)); this.off = { x: this.p.x - h.x, y: this.p.y - h.y };
     if (g.centre) { const c = this.screen(g.centre()); this.la = Math.atan2(this.p.y - c.y, this.p.x - c.x); }
     // a pull across the screen always fits in what is left of the screen
     if (g.drag) { const [dx, dy, L] = g.drag, side = (d, a, b) => d > 0 ? (b - a) / d : d < 0 ? a / -d : Infinity, room = 0.92 * Math.min(side(dx, this.p.x, this.w), side(dy, this.p.y, 0.955 * this.h));      // never all the way to the bottom: that strip belongs to the phone
       this.len = Math.min(L * this.h, Math.max(room, 0.07 * this.h) / Math.max(0.2, g.max - g.t)); }
-    this.cv.style.cursor = 'grabbing'; g.take?.();
+    this.cv.style.cursor = 'grabbing';
   }
   drop() { const g = this.held; if (!g) return; this.held = null; g.held = false; g.goal = typeof g.rest === 'function' ? g.rest(g.t, g.v) : g.rest === 'back' ? g.home ?? g.min : Array.isArray(g.rest) ? settle(g) : null; g.drop?.(g.t, g.v); }
 
@@ -71,12 +75,23 @@ export class Hands {
       }
     }
   }
-  // the position whose handle is nearest the finger, looking outwards from where it is now
+  // Where a thing is when a finger that holds it is at (x, y). Its handle can only go along one line on the screen. If that line is straight, the thing is wherever the handle comes nearest to the finger.
+  // But what turns over goes round in a high bow, and hardly anybody follows that: a finger goes straight across. So under the bow the thing is right above the finger, and on the bow or outside of it
+  // right at the finger. Between the two one becomes the other, so whatever way the finger goes, the thing goes with it and never jumps
   solve(g, x, y) {
-    const s = new THREE.Vector2(), d = t => { this.screen(g.at(t), s); return (s.x - x) ** 2 + (s.y - y) ** 2; }, lo = g.free ? g.t - 1 : g.min, hi = g.free ? g.t + 1 : g.max, n = 28; let bt = g.t, bd = d(g.t), span = (hi - lo) / n;
-    for (let i = 0; i <= n; i++) { const t = lo + span * i, e = d(t) + (t - g.t) ** 2 * 4; if (e < bd) { bd = e; bt = t; } }
-    for (let k = 0; k < 7; k++) { span *= 0.5; for (const t of [bt - span, bt + span]) if (t >= lo && t <= hi) { const e = d(t); if (e < bd) { bd = e; bt = t; } } }
-    return bt;
+    const n = 60, lo = g.free ? g.t - 1 : g.min, hi = g.free ? g.t + 1 : g.max, X = LX, Y = LY; if (!(hi > lo)) return lo;
+    for (let i = 0; i <= n; i++) { this.screen(g.at(lo + (hi - lo) * i / n), v2); X[i] = v2.x; Y[i] = v2.y; }
+    // nearest
+    let bd = Infinity, near = g.t; for (let i = 0; i < n; i++) { const dx = X[i + 1] - X[i], dy = Y[i + 1] - Y[i], l = dx * dx + dy * dy, s = l > 1e-9 ? clamp01(((x - X[i]) * dx + (y - Y[i]) * dy) / l) : 0, t = lo + (hi - lo) * (i + s) / n, d = (X[i] + dx * s - x) ** 2 + (Y[i] + dy * s - y) ** 2 + (t - g.t) ** 2 * 4; if (d < bd) { bd = d; near = t; } }
+    // the part of the line where something moves, and how high it bows over the straight way from its beginning to its end
+    let a = 0, b = n; while (a < n && Math.hypot(X[a + 1] - X[0], Y[a + 1] - Y[0]) < 1) a++; while (b > a && Math.hypot(X[b - 1] - X[n], Y[b - 1] - Y[n]) < 1) b--; const ux = X[b] - X[a], uy = Y[b] - Y[a], L = Math.hypot(ux, uy); if (b - a < 3 || L < 8) return near;
+    const along = (px, py) => ((px - X[a]) * ux + (py - Y[a]) * uy) / L, off = (px, py) => ((py - Y[a]) * ux - (px - X[a]) * uy) / L; let top = 0, way = 0; for (let i = a; i <= b; i++) { const o = off(X[i], Y[i]); if (Math.abs(o) > Math.abs(top)) top = o; if (i > a) way += Math.hypot(X[i] - X[i - 1], Y[i] - Y[i - 1]); }
+    const bow = step01((Math.abs(top) / L - 0.12) / 0.16); if (bow === 0) return near; const side = Math.sign(top);
+    // how far along each place is: never backwards, even where the line leans out over its ends
+    let m = 0; for (let i = a; i <= b; i++) LM[i] = m = Math.max(m, along(X[i], Y[i])); m = L; for (let i = b, w = way; i >= a; i--) { m = Math.min(m, along(X[i], Y[i])); LM[i] = 0.75 * clamp01((LM[i] + m) / 2 / L) + 0.25 * w / way; if (i > a) w -= Math.hypot(X[i] - X[i - 1], Y[i] - Y[i - 1]); } LM[a] = 0; LM[b] = 1;
+    const f = clamp01(along(x, y) / L); let i = a; while (i < b - 1 && LM[i + 1] < f) i++; const s = clamp01((f - LM[i]) / Math.max(1e-6, LM[i + 1] - LM[i])), above = lo + (hi - lo) * (i + s) / n, high = side * (off(X[i], Y[i]) + (off(X[i + 1], Y[i + 1]) - off(X[i], Y[i])) * s);
+    return near + (above - near) * bow * (1 - step01((side * off(x, y) / Math.max(high, 0.05 * L) - 0.78) / 0.2));
   }
 }
+const LX = new Float64Array(61), LY = new Float64Array(61), LM = new Float64Array(61), clamp01 = x => Math.max(0, Math.min(1, x)), step01 = x => { x = clamp01(x); return x * x * (3 - 2 * x); };
 const settle = g => { const t = g.t + g.v * 0.12; return g.rest.reduce((a, b) => Math.abs(b - t) < Math.abs(a - t) ? b : a); };

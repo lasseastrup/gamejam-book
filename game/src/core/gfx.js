@@ -334,6 +334,7 @@ export class Gfx {
     this.sunAt = new THREE.Vector3(0, 0.3, 0); this.sunWide = 2.15; this.lampAim = new THREE.Vector3(0, 0, 0);
     this.focus = 3; this.aperture = 0; this.nearK = 1; this.time = 0;
     this.look = { air: 1, expo: 1, sat: 1.04, contrast: 0.22, grain: 0.035, vig: 0.42, bloom: 0.055, shadow: new THREE.Color(0.97, 1.0, 1.05), high: new THREE.Color(1.02, 1.0, 0.97), lid: 0, fade: 0, soft: 0, dream: 0, specs: null, wet: 0, bleed: 1.15, radius: 0.5 };
+    this.others = [];                  // whoever else looks different in ultra
     this.list = []; this.quadScene = new THREE.Scene(); this.quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false; this.quadScene.add(this.quad);
     const q = (frag, u, defines = {}) => new THREE.ShaderMaterial({ vertexShader: FULL_VERT, fragmentShader: frag, defines, depthTest: false, depthWrite: false, blending: THREE.NoBlending,
@@ -355,7 +356,7 @@ export class Gfx {
     // the paper's grain, made once
     const f = new THREE.WebGLRenderTarget(512, 512, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping });
     f.texture.anisotropy = Math.min(8, r.capabilities.getMaxAnisotropy());
-    this.pass(this.m.fiber, f); U.uFiber.value = f.texture;
+    this.once(this.m.fiber, f); U.uFiber.value = f.texture;
     this.stamp = new THREE.WebGLRenderTarget(64, 36, { depthBuffer: false, generateMipmaps: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); this.stampBuf = new Uint8Array(64 * 36 * 4); this.behind = null; this.where = null;
     // the room far behind everything
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(30, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false,
@@ -366,15 +367,23 @@ export class Gfx {
   }
 
   pass(mat, target) { this.quad.material = mat; this.r.setRenderTarget(target); this.r.render(this.quadScene, this.quadCam); }
+  ask(mat) { this.quad.material = mat; this.r.compile(this.quadScene, this.quadCam); }
+  // something that is drawn a single time: its program is asked for now, and it is drawn just before the next picture
+  once(mat, target, done) { this.ask(mat); (this.firsts ??= []).push(() => { this.pass(mat, target); done?.(); }); }
 
+  // what a quality changes in the programs themselves
+  dress(t) {
+    const def = (m, o) => { if (Object.keys(o).some(k => m.defines[k] !== o[k])) { Object.assign(m.defines, o); m.needsUpdate = true; } }, sky = this.sky.material, u = !!t.ultra;
+    setTaps(t.block, t.soft, u); def(this.m.gi, { DIRS: t.dirs, STEPS: t.steps }); def(this.m.dof, { TAPS: t.dof }); def(this.m.air, { AIR: t.air });
+    if (u !== (sky.defines?.ULTRA !== undefined)) { sky.defines = u ? { ULTRA: '' } : {}; sky.needsUpdate = true; } this.others.forEach(f => f(u));
+  }
   setTier(i) {
     const r = this.r, was = this.t;
     this.tier = Math.max(0, Math.min(TIERS.length - 1, i)); const t = this.t = TIERS[this.tier];
-    setTaps(t.block, t.soft, !!t.ultra); if (!!t.ultra !== !!was?.ultra) { this.sky.material.defines = t.ultra ? { ULTRA: '' } : {}; this.sky.material.needsUpdate = true; this.view?.dispose(); this.view = t.ultra ? new View(this, 'assets/room/view.webp') : null;
+    this.dress(t); if (!!t.ultra !== !!was?.ultra) { this.view?.dispose(); this.view = t.ultra ? new View(this, 'assets/room/view.webp') : null;
       // a screen that can show deeper reds than most gets them
       const gl = r.getContext(); if ('drawingBufferColorSpace' in gl) { const p3 = !!t.ultra && matchMedia('(color-gamut: p3)').matches; gl.drawingBufferColorSpace = p3 ? 'display-p3' : 'srgb'; this.wide = p3 && gl.drawingBufferColorSpace === 'display-p3'; } }
     if (t.ultra && !this.x) { this.x = new Ultra(this, this.q); const F = this.m.final; this.m.finalU = this.q(FINAL_FRAG, { uVel: null, uTile: null, uDust: null, uShut: 0, uWide: 0, uCrisp: 0.35, uTurn: 0 }, { ULTRA: '', SQ }); Object.assign(this.m.finalU.uniforms, F.uniforms); } if (!t.ultra && was?.ultra) { this.x.dispose(); this.x = null; this.sunRT2?.dispose(); this.sunRT2 = null; this.m.air.uniforms.uTurn.value = 0; U.uFrame.value = 0; }
-    const def = (m, o) => { if (Object.keys(o).some(k => m.defines[k] !== o[k])) { Object.assign(m.defines, o); m.needsUpdate = true; } }; def(this.m.gi, { DIRS: t.dirs, STEPS: t.steps }); def(this.m.dof, { TAPS: t.dof }); def(this.m.air, { AIR: t.air });
     const shadow = n => {
       const d = new THREE.DepthTexture(n, n, THREE.UnsignedIntType); d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter;
       const rt = new THREE.WebGLRenderTarget(n, n, { type: HALF, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: d, generateMipmaps: false });
@@ -427,7 +436,7 @@ export class Gfx {
 
   render(dt = 0) {
     const r = this.r, s = this.scene, c = this.cam, L = this.look, M = this.m; this.time += dt;
-    s.updateMatrixWorld(); c.updateMatrixWorld(); c.updateProjectionMatrix();
+    if (this.firsts) { this.firsts.forEach(f => f()); this.firsts = null; } s.updateMatrixWorld(); c.updateMatrixWorld(); c.updateProjectionMatrix();
     this.list.length = 0;
     s.traverseVisible(o => { if (o.isMesh && o.material.userData?.pair) this.list.push([o, o.material]); });
     if (this.x) { this.x.render(dt); this.fresh = false; return; }
@@ -475,18 +484,38 @@ export class Gfx {
     this.pass(last, null);
     if (!this.peeking && (this.peekAt = (this.peekAt ?? 0) - Math.max(dt, 0.016)) <= 0) this.peek(last);
   }
+  // The kinds of programs a sheet of paper is drawn with, and a list of meshes that wear one of them for as long as f takes
+  kinds(t = this.t) { return t.ultra ? ['depth', 'vel', 'flux', null] : ['depth', 'pre', null]; }
+  wear(L, kind, f) { const was = L.map(o => o.material); L.forEach(o => { const p = o.material.userData.pair; if (kind && p) o.material = p[kind]; }); try { f(); } finally { L.forEach((o, i) => { o.material = was[i]; }); } }
+  get eye() { return this.warmCam ??= (() => { const c = new THREE.PerspectiveCamera(); c.layers.enableAll(); return c; })(); }
+  built() { return this.r.info.programs.every(p => p.isReady()); }
+  // Every program the picture needs, handed over at once: the browser builds them side by side, and the page goes on meanwhile. Left to itself it
+  // builds each one when it is first drawn, one after the other, and everything stands still until the last is done: on some computers that takes very long.
+  // tier: for another quality than this one, before going there. on(k): how far it is, 0..1
+  async build(tier = this.tier, on) {
+    const r = this.r, M = this.m, t = TIERS[tier]; for (const o of this.soon ?? []) if (!o.alive()) this.soon.delete(o);
+    this.dress(t); try {
+      for (const root of [this.scene, ...[...this.soon ?? []].map(o => o.root)]) { const L = []; root.traverse(o => { if (o.isMesh && o.material) L.push(o); }); for (const kind of this.kinds(t)) this.wear(L, kind, () => r.compile(root, this.eye, this.scene)); }
+      for (const m of t.ultra ? [...Object.values(this.x.m), M.blur, M.down, M.up, M.tent, M.air, M.finalU] : [M.gi, M.blur, M.down, M.up, M.dof, M.tent, M.air, M.final]) this.ask(m);
+    } finally { this.dress(this.t); }
+    for (const t0 = performance.now(); ;) { const P = r.info.programs, n = P.filter(p => p.isReady()).length; on?.(n / P.length); if (n === P.length || performance.now() - t0 > 90000) return; await new Promise(f => setTimeout(f, 25)); }
+  }
+  // To another quality without standing still: its programs first, beside the picture that is running
+  async change(tier) { if (this.changing) return; this.changing = true; try { await this.build(tier); } finally { this.changing = false; } if (!TIERS[tier].ultra) this.budget = undefined; this.setTier(tier); }
+
   // What comes next is handed to the graphics card in the quiet moments, a little in every frame: its programs, its pictures, its paper.
   // By the time a hand takes hold of the page nothing is missing any more. alive: is it still wanted?
   warm(root, alive = () => true) {
     const M = [], T = new Set(), r = this.r, q = this.jobs ??= []; root.traverse(o => { if (!o.isMesh || !o.material?.uniforms) return; M.push(o); for (const u of Object.values(o.material.uniforms)) if (u.value?.isTexture && !u.value.isRenderTargetTexture && !u.value.isDepthTexture && u.value.image) T.add(u.value); });
-    const cam = this.warmCam ??= (() => { const c = new THREE.PerspectiveCamera(); c.layers.enableAll(); return c; })(), tiny = this.tiny ??= new THREE.WebGLRenderTarget(4, 4, { type: HALF, depthBuffer: true, generateMipmaps: false }), job = f => q.push(() => { if (alive()) f(); });
-    const dress = (L, kind, f) => { const was = L.map(o => o.material); L.forEach(o => { const p = o.material.userData.pair; if (kind && p) o.material = p[kind]; }); try { f(); } finally { L.forEach((o, i) => { o.material = was[i]; }); } };
-    for (const kind of this.t.ultra ? ['depth', 'vel', 'flux', null] : ['depth', 'pre', null]) job(() => dress(M, kind, () => r.compile(root, cam, this.scene)));
+    const cam = this.eye, tiny = this.tiny ??= new THREE.WebGLRenderTarget(4, 4, { type: HALF, depthBuffer: true, generateMipmaps: false }), job = (f, after = false) => q.push(Object.assign(() => { if (alive()) f(); }, { after }));
+    for (let k = 0; k < 4; k++) job(() => { const K = this.kinds(); if (k < K.length) this.wear(M, K[k], () => r.compile(root, cam, this.scene)); });
+    const S = this.soon ??= new Set(); for (const o of S) if (o.root === root || !o.alive()) S.delete(o); S.add({ root, alive });        // the pages beside the book: a change of quality is for them too
     for (const t of T) job(() => r.initTexture(t));
-    const size = g => { let n = g.index?.array.byteLength ?? 0; for (const k in g.attributes) n += g.attributes[k].array?.byteLength ?? 0; return n; }; let L = [], n = 0; const flush = () => { if (!L.length) return; const l = L; L = []; n = 0; job(() => dress(l, this.t.ultra ? 'vel' : 'pre', () => { r.setRenderTarget(tiny); for (const o of l) { const v = o.visible, f = o.frustumCulled, k = o.children; o.visible = true; o.frustumCulled = false; o.children = []; r.render(o, cam); o.visible = v; o.frustumCulled = f; o.children = k; } r.setRenderTarget(null); })); };
+    const size = g => { let n = g.index?.array.byteLength ?? 0; for (const k in g.attributes) n += g.attributes[k].array?.byteLength ?? 0; return n; }; let L = [], n = 0; const flush = () => { if (!L.length) return; const l = L; L = []; n = 0; job(() => this.wear(l, this.t.ultra ? 'vel' : 'pre', () => { r.setRenderTarget(tiny); for (const o of l) { const v = o.visible, f = o.frustumCulled, k = o.children; o.visible = true; o.frustumCulled = false; o.children = []; r.render(o, cam); o.visible = v; o.frustumCulled = f; o.children = k; } r.setRenderTarget(null); }), true); };
     for (const o of M) { L.push(o); n += size(o.geometry); if (n > 4e5 || L.length > 9) flush(); } flush();
   }
-  work(ms = 2.5) { const q = this.jobs; if (!q?.length) return; const t = performance.now(); do q.shift()(); while (q.length && performance.now() - t < ms); }
+  // (after: what would have to wait for a program that is still being built is left for later)
+  work(ms = 2.5) { const q = this.jobs; if (!q?.length) return; const t = performance.now(); do { if (q[0].after && ms < 1e6 && !this.built()) return; q.shift()(); } while (q.length && performance.now() - t < ms); }
 
   // how bright it is where the words float (0..1): the finished picture once more, small as a postage stamp,
   // read back a few times a second and without ever waiting for the graphics card

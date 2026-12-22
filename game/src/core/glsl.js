@@ -226,6 +226,8 @@ vec4 roomLook(vec3 ro, vec3 rd, float lod) {
     q += a * mix(0.0004, 0.0019, tree) * vec2(sin(T * 0.83 + h.x * 1.1) + 0.55 * sin(T * 2.1 + h.x * 5.3 + h.y * 3.9) + 0.25 * sin(T * 4.3 - h.x * 13.0 + h.y * 11.0), 0.45 * sin(T * 1.6 + h.y * 4.1 + h.x * 2.3) + 0.3 * sin(T * 3.7 + h.x * 9.0));
   }
   vec4 v = textureLod(uView, q, lod), near = textureLod(uView, q, max(lod, 5.0));
+  // in the dark the eye sees no colours: a lawn at two in the morning is grey
+  float dusk = 0.9 * smoothstep(0.30, 0.06, uViewOut.g); v.rgb = mix(v.rgb, vec3(dot(v.rgb, vec3(0.24, 0.55, 0.21))), dusk * v.a); near.rgb = mix(near.rgb, vec3(dot(near.rgb, vec3(0.24, 0.55, 0.21))), dusk * near.a);
   // what stands next to the window has the light of the garden on it, and at night everything a little of the lamp's
   vec3 room = uViewIn + (uViewOut * 0.30 - uViewIn * 0.35) * clamp(near.a * 1.6, 0.0, 0.9) + uViewLamp;
   vec3 col = v.rgb * mix(room, uViewOut, v.a);

@@ -59,9 +59,9 @@ export class Book {
   // lay a leaf: a = angle of its direction from +x, h = height of its inner edge. On both sides it dips down into the fold, so on its way over the bend changes sides
   lay(m, x, y, a) { const c = Math.cos(a); m.scale.z = (c < 0 ? -1 : 1) * Math.max(0.25, Math.min(1, Math.abs(c) * 4)); m.position.set(x, y, 0); m.rotation.set(-PI / 2, 0, 0); m.quaternion.setFromAxisAngle(AX, a).multiply(FLAT); }
 
-  // where the outer edge of the turning page is when the book is `at` (for dragging)
-  edgeAt(at, z = 0, out = new THREE.Vector3()) {
-    const k = Math.min(this.K - 1, Math.floor(at + 1e-9)), a = this.angle(k, at - k); return this.g.localToWorld(out.set(Math.cos(a) * PW, this.gutter(at) + Math.sin(a) * PW, z));
+  // where the outer edge of the page between spreads k and k + 1 is when the book is `at` (for dragging). Turned all the way it lies on the left: that place belongs to this page and not to the next one
+  edgeAt(at, z = 0, k = Math.min(this.K - 1, Math.floor(at + 1e-9))) {
+    const a = this.angle(k, at - k); return this.g.localToWorld(new THREE.Vector3(Math.cos(a) * PW, this.gutter(at) + Math.sin(a) * PW, z));
   }
   // the page between spreads k and k + 1, p of the way over. Shut, everything lies level
   angle(k, p) { return lerp(k < 0 ? 0 : this.tilt(k), PI + (k >= this.K - 1 ? 0 : this.tilt(k + 1)), p); }

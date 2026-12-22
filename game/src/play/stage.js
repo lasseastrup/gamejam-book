@@ -61,8 +61,8 @@ export class Stage {
     this.glowing();
     this.room?.tick?.(dt, this.t);
     for (const w of [...this.waits]) this.check(w, dt);
-    this.shine(dt); const j = this.book?.joints[Math.max(0, Math.min(this.book.K - 1, Math.round(this.book.at)))];
-    if (j && this.book.at > -0.5 && this.book.at < this.book.K - 0.5) { this.rest ??= new THREE.Matrix4(); this.rest.makeRotationZ(this.book.tiltAt(this.book.at)); this.rest.setPosition(0, this.book.gut, 0); this.eyes.frame = this.rest; } else this.eyes.frame = null;
+    // the eyes live on the open page, which lies a little above the table and leans. They get there together with the cover, and in the end they leave with it
+    this.shine(dt); const b = this.book; if (b) { const k = smooth(clamp01(b.at + 1)) * smooth(clamp01(b.K - b.at)); this.rest ??= new THREE.Matrix4(); this.rest.makeRotationZ(b.tiltAt(b.at) * k); this.rest.setPosition(0, b.gut * k, 0); this.eyes.frame = this.rest; }
     this.tilt.tick(dt); this.eyes.tick(dt, this.gfx.cssW / this.gfx.cssH); this.lens(dt); this.light?.tick(dt); this.dust?.tick(dt, this.book.at); this.gfx.scene.updateMatrixWorld();
   }
   // what you can take hold of is never more than a little soft: the lens finds it as soon as it is yours
@@ -126,12 +126,14 @@ export class Stage {
   pageGrab() {
     const b = this.book, st = this; if (this.pg) return this.pg;
     const from = () => this.pg.k, g = this.pg = this.hands.add(new Grab({ isGrab: true, sound: 'drag', reach: 0.34, wide: 1.25, stiff: 26, damp: 8.5, weight: 0.12,
-      at: t => b.edgeAt(from() + t, g.z ?? 0.35), spots: () => [0.75, 0.35, -0.1, -0.6].map(z => b.edgeAt(from() + g.t, z)),
+      at: t => b.edgeAt(from() + t, g.z ?? 0.35, from()), spots: () => [0.75, 0.35, -0.1, -0.6].map(z => b.edgeAt(from() + g.t, z, from())),
+      lureAt: k => { const p = b.edgeAt(from(), 0.35, from()).lerp(b.edgeAt(from() + 1, 0.35, from()), k); p.y += 0.30 * Math.sin(Math.PI * k); return p; },       // what a finger does: across, in a low bow
+      take: h => { g.z = h.along(z => b.edgeAt(from() + g.t, z, from()), -0.8, 0.85); },
       rest: (t, v) => t + v * 0.22 > 0.4 ? 1 : 0, set: (t, d) => { b.set(from() + t); st.turned?.(t, d); } })); return g;
   }
   // let the reader turn the page (or open the cover). Resolves when it lies down
   async turn() {
-    const g = this.pageGrab(), k = Math.round(this.book.at); this.shot(this.whole ?? WHOLE, 2.2); g.k = k; for (const x of this.here?.grabs ?? []) x.on = false; g.t = 0; g.v = 0; g.goal = null; g.on = true; this.need(k + 1); this.foley?.near?.('turn');
+    const g = this.pageGrab(), k = Math.round(this.book.at); this.shot(this.whole ?? WHOLE, 2.2); g.k = k; g.z = undefined; for (const x of this.here?.grabs ?? []) x.on = false; g.t = 0; g.v = 0; g.goal = null; g.on = true; this.need(k + 1); this.foley?.near?.('turn');
     await this.until(() => { if (g.t > 0.35 && !this.talking) this.words.clear(); return g.t > 0.985 && !g.held; }, { hint: g, auto: () => { g.goal = 1; }, after: 1.4 }); g.on = false; g.goal = null; this.eyes.face = null; this.book.set(k + 1); this.words.clear(); this.sfx('settle'); if (this.room) { this.room.year(k + 1); if (this.room.old) this.blink(); }
   }
   // you blink, and some years have gone by: whatever stood on the table is something else

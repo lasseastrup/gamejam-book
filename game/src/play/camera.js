@@ -10,17 +10,17 @@ class Ease { constructor(n) { this.x = new Float64Array(n); this.v = new Float64
   jump(g) { for (let i = 0; i < g.length; i++) { this.x[i] = g[i]; this.v[i] = 0; } } }
 
 export class Eyes {
-  constructor(gfx, hands) { this.gfx = gfx; this.cam = gfx.cam; this.hands = hands; this.e = new Ease(11); this.goal = new Float64Array(11); this.time = 1.6; this.t = 0; this.par = [0, 0]; this.sway = 1; this.frame = null; this.shake = 0; this.spin = 0; this.follow = null; this.face = null; this.faceK = 0; this.shot({ p: [0.65, 2.7, 3.4], t: [0.65, 0.1, 0], fov: 30 }, 0); }
-  // p: where from, t: at what, fov, f: focus point (default t), ap: how shallow, roll, time: seconds to get there
+  constructor(gfx, hands) { this.gfx = gfx; this.cam = gfx.cam; this.hands = hands; this.e = new Ease(13); this.goal = new Float64Array(13); this.time = 1.6; this.t = 0; this.par = [0, 0]; this.frame = null; this.shake = 0; this.spin = 0; this.follow = null; this.face = null; this.faceK = 0; this.shot({ p: [0.65, 2.7, 3.4], t: [0.65, 0.1, 0], fov: 30 }, 0); }
+  // p: where from, t: at what, fov, f: focus point (default t), ap: how shallow, roll, sway: how much the eyes breathe and lean, time: seconds to get there. All of it is moved to, nothing is switched
   shot(s, time = s.time ?? 1.8) {
-    this.last = s; const fov = s.fov ?? 30, f = s.f ?? s.t; this.goal.set([...s.p, ...s.t, fov, s.ap ?? 0.016, ...f]); this.time = Math.max(0.05, time * 0.62); this.roll = s.roll ?? 0; this.sway = s.sway ?? 1;
+    this.last = s; const fov = s.fov ?? 30, f = s.f ?? s.t; this.goal.set([...s.p, ...s.t, fov, s.ap ?? 0.016, ...f, s.roll ?? 0, s.sway ?? 1]); this.time = Math.max(0.05, time * 0.62);
     if (time === 0) this.e.jump(this.goal);
   }
   tick(dt, aspect) {
     this.t += dt; const g = this.goal.slice(); if (this.follow) this.follow(g);
-    this.e.tick(g, this.time, dt); const x = this.e.x, c = this.cam, m = this.frame, p = V([x[0], x[1], x[2]]), t = V([x[3], x[4], x[5]]), f = V([x[8], x[9], x[10]]), up = V([this.roll + Math.sin(this.spin), Math.cos(this.spin), 0]);
+    this.e.tick(g, this.time, dt); const x = this.e.x, c = this.cam, m = this.frame, p = V([x[0], x[1], x[2]]), t = V([x[3], x[4], x[5]]), f = V([x[8], x[9], x[10]]), up = V([x[11] + Math.sin(this.spin), Math.cos(this.spin), 0]);
     // breathe, lean a little towards the finger, and look round when the phone is tilted
-    const d = p.distanceTo(t), h = this.hands?.p, k = this.sway * d; const px = h ? h.nx : 0, py = h ? h.ny : 0, s = 1 - Math.exp(-dt * 1.6); this.par[0] += (px - this.par[0]) * s; this.par[1] += (py - this.par[1]) * s;
+    const d = p.distanceTo(t), h = this.hands?.p, k = x[12] * d; const px = h ? h.nx : 0, py = h ? h.ny : 0, s = 1 - Math.exp(-dt * 1.6); this.par[0] += (px - this.par[0]) * s; this.par[1] += (py - this.par[1]) * s;
     const side = V().subVectors(t, p).cross(up).normalize(), T = this.t, q = this.tilt;
     p.addScaledVector(side, k * ((q?.x ?? 0) + 0.035 * this.par[0] + 0.006 * Math.sin(T * 0.31) + 0.003 * Math.sin(T * 0.83))); p.y += k * ((q?.y ?? 0) + 0.018 * this.par[1] + 0.005 * Math.sin(T * 0.43 + 1.3));
     if (this.shake > 0.001) { p.x += (Math.sin(T * 61) + Math.sin(T * 37.7)) * this.shake * 0.01; p.y += (Math.sin(T * 53.3) + Math.sin(T * 41.1)) * this.shake * 0.01; this.shake *= Math.exp(-dt * 5); }

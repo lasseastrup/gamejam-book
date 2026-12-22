@@ -30,22 +30,22 @@ export class Pace {
   constructor(st, store, card) { this.st = st; this.store = store; this.card = card; this.skip = 60; this.D = []; this.bad = 0; this.good = 0; this.most = Infinity; this.fine = 0.0215; this.last = null; }
   set(b) { const G = this.st.gfx; G.budget = b; G.resize(G.cssW, G.cssH, G.dpr, true); this.skip = 20; this.D.length = 0; }
   keep(o) { this.store.set('pace', { card: this.card, ...o }); }
-  // the quality below, for good
-  less() { const G = this.st.gfx; G.budget = undefined; G.setTier(2); this.keep({ no: 4 }); }
+  // the quality below, for good (as soon as its programs are built)
+  async less() { this.off = true; this.keep({ no: 4 }); await this.st.gfx.change(2); }
 
   // behind the loading screen: two sizes, some pictures of each. Every picture is waited for, so this counts what the graphics card and the rest need together
   async start() {
     const G = this.st.gfx, gl = G.r.getContext(), px = new Uint8Array(4), had = this.store.get('pace'), nap = () => new Promise(r => setTimeout(r, 0)), draw = () => { G.render(1 / 60); G.r.setRenderTarget(null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); };
     const time = async (b, long) => { this.set(b); draw(); await nap(); draw(); const T = [], t0 = now(); while (T.length < 4 || (T.length < 40 && now() - t0 < long)) { const t = now(); draw(); T.push(now() - t); if (T.length % 4 === 0) await nap(); } T.sort((a, b) => a - b); return T[T.length >> 2]; };
-    const a = await time(0.7, 140); if (a > 42) { this.less(); return false; } const b = await time(2.1, 90), k = Math.max(0.05, (b - a) / 1.4), fix = Math.max(0, a - 0.7 * k); let budget = (GOAL - fix) / k; this.seen = { a, b, budget };
-    if (budget < LEAST) { if (a > 26) { this.less(); return false; } budget = LEAST; }
+    const a = await time(0.7, 140); if (a > 42) { await this.less(); return false; } const b = await time(2.1, 90), k = Math.max(0.05, (b - a) / 1.4), fix = Math.max(0, a - 0.7 * k); let budget = (GOAL - fix) / k; this.seen = { a, b, budget };
+    if (budget < LEAST) { if (a > 26) { await this.less(); return false; } budget = LEAST; }
     if (had?.card === this.card && had.most) { this.most = had.most * 1.15; budget = Math.min(budget, this.most); }              // it fell behind once with more than that. Perhaps it was only busy: every time it may try a little more
     this.set(Math.min(16, budget)); draw(); draw(); return true;
   }
 
   // once for every picture. dt: how long the one before took
   tick(dt) {
-    const G = this.st.gfx; if (G.tier !== ULTRA || !G.budget) return; if (this.skip > 0) { this.skip--; return; } this.D.push(dt); if (this.D.length < 12 || this.D.reduce((s, d) => s + d, 0) < 0.6) return;
+    const G = this.st.gfx; if (this.off || G.tier !== ULTRA || !G.budget) return; if (this.skip > 0) { this.skip--; return; } this.D.push(dt); if (this.D.length < 12 || this.D.reduce((s, d) => s + d, 0) < 0.6) return;
     const D = this.D.sort((a, b) => a - b), n = Math.ceil(D.length * 0.88), m = D.slice(0, n).reduce((s, d) => s + d, 0) / n; this.D = [];              // without the few late ones: something was being loaded
     const all = G.cssW * G.cssH * G.dpr * G.dpr / 1e6, b = Math.min(G.budget, all);
     if (m > this.fine) {

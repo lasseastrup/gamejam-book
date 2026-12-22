@@ -1,12 +1,14 @@
 // node tools/check/reader.js <from> <to>: plays the pages by hand, without pictures: finds what the page waits for, takes hold of it on the screen, drags it, lets go
 // env W H (screen), TOUCH=1, SEED, MAX seconds of game per page, SLOPPY = how far off (pixels) the finger lands
+// WAY=line: the finger doesn't go the way the thing goes, but straight from its beginning to its end, as people do. BOW: it sags on its way by this share of the screen's height (negative: it goes over the top)
+// Then every drag also says how far the thing went in the biggest step of a sixtieth of a second (1 = all the way), and LEAPT if it didn't go with the finger
 const { chromium } = require('playwright');
 (async () => {
   const { PAGES, nr } = await import('../../game/src/play/pages.js'), page = x => x === 'cover' ? -1 : x === 'end' ? PAGES.length : isNaN(x) ? nr(x) : +x, [from, to] = process.argv.slice(2).map(page), END = PAGES.length, W = +(process.env.W || 1120), H = +(process.env.H || 630), MAX = +(process.env.MAX || 420);
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const p = await b.newPage({ viewport: { width: W, height: H } }); let nw = 0; p.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/ReadPixels|GPU stall|AudioContext|ScriptProcessor|404/.test(m.text()) && ++nw < 20) console.log(m.type(), m.text().slice(0, 500)); }); p.on('pageerror', e => { if (++nw < 20) console.log('PAGEERROR', e.stack.slice(0, 900)); });
   await p.goto(`http://127.0.0.1:8765/index.html?sim&q=0&p=${from}`); await p.waitForFunction('window.ready', { timeout: 90000 });
-  await p.evaluate(({ sloppy, touch }) => {
+  await p.evaluate(({ sloppy, touch, line, bow }) => {
     const st = game, cv = document.getElementById('gl'), H = st.hands, log = window.rlog = []; cv.setPointerCapture = () => {}; st.fast = 1; const R = cv.getBoundingClientRect();
     const ev = (type, x, y) => cv.dispatchEvent(new PointerEvent(type, { clientX: x + R.left, clientY: y + R.top, pointerId: 1, isPrimary: true, pointerType: touch ? 'touch' : 'mouse', bubbles: true, cancelable: true }));
     let ti = 0; let T = 0, act = null, rest = 0.6, yo = 0; const tries = new Map(), rnd = () => Math.random() * 2 - 1, name = g => { const S = st.here, i = S ? S.grabs.indexOf(g) : -1; return g === st.pg ? 'page' : i >= 0 ? 'g' + i : 'other'; };
@@ -18,9 +20,11 @@ const { chromium } = require('playwright');
         const a = act, g = a.g; a.t += dt; const k = Math.min(1, a.t / a.d), e = k * k * (3 - 2 * k); let q;
         if (g.centre) { const c = H.screen(g.centre()).clone(), an = a.a0 + (g.sense ?? 1) * a.turn * 2 * Math.PI * k; q = { x: c.x + Math.cos(an) * a.r, y: c.y + Math.sin(an) * a.r }; }
         else if (g.drag) q = { x: a.x0 + g.drag[0] * H.len * (a.to - a.t0) * e, y: a.y0 + g.drag[1] * H.len * (a.to - a.t0) * e };
+        else if (line) { const p0 = H.screen(g.at(a.t0)).clone(), p1 = H.screen(g.at(a.to)); q = { x: p0.x + (p1.x - p0.x) * k + a.ox, y: p0.y + (p1.y - p0.y) * k + bow * H.h * Math.sin(Math.PI * k) + a.oy }; }
         else { const s = H.screen(g.at(a.t0 + (a.to - a.t0) * e)); q = { x: s.x + a.ox, y: s.y + a.oy }; }
+        if (g.want !== undefined && !g.free && k < 1) { a.step = Math.max(a.step ?? 0, Math.abs(g.want - (a.w ?? a.t0))); a.w = g.want; }
         a.out = Math.max(a.out, -q.x, -q.y, q.x - H.w, q.y - H.h); q.x = Math.min(H.w - 3, Math.max(3, q.x)); q.y = Math.min(H.h - 3, Math.max(3, q.y)); ev('pointermove', q.x, q.y); a.last = q;
-        if (a.t > a.d + 0.3) { ev('pointerup', q.x, q.y); act = null; rest = 0.9; log.push({ at: st.book.at.toFixed(2), T: +T.toFixed(1), g: name(g), try: a.n, from: [Math.round(a.x0), Math.round(a.y0)], to: [Math.round(q.x), Math.round(q.y)], got: a.got, t: [+a.t0.toFixed(2), +g.t.toFixed(2)], px: Math.round(a.px), out: Math.round(a.out) }); }
+        if (a.t > a.d + 0.3) { ev('pointerup', q.x, q.y); act = null; rest = 0.9; log.push({ at: st.book.at.toFixed(2), T: +T.toFixed(1), g: name(g), try: a.n, from: [Math.round(a.x0), Math.round(a.y0)], to: [Math.round(q.x), Math.round(q.y)], got: a.got, t: [+a.t0.toFixed(2), +g.t.toFixed(2)], px: Math.round(a.px), out: Math.round(a.out), ...(line ? { step: +(a.step ?? 0).toFixed(3), ...(a.step > 0.3 ? { note: 'LEAPT' } : {}) } : {}) }); }
         return;
       }
       if ((rest -= dt) > 0) return;
@@ -32,7 +36,7 @@ const { chromium } = require('playwright');
       const x0 = s.x + rnd() * sloppy, y0 = s.y + rnd() * sloppy; ev('pointermove', x0, y0); ev('pointerdown', x0, y0); const h = H.screen(g.at(g.t));
       act = { g, t: 0, d: 1.5 + 0.5 * Math.random(), to, t0: g.t, x0, y0, ox: x0 - h.x, oy: y0 - h.y, n, px, got: H.held === g ? 'yes' : H.held ? 'OTHER ' + name(H.held) : 'MISSED', out: 0, a0: Math.PI / 2, r: c ? Math.hypot(x0 - c.x, y0 - c.y) : 0, turn: g.turns ?? 2 };
     };
-  }, { sloppy: +(process.env.SLOPPY || 14), touch: !!process.env.TOUCH });
+  }, { sloppy: +(process.env.SLOPPY || 14), touch: !!process.env.TOUCH, line: process.env.WAY === 'line', bow: +(process.env.BOW || 0) });
   // begin as a reader does
   await p.evaluate(w => { window.wantShot = w; document.getElementById('goTap').click(); }, !!process.env.POSE); let npose = 0, nshot = 0, offs = 0, seen = 0, last = from, lt = 0, total = 0; const t0 = Date.now();
   for (;;) {

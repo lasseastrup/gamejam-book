@@ -68,6 +68,8 @@ st.shot({ p: [0, 1.2, 1.6], t: [0, .4, 0], fov: 30 }, 4);   // lean in, over fou
 - **A page in the air presses what is under it.** `book.js` tells the paper material where the pages in the air are, and everything that stands in a spread stays on its own side of the two pages it stands between (`pressed()` in `core/material.js`). So even what is a little too thick or too long for its page never shows through the one that covers it. What stands in the room and not in the book is made with `S.room()`: no page presses it.
 - **Somebody with a fold down the middle stays in one piece.** Faces stand out of the paper, so the two halves would tear open along a crease. `Set3.bent()` lays them flat towards the crease as soon as it folds (`crease` in `core/material.js`), and somebody who is glued to a V all the time gets `fold: 0.06`. The halves of every V-fold reach over each other by a hair, so no light comes through the crease.
 - **Nothing moves by itself.** Air may stir it, a page may carry it, you may pull it.
+- **What you hold is where your finger is.** Hardly anybody follows the bow a page makes: a finger goes straight across. So `Hands.solve()` puts the thing under the finger if the finger is on its way or outside of it, and right above the finger if it is lower. It never runs ahead, never jumps, and it makes no difference where you took hold of it.
+- **The eyes never jump.** A shot is a place to go to: position, direction, tilt and focus are all moved there (`play/camera.js`). The view rises with the cover as it opens. The only cuts are behind closed eyes.
 - **No text in the book.** At most two rows of words float in the top sixth of the picture, above the paper and not over it, in ink or in light, whichever can be read.
 - **A thumb must reach.** On a phone nothing to drag starts below 88 % of the picture's height, and no pull needs more than what is left of the screen.
 - **What matters is sharp.** The lens has a real depth of field, but faces, what the hand holds and what stands closest to the heart of a page are never more than slightly soft.
@@ -84,6 +86,8 @@ There are five qualities. **A computer starts with the highest, ultra, if its gr
 
 `src/play/pace.js` finds out what a computer can do. A test of a few hundredths of a second, before anything is loaded, says whether ultra is possible at all. Behind the loading screen the game measures how many points a picture may have. While it runs, a computer that falls behind gets fewer points within a second or two (at 70 % of the width you have to look for it), and if that isn't enough, the third quality. What it found out is remembered for this graphics card.
 
+The first picture needs some thirty shader programs, and a browser may take a second or more to build one. `gfx.build()` asks for all of them at once, so that they are built side by side while the loading bar moves. A change of quality (`gfx.change()`) and the next pages (`gfx.warm()`) get theirs in the same way, beside the running game. If you write a new material, nothing needs to be done for it. But a define must not come and go: give it the value `false` instead, because the same defines in another order are another program.
+
 Phones and tablets never get ultra: it would leave them warm and empty in an hour. A phone starts with the second quality; a tablet, and a computer that can't do ultra, with the third. If the game then runs below 27 pictures a second for a while, it goes one step down by itself; a big screen that is never late goes one step up, once.
 
 Only the page you are on, its neighbours and what the story needs next are kept folded up in memory, and pages are prepared in small slices, so that turning one never stutters.
@@ -99,6 +103,8 @@ They need the game served on port 8765, and Node with Playwright and a Chromium.
 | `node tools/check/peep.mjs p4 p6` | plays the given spreads to their page turn, stops the page at 21 angles, and lists whatever the reader could see through it. A few faint points at the edges of thin strips come from drawing without a graphics chip |
 | `node tools/check/words.mjs p4 p6` | plays the given spreads by itself and lists what stands behind the floating words: a wall is fine, a face is not |
 | `node tools/check/reader.js first again` | a robot reads the book by hand: finds what a page waits for, takes hold of it on the screen, drags it. `W=844 H=390 TOUCH=1 SLOPPY=12` makes it a phone and a clumsy thumb. `cover cover` is the beginning, `end end` what comes after the last page |
+| `WAY=line node tools/check/reader.js first again` | the same robot, but its finger goes straight from beginning to end instead of the way the thing goes (`BOW=0.12` lets it sag, `BOW=-0.15` goes over the top). Lists the biggest step of every drag, and LEAPT where something ran away from the finger |
+| `node tools/check/eyes.mjs` | the book reads itself, and the camera is watched sixty times a second: lists every jump |
 | `node tools/check/thumbs.js first again` | the same, and says how low on the screen every drag starts |
 | `node tools/check/leaves.mjs` | opens, shuts and riffles the big book, and lists pages that go through the cover, the back or each other, or that jump |
 | `node tools/check/keys.mjs` | reads the whole book with nothing but the space bar |

@@ -14,9 +14,9 @@ void main() { vec2 p = vec2(vUv.x, 1.0 - vUv.y) * vec2(2048.0, 1080.0); gl_FragC
 export class View {
   constructor(gfx, url) { this.gfx = gfx; this.ready = this.load(url).catch(() => {}); }      // without it the room is what it is for everybody else
   async load(url) {
-    const img = new Image(); img.decoding = 'async'; img.src = url; await img.decode(); if (this.off) return; const G = this.gfx, r = G.r, t = new THREE.Texture(img); t.flipY = false; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
+    const img = new Image(); img.decoding = 'async'; img.src = url; await img.decode(); if (this.off) return; const G = this.gfx, t = new THREE.Texture(img); t.flipY = false; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
     const rt = this.rt = new THREE.WebGLRenderTarget(2048, 1080, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
-    const m = new THREE.ShaderMaterial({ vertexShader: FULL_VERT, fragmentShader: DECODE, uniforms: { uTex: { value: t } }, depthTest: false, depthWrite: false }); G.pass(m, rt); r.setRenderTarget(null); m.dispose(); t.dispose(); U.uView.value = rt.texture; U.uViewOn.value = 1;
+    const m = new THREE.ShaderMaterial({ vertexShader: FULL_VERT, fragmentShader: DECODE, uniforms: { uTex: { value: t } }, depthTest: false, depthWrite: false }); G.once(m, rt, () => { m.dispose(); t.dispose(); }); U.uView.value = rt.texture; U.uViewOn.value = 1;
   }
   dispose() { this.off = true; this.rt?.dispose(); this.rt = null; U.uView.value = null; U.uViewOn.value = 0; }
 }

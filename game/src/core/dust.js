@@ -44,11 +44,15 @@ void main() { float d = length(gl_PointCoord - 0.5) * 2.0, a = 1.0 - smoothstep(
   gl_FragColor = vec4(c, 0.0); return;
 #endif
   gl_FragColor = vec4(c / (1.0 + max(c.r, max(c.g, c.b))), 0.0); }` }));
-    this.g.layers.set(CLEAR); this.g.frustumCulled = false; this.g.renderOrder = 190; gfx.scene.add(this.g);
+    this.g.layers.set(CLEAR); this.g.frustumCulled = false; this.g.renderOrder = 190; gfx.scene.add(this.g); gfx.others.push(u => this.dress(u));
+  }
+  // in ultra it is drawn last of all (see LATE)
+  dress(late) {
+    if (late === !!this.late) return; this.late = late; const m = this.g.material; m.defines = late ? { LATE: '' } : {}; m.blendSrc = late ? THREE.OneFactor : THREE.OneMinusDstColorFactor; m.needsUpdate = true; this.g.layers.set(late ? LATE : CLEAR);
   }
   // at: how far the book is open. A page on its way pushes the air along
   tick(dt, at) {
-    const G = this.gfx, m = this.g.material, late = !!G.x; if (late !== !!this.late) { this.late = late; if (late) m.defines = { ...m.defines, LATE: '' }; else delete m.defines.LATE; m.blendSrc = late ? THREE.OneFactor : THREE.OneMinusDstColorFactor; m.needsUpdate = true; this.g.layers.set(late ? LATE : CLEAR); }
+    const G = this.gfx, late = !!G.x; this.dress(late);
     const c = G.cam, w = this.v, d = Math.max(-6, Math.min(6, (at - this.at) / Math.max(dt, 1e-3))); this.at = at; w.x += (-d * 0.22 - w.x) * Math.min(1, dt * 2.2); w.y += (Math.abs(d) * 0.10 - w.y) * Math.min(1, dt * 2.0); w.z += (Math.abs(d) * 0.05 - w.z) * Math.min(1, dt * 1.6); this.wind.addScaledVector(w, dt);
     const u = this.u, f = Math.min(G.focus, 2.4) * 0.72; c.getWorldDirection(u.uAt.value).multiplyScalar(f).add(c.position); u.uAt.value.y = BOX.y * 0.5 - 0.02; u.uLens.value.set(G.focus, G.aperture, late ? G.H >> 1 : G.H, 0); u.uK.value = Math.min(G.look.air, 4) * 0.85; this.g.visible = u.uK.value > 0.001 && !G.noAir;
   }

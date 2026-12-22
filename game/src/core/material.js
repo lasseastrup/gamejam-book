@@ -35,7 +35,7 @@ export const U = {
 };
 
 export const Q = { block: 8, soft: 16, ultra: false };       // shadow samples (gfx.js sets them)
-const taps = () => ({ BLOCK_TAPS: Q.block, SOFT_TAPS: Q.soft, ...(Q.ultra ? { ULTRA: '' } : {}) });
+const taps = () => ({ BLOCK_TAPS: Q.block, SOFT_TAPS: Q.soft, ULTRA: Q.ultra ? '' : false });      // always all of them and in this order: another order would be another program
 
 // ---- the shared vertex work: where a point of a sheet really is once it bends
 const BEND = /* glsl */`
@@ -639,5 +639,5 @@ export function solid(o = {}) {
 export function setTaps(block, soft, ultra = false) {
   if (block === Q.block && soft === Q.soft && ultra === Q.ultra) return;
   Q.block = block; Q.soft = soft; Q.ultra = ultra;
-  for (const m of ALL) if (m.defines.BLOCK_TAPS !== undefined) { m.defines.BLOCK_TAPS = block; m.defines.SOFT_TAPS = soft; if (ultra) m.defines.ULTRA = ''; else delete m.defines.ULTRA; m.needsUpdate = true; }
+  for (const m of ALL) if (m.defines.BLOCK_TAPS !== undefined) { m.defines.BLOCK_TAPS = block; m.defines.SOFT_TAPS = soft; m.defines.ULTRA = ultra ? '' : false; m.needsUpdate = true; }
 }
