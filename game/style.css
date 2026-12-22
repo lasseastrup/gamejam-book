@@ -14,10 +14,10 @@ body.night { --ink: #fff3dc; --halo: 14, 13, 26; }
 
 /* ---- the words */
 #words { position: absolute; left: 0; right: 0; top: calc(var(--u) * 12.4); pointer-events: none; font-family: Fraunces, Georgia, serif; font-size: max(calc(var(--u) * 2.62), 15px); line-height: 1.34; color: var(--ink); transition: color 1.6s; }
-.line { position: absolute; bottom: 0; left: 50%; width: max-content; max-width: min(calc(var(--u) * 62), calc(100% - 300px)); text-align: center; text-wrap: balance; transform: translate(-50%, 0); transition: transform 1.1s cubic-bezier(.22, .8, .24, 1), opacity 1s ease, filter 1s ease; will-change: transform, opacity; }
+.line { position: absolute; bottom: 0; left: 50%; width: max-content; max-width: min(calc(var(--u) * 64), max(calc(100% - 290px), 58%)); text-align: center; text-wrap: balance; transform: translate(-50%, 0); transition: transform 1.1s cubic-bezier(.22, .8, .24, 1), opacity 1s ease, filter 1s ease; will-change: transform, opacity; }
 .line::before { content: ''; position: absolute; inset: -.5em -2.2em; z-index: -1; background: radial-gradient(closest-side, rgba(var(--halo), .58), rgba(var(--halo), .3) 55%, rgba(var(--halo), 0)); transition: opacity 1s; }
 .line.big { font-weight: 600; font-size: 1.62em; line-height: 1.2; }
-.line.old { opacity: .5; }
+.line.old { opacity: .62; }
 .line.gone { opacity: 0; filter: blur(5px); }
 .w { display: inline-block; opacity: 0; transform: translateY(.42em) scale(.985); filter: blur(4px); transition: opacity .55s ease, transform .75s cubic-bezier(.2, .8, .2, 1), filter .55s ease; }
 .w.on { opacity: 1; transform: none; filter: blur(0); }

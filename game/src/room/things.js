@@ -11,7 +11,8 @@ const lathe = (P, n = 40, o = {}) => new THREE.LatheGeometry(P.map(p => V2(max(1
 const at = (g, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, s = 1) => g.applyMatrix4(new THREE.Matrix4().compose(V3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), typeof s === 'number' ? V3(s, s, s) : V3(...s)));
 const tube = (pts, r, n = 40, m = 10, closed = false) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => V3(...p)), closed), n, r, m, closed);
 const mesh = (geo, mat, cast = true) => { const m = new THREE.Mesh(Array.isArray(geo) ? mergeAll(geo) : geo, mat); m.layers.mask = (1 << SOLID) | (cast ? 1 << CASTS : 0); return m; };
-const clear = (geo, mat) => { const m = new THREE.Mesh(Array.isArray(geo) ? mergeAll(geo) : geo, mat); m.layers.set(CLEAR); return m; };
+// see-through, but it has a place: the lens has to know how far away it is
+const clear = (geo, mat) => { const m = new THREE.Mesh(Array.isArray(geo) ? mergeAll(geo) : geo, mat); m.layers.set(SOLID); return m; };
 const group = (...m) => { const g = new THREE.Group(); g.add(...m.filter(Boolean)); return g; };
 // a picture drawn once
 const canvas = (w, h, f, o = {}) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); f(x, w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (o.repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
@@ -23,7 +24,7 @@ const scrub = (x, cx, cy, w, h, col, lw = 10, n = 9, tilt = 0.25) => { const P =
 // the grain of paper, where wax does not take
 const grain = (x, w, h, col, k = 0.35) => { x.fillStyle = col; for (let i = 0; i < w * h / 26; i++) { x.globalAlpha = rnd() * k; x.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 1.6, 1 + rnd() * 1.6); } x.globalAlpha = 1; };
 
-let G = null; const glass = () => G ??= solid({ color: 0xdfe9e6, rough: 0.05, spec: 1.9, film: 0.10 });
+let G = null; const glass = () => G ??= solid({ color: 0xdfe9e6, rough: 0.09, spec: 1.5, film: 0.10 });
 const china = (c = 0xf4efe6, o = {}) => solid({ color: c, rough: 0.22, spec: 1.2, ...o });
 
 // ---- childhood: milk, and five wax crayons on a drawing

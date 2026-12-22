@@ -301,7 +301,7 @@ void main() {
   float da = texture(uMap, uv).a * uFilm; gl_FragColor = vec4(enc(lit) * da, da);
 #elif defined(FILM)
   // a film: a little of its own colour, all of its shine, and through it whatever lies behind
-  gl_FragColor = vec4(enc(lit * uFilm + spec * F), uFilm);
+  gl_FragColor = vec4(enc(lit * uFilm + min(spec * F, vec3(1.5))), uFilm);
 #else
   gl_FragColor = vec4(enc(c + emit), 1.0);
 #endif

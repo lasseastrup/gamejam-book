@@ -17,7 +17,7 @@ await st.load(spreads, coverFoil(st.reads)); load(0.8); st.foley = new Foley(st)
 st.saveAt = i => { store.set('at', i); };
 
 // the ink of the words goes by how bright it is behind them
-let dark = null; st.dark = () => { const l = st.light.now, B = st.gfx.behind, e = B ?? (l.sky.g * 1.6 + l.sun.g * 0.5 + l.lamp * 0.05) * (st.gfx.look.expo || 1), d = st.inkDark ?? (dark === null ? e < 0.5 : dark ? e < 0.57 : e < 0.45); if (d !== dark) { dark = d; document.body.classList.toggle('night', d); } };
+let dark = null; st.dark = () => { const l = st.light.now, B = st.gfx.behind, e = B ?? (l.sky.g * 1.6 + l.sun.g * 0.5 + l.lamp * 0.05) * (st.gfx.look.expo || 1), d = st.inkDark ?? (st.gfx.look.lid > 0.22 || st.gfx.look.fade > 0.5 ? true : dark === null ? e < 0.55 : dark ? e < 0.62 : e < 0.52); if (d !== dark) { dark = d; document.body.classList.toggle('night', d); } };
 
 // quality follows the machine: slower than 27 frames a second for a while, one step down
 let slow = 0, fast = 0, last = 0, warm = 0; const loop = t => {

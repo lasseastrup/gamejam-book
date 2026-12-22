@@ -1,8 +1,8 @@
 // Page 14. One more breath. The book is asleep, and it breathes: its two pages rise and sink. Every time you open it wide,
 // somebody gets up out of the quilt they are sewn into, until the whole life stands behind the two of you. Then you close it.
 import * as THREE from 'three';
-import { cut, put, rect, poly, piece, ink, reseed, rnd } from '../paper/sheet.js';
-import { sheet, moon, waves, cloud, drops, at, lerp } from '../paper/kit.js';
+import { cut, put, rect, poly, smoothPoly, piece, ink, reseed, rnd } from '../paper/sheet.js';
+import { sheet, moon, waves, cloud, drops, stroke, at, lerp } from '../paper/kit.js';
 import { felt } from '../paper/figure.js';
 import { sew, duvet } from '../paper/quilt.js';
 import { Ribbon } from '../paper/ribbon.js';
@@ -14,9 +14,13 @@ const ASLEEP = { az: -146, el: 50, leaf: 0, size: 0.05, sun: [0.13, 0.15, 0.24],
 const AWAKE = { az: -122, el: 36, leaf: 0, size: 0.05, sun: [1.72, 1.12, 0.60], sky: [0.30, 0.28, 0.31], room: [0.20, 0.13, 0.08], lamp: 0.07, lampAt: [0.42, 1.55, 1.35], lampAim: [0, 0.3, 0], lampCol: [1.45, 0.90, 0.46], expo: 0.98, bloom: 0.085, vig: 0.46, sat: 1.10 };
 // how far each page comes up: when the book has breathed out, and at the end of every breath in. Every one is deeper
 const OUT = 0.36, SHUT = 1.52, IN = [0.24, 0.20, 0.17, 0.14, 0.115, 0.085, 0.055, 0.028, 0];
-const FLAT = PI / 2 - 0.02, KISS = 0.62, lean = (e, end = 1.2) => e <= OUT ? 0.26 * e / OUT : lerp(0.26, FLAT, smooth(clamp01((e - KISS) / (end - KISS))));      // shut the book, and they all take a bow
-const HZ = 0.470, KY = 0.380, KP = 0.405, LIP = [[0.865, 0.455, 0.646], [0.110, 0.490, 0.610]], LY = 0.245, LX = 0.094;
+// shut the book, and they take a bow and lie down again, the ones in front first, the tree last. Only the two of you are left
+const FLAT = PI / 2 - 0.02, BOW = 0.125, lean = (e, c) => e <= OUT ? 0.26 * e / OUT : lerp(0.26, FLAT, smooth(clamp01((e - c.bow) / (c.long ?? BOW))));
+const HZ = 0.470, KY = 0.380, KP = 0.405, LIP = [[0.865, 0.455, 0.646], [0.110, 0.490, 0.610]], LY = 0.245, LX = 0.094, HW = 0.039, HEART = [[0.0962, 0.113], [0.113, 0.0962]];
 const PINK = 0xe79ba2, GREEN = 0x5f9a63, RED = 0xcf4438, YELLOW = 0xf1c13d, ORANGE = 0xee8238, BLUE = 0x7fb4e2, PALE = [0xfbf4e8, 0xf3e9da, 0xf7e6e0, 0xfbf4e8, 0xe7edf2, 0xf8f0d6, 0xefe4d2, 0xe9f0e5, 0xfbf4e8, 0xf5e4e4];
+
+// the book doesn't want to shut: half way, where the two of you and the light are, it hesitates
+const HOLD = [[0, 0, 0.66], [0.50, 0.330, 0.60], [0.58, 0.354, 0.08], [0.86, 0.380, 0.10], [0.93, 0.60, 3.9], [1, 1, 3.6]], slowly = k => { let i = 0; while (i < HOLD.length - 2 && k > HOLD[i + 1][0]) i++; const [a, u, m] = HOLD[i], [b, v, n] = HOLD[i + 1], d = b - a, q = clamp01((k - a) / d), q2 = q * q, q3 = q2 * q; return (2 * q3 - 3 * q2 + 1) * u + (q3 - 2 * q2 + q) * d * m + (3 * q2 - 2 * q3) * v + (q3 - q2) * d * n; };
 
 export const p14 = {
   hour: 22, light: ASLEEP, shot: { p: [0.0, 0.56, 1.92], t: [0.0, 0.24, 0.30], fov: 34, ap: 0.018 }, last: true,
@@ -25,11 +29,14 @@ export const p14 = {
     for (const s of [1, -1]) { soft.push(sew(S, s, { cols: 5, w: 0.252, rows: Array.from({ length: 7 }, (_, j) => [-0.862 + 0.246 * j, -0.862 + 0.246 * (j + 1)]), seed: s > 0 ? 3 : 8, x0: 0.012, kin: PALE })); const d = new THREE.Group(); S.put(s > 0 ? S.R.g : S.L.g, d); soft.push(d); d.add(piece(duvet(s, { w: 0.46, y: -HZ - 0.062, h: 0.094, r: 0.034, n: 5, z: 0.012 }))); }
 
     // ---- the two of you, asleep, each straight across your own page. Breathed out, the pages bring you together
-    const heads = [-1, 1].map(s => { const i = s < 0 ? 0 : 1, h = s < 0 ? KY : KP, [lx, ly, w] = LIP[i], up = new THREE.Group(), g = new THREE.Group(), q = S.person(s < 0 ? 'kiss-you-old' : 'kiss-person-old', h, { tint: s < 0 ? ink.red : ink.yellow, deep: 0.8 }); up.position.set(0, -HZ, 0.004); (s > 0 ? S.R.g : S.L.g).add(up); up.add(g); g.add(q); q.position.set(s * LX - (lx - 0.5) * w * h, LY - ly * h, 0); return { up, g, q, s }; });
+    const heads = [-1, 1].map(s => { const i = s < 0 ? 0 : 1, h = s < 0 ? KY : KP, [lx, ly, w] = LIP[i], up = new THREE.Group(), g = new THREE.Group(), q = S.person(s < 0 ? 'kiss-you-old' : 'kiss-person-old', h, { tint: s < 0 ? ink.red : ink.yellow, deep: 0.8 }); up.position.set(0, -HZ, 0.004); (s > 0 ? S.R.g : S.L.g).add(up); up.add(g); g.add(q); q.position.set(s * LX - (lx - 0.5) * w * h, LY - ly * h, 0);
+      const m = paper({ thin: 0.7 }), pil = piece([cut(poly(smoothPoly([[0, 0], [0, 0.120], [0.05, 0.158], [0.14, 0.170], [0.235, 0.160], [0.272, 0.176], [0.268, 0.130], [0.276, 0.060], [0.262, 0]].map(([x, y]) => [s * x, y]))), { color: 0xfffaf2, t: 0.010 }), cut(stroke([[0.02, 0.022], [0.246, 0.022], [0.246, 0.140], [0.14, 0.150], [0.05, 0.136], [0.02, 0.110]].map(([x, y]) => [s * x, y]), 0.003), { color: 0xe9d9cc, z: 0.0062, t: 0.002 })], { mat: m }); pil.position.z = s < 0 ? -0.026 : -0.016; up.add(pil);
+      // a last bit of the red strip for each. Apart they are nothing much; with the book half shut they lie across each other, and make a heart
+      const hm = paper({ thin: 0.9 }), arc = Array.from({ length: 25 }, (_, k) => [HW / 2 * cos(PI * k / 24), HW + HW / 2 * sin(PI * k / 24)]), hrt = piece([cut(poly([[-HW / 2, 0], [HW / 2, 0], ...arc].map(([x, y]) => [x + s * HEART[i][0], y + HEART[i][1] - HW / 2])), { color: ink.red, t: 0.0024 })], { mat: hm }); hrt.position.z = s < 0 ? -0.0086 : -0.0050; up.add(hrt); return { up, g, q, s, pil: m, hrt: hm }; });
 
     // ---- everybody. One card each, sewn face down on the quilt in their own colour until it is their turn. All of them stand
     // straight across the page, one behind the other, so they can lean in over one another when the pages rise and never touch
-    const crew = [], card = (side, n, x, z, o = {}) => { const g = new THREE.Group(), up = new THREE.Group(); const z0 = 0.016 + 0.005 * (9 - n); g.position.set(x, -z, z0); g.add(up); (side > 0 ? S.R.g : S.L.g).add(g); const c = { g, up, n, side, z0, from: 0.12, to: 0.80, rise: 0, a: FLAT, v: 0, hop: 0, ...o }; crew.push(c); return c; };
+    const crew = [], card = (side, n, x, z, o = {}) => { const g = new THREE.Group(), up = new THREE.Group(); const z0 = 0.016 + 0.005 * (9 - n); g.position.set(x, -z, z0); g.add(up); (side > 0 ? S.R.g : S.L.g).add(g); const c = { g, up, n, side, z0, from: 0.12, to: 0.80, rise: 0, a: FLAT, v: 0, hop: 0, bow: lerp(OUT + 0.02, 0.60, (0.33 - z) / 0.91), ...o }; crew.push(c); return c; };
     const fig = (c, id, h, color, { x = 0, y = 0, z = 0, flip = false, sewn = true, ...o } = {}) => {
       const to = o.on ?? c.up, f = S.person(id, h, { flip, deep: 0.7, tint: color, ...o }); f.position.set(x, y, z); to.add(f);
       if (sewn) S.ready.push(felt(id, h, { flip, soft: min(0.022, h * 0.05) }).then(p => {
@@ -40,7 +47,7 @@ export const p14 = {
     const wind = p => { if (p.w) return p.w; let a = 0; for (let i = 0; i < p.length; i++) { const q = p[(i + 1) % p.length]; a += p[i][0] * q[1] - q[0] * p[i][1]; } return p.w = a > 0 ? 1 : -1; };
     const paperOn = (c, geos, o = {}) => { const m = piece(geos.flat(3), o); (o.on ?? c.up).add(m); return m; }, sub = c => { const g = new THREE.Group(); c.up.add(g); return g; };
     // a white tree, half on each page. Open wide, it is whole. Three lanterns hang in it
-    const tl = card(-1, 0, 0, -0.660, { end: 1.0 }), tr = card(1, 0, 0, -0.625, { end: 1.0 }); fig(tl, 'oak', 1.07, ink.white, { half: -1, sewn: false }); fig(tr, 'oak', 1.07, ink.white, { half: 1, sewn: false });
+    const tl = card(-1, 0, 0, -0.660, { bow: 0.675, long: 0.115 }), tr = card(1, 0, 0, -0.625, { bow: 0.61, long: 0.115 }); fig(tl, 'oak', 1.07, ink.white, { half: -1, sewn: false }); fig(tr, 'oak', 1.07, ink.white, { half: 1, sewn: false });
     const lamps = [[tl, -0.262, 0.640], [tr, 0.272, 0.610], [tr, 0.075, 0.800]].map(([c, x, y]) => {
       const R = 0.056, r = new Ribbon([[0, 0], [0, PI * R * R / 0.0082]], { deep: 0.060, pitch: 0.0082, n: 230, t: 0.0036, mat: paper({ thin: 0.85 }) }); r.draw(1); const g = sub(c), k = r.R; r.g.position.set(-r.end[0], -k, 0); g.add(r.g, piece([cut(rect(0.003, 0.12, 0, k * 0.98), { t: 0.002 })])); g.position.set(x, y, 0.055); return { g, r, k: 0, goal: 0, gl: S.glow(g, [0, 0, 0], 0.62) };
     });
@@ -67,11 +74,11 @@ export const p14 = {
     const edge = (s, z = 0.40, r = 1.14) => { const e = now(); return S.w(S.j.g, s * cos(e) * r, sin(e) * r, z); }, spots = () => [-1, 1].flatMap(s => [edge(s, 0.6), edge(s, 0.2), edge(s, -0.2), edge(s, 0.7, 0.75), edge(s, 0.3, 0.75), edge(s, 0.7, 0.35)]), pick = () => { side = st.hands.p.x < st.hands.w / 2 ? -1 : 1; };
     const breath = () => lerp(OUT * sleep + idle * sin(T0 * 1.25), deep, br.t);
     const br = S.grab({ sound: 'drag', noise: 0.6, reach: 0.36, wide: 1.5, weight: 0.20, stiff: 9, damp: 5.6, at: () => edge(side), spots, take: () => { pick(); br.drag = [side * 0.72, 0.70, 0.20]; }, drag: [0.72, 0.70, 0.20], rest: (t, v) => listen && t + v * 0.25 > 0.30 ? 1 : 0, lureAt: k => { const e = lerp(OUT, deep, k); return S.w(S.j.g, cos(e) * 1.14, sin(e) * 1.14, 0.40); } });
-    const shut = S.grab({ sound: 'drag', reach: 0.36, wide: 1.6, weight: 0.20, stiff: 1.5, damp: 2.45, at: () => edge(side), spots, take: () => { pick(); shut.drag = [-side * 0.75, -0.66, 0.42]; }, drag: [-0.75, -0.66, 0.42], rest: (t, v) => t + v * 0.3 > 0.30 ? 1 : 0, lureAt: k => { const e = lerp(OUT, SHUT * 0.8, k); return S.w(S.j.g, cos(e) * 1.14, sin(e) * 1.14, 0.40); }, set: t => { close = t; } });
+    const shut = S.grab({ sound: 'drag', reach: 0.36, wide: 1.6, weight: 0.20, stiff: 0.42, damp: 1.30, at: () => edge(side), spots, take: () => { pick(); shut.drag = [-side * 0.75, -0.66, 0.42]; }, drag: [-0.75, -0.66, 0.42], rest: (t, v) => t + v * 0.3 > 0.30 ? 1 : 0, lureAt: k => { const e = lerp(OUT, SHUT * 0.8, k); return S.w(S.j.g, cos(e) * 1.14, sin(e) * 1.14, 0.40); }, set: t => { close = slowly(t); } });
 
     // everything there is, laid in its place for the angle the pages have now
     const pose = t => {
-      const e = now(), b = clamp01(br.t), low = max(0.04, min(1, Math.tan((PI / 2 - e)) * 0.5)); for (const c of crew) { c.g.position.z = c.z0 * low; if (!live) { c.a = lerp(FLAT, lean(e, c.end), smooth(c.rise)); c.v = 0; } c.up.rotation.x = PI / 2 + min(FLAT, c.a); c.up.scale.z = lerp(0.07, 1, smooth(c.rise)) * lerp(1, 0.10, smooth(clamp01((e - 0.75) / 0.5))); }
+      const e = now(), b = clamp01(br.t), low = max(0.04, min(1, Math.tan((PI / 2 - e)) * 0.5)); for (const c of crew) { c.g.position.z = c.z0 * low; if (!live) { c.a = lerp(FLAT, lean(e, c), smooth(c.rise)); c.v = 0; } c.up.rotation.x = PI / 2 + min(FLAT, c.a); c.up.scale.z = lerp(0.07, 1, smooth(c.rise)) * lerp(1, 0.10, smooth(clamp01((c.a - 0.7) / (FLAT - 0.7)))); }
       // breathed out, you kiss. Deeper than that the pages just fold you down together
       const c = min(e, live ? 1.02 : 0.50), k = smooth(clamp01(c / OUT)), H = smooth(clamp01(live ? (e - 0.98) / 0.34 : (e - 0.42) / 0.36)) * FLAT; for (const q of heads) { const s = q.s, wx = s * lerp(LX, 0.003, k), r = -s * 0.05 * k - c * s, X = wx * cos(c) + s * LY * sin(c), Y = -s * wx * sin(c) + LY * cos(c), C = cos(r), N = sin(r); q.up.rotation.x = PI / 2 + H; q.g.rotation.z = r; q.g.position.set(X - (s * LX * C - LY * N), Y - (s * LX * N + LY * C) + 0.0016 * sin(t * 1.15), (s < 0 ? 0.014 : 0) * (k > 0.2 ? 1 : k * 5)); q.up.scale.z = lerp(1, 0.12, smooth(clamp01(live ? (e - 0.95) / 0.3 : (e - 0.42) / 0.36))); q.up.position.z = 0.004 + 0.02 * low; }
       // what they do with a breath
@@ -83,13 +90,15 @@ export const p14 = {
       T0 = t; if (dt > 0) { lifeG = max(lifeG, 0); life += (lifeG - life) * min(1, dt * 0.8); zoom += (zoomG - zoom) * min(1, dt * 0.75); for (const c of crew) c.hop = max(0, c.hop - dt * 0.9); }
       if (live && dt > 0) st.book.squeeze(close > 0 ? lerp(OUT, SHUT, close) : max(0, breath()));
       const e = now(), b = clamp01(br.t); if (cur >= 0) for (const c of crew) if (c.n === cur) c.rise = max(c.rise, clamp01((b - c.from) / (c.to - c.from)));
-      if (live && dt > 0) for (const c of crew) { const to = lerp(FLAT, lean(e, c.end), smooth(c.rise)); if (e > 0.5) { c.a = to; c.v = 0; } else { const d = min(dt, 0.033); c.v += ((to - c.a) * 85 - c.v * 10.5) * d; c.a += c.v * d; if (c.a > FLAT) { c.a = FLAT; c.v = 0; } } }
+      if (live && dt > 0) for (const c of crew) { const to = lerp(FLAT, lean(e, c), smooth(c.rise)); if (e > 0.5) { c.a = to; c.v = 0; } else { const d = min(dt, 0.033); c.v += ((to - c.a) * 85 - c.v * 10.5) * d; c.a += c.v * d; if (c.a > FLAT) { c.a = FLAT; c.v = 0; } } }
       pose(t);
       const B = clamp01(1 - e / OUT), w = clamp01(life * (0.42 + 0.58 * smooth(B))); S.own = mixLight(lightFor(22, ASLEEP), lightFor(22, AWAKE), w);
       lamps.forEach((l, i) => { l.k += (l.goal - l.k) * min(1, dt * 1.6); const f = l.k * (0.85 + 0.15 * B) * (1 + 0.05 * sin(t * 3.1 + i * 2) + 0.03 * sin(t * 7.7 + i)); l.r.g.material.uniforms.uGlowIn.value.setRGB(1.9 * f, 9.5 * f, 3.2 * f); l.gl.k = 1; l.gl.col[0] = 0.62 * f; l.gl.col[1] = 0.26 * f; l.gl.col[2] = 0.10 * f; });
-      if (close > 0) { const d = 1 - 0.9 * smooth(clamp01((close - 0.10) / 0.62)); for (const q of ['sun', 'sky', 'room']) S.own[q] = S.own[q].clone().multiplyScalar(d); S.own.lamp *= d; st.gfx.look.lid = smooth(clamp01((close - 0.36) / 0.50)); for (const l of lamps) l.gl.k = d; }
+      if (close > 0) { const d = 1 - 0.92 * smooth(clamp01((close - 0.08) / 0.44)); for (const q of ['sun', 'sky', 'room']) S.own[q] = S.own[q].clone().multiplyScalar(d); S.own.lamp *= d; st.gfx.look.lid = smooth(clamp01((close - 0.405) / 0.42)); const h = smooth(clamp01((close - 0.24) / 0.14)); for (const l of lamps) l.gl.k = d; lamps[2].gl.obj = h > 0 ? hob : lamps[2].g; if (h > 0) { const p = t * 0.95 % 1, f = h * (0.86 + 0.34 * max(exp(-(((p - 0.12) / 0.075) ** 2)), 0.65 * exp(-(((p - 0.37) / 0.09) ** 2)))) * (1 - smooth(clamp01((close - 0.42) / 0.20))); lamps[2].gl.k = 1; lamps[2].gl.col = [1.10 * f, 0.36 * f, 0.15 * f]; lamps[2].gl.R = 0.30; for (const q of heads) q.hrt.uniforms.uGlowIn.value.setRGB(2.0 * f, 3.0 * f, 1.1 * f); } for (const q of heads) { q.pil.uniforms.uGlowIn.value.setRGB(0.10 * h, 0.046 * h, 0.018 * h); } st.inkDark = close > 0.20 ? true : null; }
       if (pads && live) st.score?.breath?.(min(8, pads - 1), smooth(B) * (1 - close));
     }); S.press.push({ press: () => pose(T0) });
+
+    const hob = new THREE.Group(); hob.position.set(0.012, 0.150, HZ + 0.055); S.j.g.add(hob);
 
     // the eyes breathe along: a little back and up with every breath in, and further back each time
     const eye = goal => {
@@ -98,7 +107,7 @@ export const p14 = {
     };
     const settle = () => { for (let i = 0; i < 60; i++) S.every.forEach(f => f(0.03, T0)); };
     return {
-      br, shut, crew, heads, eye, lamps, breathe: (n, t = 1) => { for (const c of crew) if (c.n < n) c.rise = 1; cur = n; deep = IN[min(n, 8)]; lifeG = life = clamp01((n + 1) / 9); zoomG = zoom = 0.35 + 0.65 * n / 8; rainy = sway = 1; lamps.forEach((l, i) => { l.goal = l.k = n > 5 + i ? 1 : 0; }); br.t = t; st.book.squeeze(lerp(OUT, deep, t)); settle(); }, sleepy: () => { st.book.squeeze(OUT); settle(); }, shutTo: k => { shut.move(k); st.book.squeeze(lerp(OUT, SHUT, k)); settle(); }, wide: () => { const g = new Array(11).fill(0); eye(g); return { p: g.slice(0, 3), t: g.slice(3, 6), fov: g[6], ap: g[7], f: g.slice(8) }; },
+      br, shut, crew, heads, eye, lamps, breathe: (n, t = 1) => { for (const c of crew) if (c.n < n) c.rise = 1; cur = n; deep = IN[min(n, 8)]; lifeG = life = clamp01((n + 1) / 9); zoomG = zoom = 0.35 + 0.65 * n / 8; rainy = sway = 1; lamps.forEach((l, i) => { l.goal = l.k = n > 5 + i ? 1 : 0; }); br.t = t; st.book.squeeze(lerp(OUT, deep, t)); settle(); }, sleepy: () => { st.book.squeeze(OUT); settle(); }, shutTo: (k, l) => { if (l) live = true; shut.move(k); st.book.squeeze(lerp(OUT, SHUT, close)); settle(); }, wide: () => { const g = new Array(11).fill(0); eye(g); return { p: g.slice(0, 3), t: g.slice(3, 6), fov: g[6], ap: g[7], f: g.slice(8) }; },
       states: { all: () => { for (const c of crew) c.rise = 1; } },
       async play(st) {
         const say = (id, o) => st.say(id, o), box = (m, v = 0.5) => { for (const x of [].concat(m)) st.score?.box?.(x, v, { wet: 0.7 }); }; st.voice.ready('p14.*', 'back.*'); for (const id of ['p2.kid', 'p4.you.ask', 'p5.you.ask', 'p6.you.every', 'p6.person.every', 'p10.kid', 'p12.gk', 'act5.card', 'act1.card']) st.voice.ready(id);
@@ -127,8 +136,10 @@ export const p14 = {
         for (;;) { br.stiff = 9; br.damp = 5.6; listen = true; br.on = true; const t0 = st.t; await st.until(() => st.t - t0 > 6 || br.t > 0.42); if (br.t <= 0.42) break; if (!br.held) br.goal = 1; st.sfx('breathin'); await st.wait(1.8); await settleOut(1.4); }
         br.on = false; listen = false; await st.until(() => !br.held && br.t < 0.06);
         // and close it
-        const c0 = say('p14.close', { lines: [0, 1] }); shut.on = true; await c0; await st.until(() => shut.t > 0.34, { hint: shut, auto: () => { shut.goal = 1; }, after: 0.8 }); if (!shut.held) shut.goal = 1; idle = 0; st.sfx('breathout'); const c1 = say('p14.close', { lines: [1, 5] }); await st.until(() => shut.t > 0.97, { auto: () => {} }); shut.on = false; st.hands.drop(); shut.goal = null; shut.move(1); st.sfx('shut', { vol: 0.5 }); pads = 0; st.score?.breath?.(null); await c1; await st.wait(1.2); st.words.clear(); await st.wait(1.6);
-        live = false; st.eyes.follow = null; st.book.squeeze(0); close = 0;
+        const c0 = say('p14.close', { lines: [0, 1] }); shut.on = true; await c0; await st.until(() => shut.t > 0.30, { hint: shut, auto: () => { shut.goal = 1; }, after: 0.8 }); if (!shut.held) shut.goal = 1; idle = 0; st.sfx('breathout'); await st.wait(0.5); st.words.clear();
+        // everybody lies down. It is quiet. Then the strip that was every mark in this book is one last thing
+        const half = { hint: shut, auto: () => {} }; await st.until(() => shut.t > 0.55, half); for (const [k, n] of [69, 71, 74].entries()) { await st.wait(k ? 0.72 : 0.35); box([n, n + 12], 0.42); } await st.until(() => shut.t > 0.935, half); const c1 = say('p14.close', { lines: [1, 5] }); await st.until(() => shut.t > 0.97, half); shut.on = false; st.hands.drop(); shut.goal = null; shut.move(1); st.sfx('shut', { vol: 0.5 }); pads = 0; st.score?.breath?.(null); await c1; await st.wait(1.2); st.words.clear(); await st.wait(1.6);
+        live = false; st.eyes.follow = null; st.book.squeeze(0); close = 0; st.inkDark = null;
       },
     };
   },
