@@ -104,7 +104,8 @@ export const p13 = {
         // what you promised
         st.shot({ p: [0.0, 0.72, 2.00], t: [0.0, 0.415, 0.10], fov: 37, ap: 0.016, f: [0, 0.3, 0.12] }, 6); await say('p13.promise', { lines: [0, 1] }); await st.wait(0.3); await echo('vow', 'p6.you.every', 0.75, 0.93); await st.wait(0.3); await say('p13.promise', { lines: [1, 5] }); await say('p13.promise', { lines: [5, 9] }); await st.wait(1.0); st.words.clear();
         // look at the book
-        st.shot({ p: [0.86, 0.20, 1.98], t: [0.10, -0.045, 0.80], fov: 31, ap: 0.020, f: [0.45, -0.05, 0.9] }, 4.4); await st.wait(3.0); await say('p13.left'); await st.wait(1.4); st.words.clear();
+        // the last few leaves of the book; and then the two who know it
+        st.shot({ p: [1.16, 0.16, 1.92], t: [0.62, 0.085, 0.60], fov: 26, ap: 0.024, f: [0.62, -0.02, 0.9] }, 4.4); await st.wait(3.0); await say('p13.left', { lines: [0, 1] }); await st.wait(0.5); st.shot({ p: [0.70, 0.22, 2.45], t: [0.10, 0.18, 0.50], fov: 33, ap: 0.018, f: [0.0, 0.30, 0.12] }, 3.4); await st.wait(1.2); await say('p13.left', { lines: [1, 2] }); await st.wait(1.6); st.words.clear();
         // so you turn your head
         st.shot(FACES, 3.6); await st.wait(2.3); const s4 = say('p13.ask', { lines: [0, 1] }); await st.wait(1.2); await st.reach(nod, 1, { d: 2.4 }); nod.on = false; nod.goal = null; nod.move(1); st.hands.drop(); await s4; st.shot(NEAR, 6.5); await say('p13.ask', { lines: [1, 5] }); await st.wait(0.4); st.words.clear();
         await st.yours.say({ mark: '?', soft: true, keep: 'pillow', actor: 'p13.you.ask' }); st.score?.mix('p13', { vol: 0.5 }, 1); await st.wait(1.1); await say('p13.person.yes', { show: true }); await st.wait(0.9); st.words.clear();

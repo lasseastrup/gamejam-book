@@ -11,6 +11,7 @@ It plays the same with a mouse and on a phone held sideways. Held upright, the s
 - **Read it with your voice, or tap.** The book asks once, at the start. Whenever it is your turn, three words float up: say them, any way you like, or tap them. The microphone is only listened to at those moments, nothing is uploaded, and what it heard is gone when the tab is closed.
 - **Drag the cover and the pages.** Take them by the edge and pull them over. They have weight. Let go too early and they fall back.
 - **Everything red is yours to pull.** Tabs, flaps, wheels, a crank, a cord. A thing goes as far as you move it and no further. There is never a right order, never a timing, never something to hold down.
+- **On a phone or a tablet, tilt it,** and you look round the paper; the gold on the cover catches the light. (An iPhone asks whether it may.)
 - **Stuck?** After 30 seconds a soft light shows what the page is waiting for, and which way it goes.
 - **A fox hides on every page.** Tap him. Every fox you find becomes a star on the cover.
 - **The corner** has the list of pages (pick one, and the book falls open there), your microphone and the sound.
@@ -64,7 +65,7 @@ st.shot({ p: [0, 1.2, 1.6], t: [0, .4, 0], fov: 30 }, 4);   // lean in, over fou
 
 - **Everything that stands up is worked out from the page angle.** Nothing is animated open. Shut the book and all of it lies flat inside, and nothing passes through anything else on the way.
 - **Nothing moves by itself.** Air may stir it, a page may carry it, you may pull it.
-- **No text in the book.** At most two lines float above it, with air around them, in ink or in light, whichever can be read.
+- **No text in the book.** At most two rows of words float in the top sixth of the picture, above the paper and not over it, in ink or in light, whichever can be read.
 - **A thumb must reach.** On a phone nothing to drag starts below 88 % of the picture's height, and no pull needs more than what is left of the screen.
 - **What matters is sharp.** The lens has a real depth of field, but faces, what the hand holds and what stands closest to the heart of a page are never more than slightly soft.
 
@@ -80,6 +81,7 @@ They need the game served on port 8765, and Node with Playwright and a Chromium.
 |---|---|
 | `node tools/check/folds.mjs 5 7` | shuts the given spreads in small steps and lists paper that passes through paper, through a page, or sticks out of the shut book (all spreads if none is given) |
 | `node tools/check/moves.mjs 5 7` | plays the given spreads from beginning to end by itself, page turn included, and lists paper that cuts through paper on the way |
+| `node tools/check/words.mjs 5 7` | plays the given spreads by itself and lists what stands behind the floating words: a wall is fine, a face is not |
 | `node tools/check/reader.js 0 19` | a robot reads the book by hand: finds what a page waits for, takes hold of it on the screen, drags it. `W=844 H=390 TOUCH=1 SLOPPY=12` makes it a phone and a clumsy thumb. `-1 0` is the cover, `20 20` the end |
 | `node tools/check/thumbs.js 0 19` | the same, and says how low on the screen every drag starts |
 | `node tools/check/jumps.js 7 14` | picks fourteen pages from the list, each at a random moment of another page, and looks for anything left behind |

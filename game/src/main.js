@@ -35,9 +35,9 @@ let slow = 0, last = 0, warm = 0, up = touch || q.has('q') || store.get('big') =
 if (!q.has('sim')) requestAnimationFrame(loop);
 
 // ---- the first screen and the corner
-let going = false; const start = async voice => { if (going) return; going = true; st.wake(); $('title').classList.remove('on'); if (voice) await st.mic.ask(); else st.mic.forget(); mic(); $('menu').classList.add('on'); st.begin?.(); };
+let going = false; const start = async voice => { if (going) return; going = true; const asked = st.tilt.ask(); st.wake(); $('title').classList.remove('on'); await Promise.race([asked, new Promise(r => setTimeout(r, 20000))]); if (voice) await st.mic.ask(); else st.mic.forget(); mic(); $('menu').classList.add('on'); st.begin?.(); };
 const mic = () => $('bMic').classList.toggle('off', !st.mic.on), snd = () => $('bSound').classList.toggle('off', !!st.mute);
-$('goVoice').onclick = () => start(true); $('goTap').onclick = () => start(false);
+$('title').classList.toggle('tilts', st.tilt.can); $('goVoice').onclick = () => start(true); $('goTap').onclick = () => start(false);
 $('bMic').onclick = async () => { if (st.mic.on) st.mic.on = false; else await st.mic.ask(); mic(); }; $('bSound').onclick = () => { st.sound(!!st.mute); snd(); };
 const list = document.querySelector('#pages .list'), mark = new Map(); names.forEach(([a, b], i) => { const e = document.createElement('button'); e.type = 'button'; const s = document.createElement('small'); s.textContent = a; e.append(s, b); if (PAGES.includes(i - 1)) { e.insertAdjacentHTML('beforeend', face(st.foxes.has(i - 1))); mark.set(i - 1, e.lastElementChild); } e.onclick = () => { $('pages').classList.remove('on'); st.jump(i - 1, scripts); }; list.append(e); });
 // one more of them: a row of faces for a moment, and his place in the list

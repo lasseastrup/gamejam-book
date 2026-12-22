@@ -426,7 +426,7 @@ export class Gfx {
   peek() {
     const W = 64, H = 36, r = this.r; this.peekAt = 0.22; this.pass(this.m.final, this.stamp); r.setRenderTarget(null); this.peeking = true;
     r.readRenderTargetPixelsAsync(this.stamp, 0, 0, W, H, this.stampBuf).then(b => {
-      let s = 0, n = 0; for (const [x0, y0, x1, y1] of this.where?.() ?? [[0.3, 0.05, 0.7, 0.2]]) for (let y = Math.max(0, Math.floor(y0 * H)); y < Math.min(H, Math.ceil(y1 * H)); y++) for (let x = Math.max(0, Math.floor(x0 * W)); x < Math.min(W, Math.ceil(x1 * W)); x++) { const i = ((H - 1 - y) * W + x) * 4; s += b[i] * 0.30 + b[i + 1] * 0.59 + b[i + 2] * 0.11; n++; }
+      let s = 0, n = 0; for (const [x0, y0, x1, y1] of this.where?.() ?? [[0.3, 0.04, 0.7, 0.16]]) for (let y = Math.max(0, Math.floor(y0 * H)); y < Math.min(H, Math.ceil(y1 * H)); y++) for (let x = Math.max(0, Math.floor(x0 * W)); x < Math.min(W, Math.ceil(x1 * W)); x++) { const i = ((H - 1 - y) * W + x) * 4; s += b[i] * 0.30 + b[i + 1] * 0.59 + b[i + 2] * 0.11; n++; }
       if (n) this.behind = s / n / 255;
     }).catch(() => { this.noPeek = true; }).finally(() => { this.peeking = !!this.noPeek; });
   }

@@ -3,15 +3,15 @@ const strip = w => w.toLowerCase().replace(/[^a-z0-9']/g, '');
 
 export class Words {
   constructor(el) { this.el = el; this.lines = []; this.max = 2; }
-  // a line comes in below, the older ones move up out of its way, and only then let go
+  // a line comes in below, the older ones move up out of its way, and only then let go. Never more than two rows: they float above the paper, not over it
   line(words, big) {
     const d = document.createElement('div'); d.className = 'line' + (big ? ' big' : ''); const spans = words.map(([t, style]) => { const s = document.createElement('span'); s.className = 'w' + (style ? ' ' + style : ''); s.textContent = t; d.append(s, ' '); return s; });
     d.style.transition = 'none'; this.el.append(d); const h = d.offsetHeight; for (const l of this.lines) l.y -= h; const me = { d, y: 0, spans, h }; this.lines.push(me); d.style.transform = 'translate(-50%, 0)'; void d.offsetWidth; d.style.transition = ''; this.lay(); return me;
   }
-  lay() { const n = this.lines.length, room = this.el.offsetTop + 6; this.lines.forEach((l, i) => { const age = n - 1 - i; l.d.style.transform = `translate(-50%, ${l.y}px)`; if (age >= this.max || (age && l.h - l.y > room)) this.leave(l); else if (age >= 1) l.d.classList.add('old'); }); this.lines = this.lines.filter(l => !l.gone); }
+  lay() { const n = this.lines.length, room = this.el.offsetTop * 0.92; this.lines.forEach((l, i) => { const age = n - 1 - i; l.d.style.transform = `translate(-50%, ${l.y}px)`; if (age >= this.max || (age && l.h - l.y > room)) this.leave(l); else if (age >= 1) l.d.classList.add('old'); }); this.lines = this.lines.filter(l => !l.gone); }
   // where the lines are floating, as parts of the picture: [left, top, right, bottom] of each
   where() { if (!this.lines.length) return null; const o = this.el.offsetParent?.getBoundingClientRect(); if (!o?.width) return null; return this.lines.map(l => { const r = l.d.getBoundingClientRect(); return [(r.left - o.left) / o.width, (r.top - o.top) / o.height, (r.right - o.left) / o.width, (r.bottom - o.top) / o.height]; }); }
-  leave(l) { if (l.gone) return; l.gone = true; l.d.classList.add('gone'); setTimeout(() => l.d.remove(), 1000); }
+  leave(l) { if (l.gone) return; l.gone = true; l.d.classList.add('gone'); setTimeout(() => l.d.remove(), 1600); }
   clear() { for (const l of this.lines) this.leave(l); this.lines = []; }
 }
 

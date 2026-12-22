@@ -17,7 +17,7 @@ And there is one thing it knows from the first page and only shows you on the la
 1. **The book is white. Colour is people.** Every dyed paper in the book belongs to somebody, and comes and goes with them.
 2. **Everything folds.** Every pop-up is a real mechanism, solved from the angle between its two pages. Shut the book and all of it lies flat. Nothing pops up on an open page by itself. Paper never passes through paper, and it never stretches: a paper fox jumps up a strip, a father gives at the knees because he is two cards, a splash rises out of its slot, a swing goes out through a round sun cut right through the page.
 3. **Turning the page turns the day.** The light swings with the page while you drag it: the sun goes over, night comes, and it stops where you stop.
-4. **You can go inside.** The camera goes from the table right in among the paper, and comes back out for the page turn. It never cuts. It only blinks.
+4. **You can go inside.** The camera goes from the table right in among the paper, and comes back out for the page turn. It never cuts. It only blinks. On a phone the book is a thing you hold: tilt it, and you look round the paper.
 5. **The real room lives the life too.** A glass of milk and crayons. Headphones and pictures from the pier. Coffee that went cold, twice, and a bottle at body temperature. Reading glasses on top of what they are for. Tea, a flower somebody picked, a picture in a frame. They change between the acts, while you blink, and leave their marks in the wood. On the last morning there is milk again, and new crayons.
 6. **Easy to work, on a phone too.** Big things to take hold of, no order to guess, nothing to time and nothing to hold. Hints after 30 seconds. No text printed in the book: words float above it, few at a time. The puzzles get a little richer towards the middle of the life and simple again at the end.
 
@@ -64,7 +64,7 @@ The sounds around it are paper: pages that riffle, card that slides on card, tap
 
 ## Words
 
-One or two lines at a time, floating above the book, word by word with the voice. When the next stanza comes, the old one lets go upwards and fades before the new one stands in its place. The ink is dark on light and light on dark, by how bright the picture is behind it. The paper leaves them room: nothing important stands in the top fifth of a picture while somebody speaks.
+One or two rows at a time, floating above the book, word by word with the voice. When the next stanza comes, the old one lets go upwards and fades before the new one stands in its place. The ink is dark on light and light on dark, by how bright the picture is behind it. The paper leaves them room: they keep to the top sixth of a picture, and no face stands there while somebody speaks.
 
 ## The spreads
 

@@ -9,6 +9,7 @@ import { Room } from '../room/room.js';
 import { Book, PW, PH } from '../book/book.js';
 import { Hands, Grab } from './hands.js';
 import { Eyes } from './camera.js';
+import { Tilt } from './tilt.js';
 import { Voice, Words } from './voice.js';
 import { Mic, Yours, route } from './mic.js';
 import { Set3 } from './set.js';
@@ -20,7 +21,7 @@ export const WHOLE = { p: [0.12, 2.3, 2.95], t: [0.04, 0.2, 0.0], fov: 34, ap: 0
 export class Stage {
   constructor({ canvas, words, ui, tier, params }) {
     this.q = params; this.fast = params.get('fast') ? +params.get('fast') : 0; this.auto = params.has('auto'); this.ui = ui;
-    figures.max = tier < 2 ? 704 : 0; this.gfx = new Gfx(canvas, tier); this.words = new Words(words); this.gfx.where = () => this.words.where(); this.voice = new Voice(this); this.mic = new Mic(this); this.yours = new Yours(this, ui.yours); this.hands = new Hands(canvas, this.gfx.cam); this.eyes = new Eyes(this.gfx, this.hands);
+    figures.max = tier < 2 ? 704 : 0; this.gfx = new Gfx(canvas, tier); this.words = new Words(words); this.gfx.where = () => this.words.where(); this.voice = new Voice(this); this.mic = new Mic(this); this.yours = new Yours(this, ui.yours); this.hands = new Hands(canvas, this.gfx.cam); this.eyes = new Eyes(this.gfx, this.hands); this.eyes.tilt = this.tilt = new Tilt(this.hands);
     this.hands.taps.push(p => this.tapped(p)); this.waits = new Set(); this.tweens = new Set(); this.t = 0; this.ts = 0; this.time = 1; this.sets = []; this.hour = 6.6; this.own = null; this.lit = blankLight(); this.la = blankLight(); this.lb = blankLight(); this.talking = false; this.said = 0; this.quiet = 0; this.every = []; this.era = 0;
   }
   async load(spreads, title) {
@@ -61,7 +62,7 @@ export class Stage {
     for (const w of [...this.waits]) this.check(w, dt);
     this.shine(dt); const j = this.book?.joints[Math.max(0, Math.min(this.book.K - 1, Math.round(this.book.at)))];
     if (j && this.book.at > -0.5 && this.book.at < this.book.K - 0.5) { this.rest ??= new THREE.Matrix4(); this.rest.makeRotationZ(this.book.tiltAt(this.book.at)); this.rest.setPosition(0, this.book.gut, 0); this.eyes.frame = this.rest; } else this.eyes.frame = null;
-    this.eyes.tick(dt, this.gfx.cssW / this.gfx.cssH); this.lens(dt); this.light?.tick(dt); this.dust?.tick(dt, this.book.at); this.gfx.scene.updateMatrixWorld();
+    this.tilt.tick(dt); this.eyes.tick(dt, this.gfx.cssW / this.gfx.cssH); this.lens(dt); this.light?.tick(dt); this.dust?.tick(dt, this.book.at); this.gfx.scene.updateMatrixWorld();
   }
   // what you can take hold of is never more than a little soft: the lens finds it as soon as it is yours
   lens(dt) {
