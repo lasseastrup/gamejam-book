@@ -13,7 +13,7 @@ const LIGHT = { az: -76, el: 23, leaf: 0.06, sun: [1.62, 1.26, 0.86], sky: [0.36
 export const p2 = {
   hour: 10.4, light: LIGHT, shot: { p: [0.0, 0.50, 2.18], t: [0.16, 0.53, 0.0], fov: 37, ap: 0.016 },
   build(S) {
-    const K = kitchen(S, { tissue: null });
+    const K = kitchen(S, { tissue: null, rug: [0.398, 0.262, 0.778] });
     // somebody is outside, looking in
     S.hide(K.v.left, { x: K.wx + 0.105, y: K.wy - 0.058, z: -0.030 }, { h: 0.185, hop: 0.05 });
     // ---- the table, for scale: it is as tall as you are
@@ -42,7 +42,7 @@ export const p2 = {
     const LOW = [0.02, 0.66, 2.36, 0.28, 0.432, 0.05, 39], MID = [-0.10, 0.94, 2.10, 0.28, 1.32, 0.05, 42], TOP = [0.02, 3.62, 0.66, 0.30, 2.38, 0.10, 52];
     const follow = goal => { const a = clamp01(up / 0.42), b = smooth(clamp01((up - 0.36) / 0.60)); for (let i = 0; i < 7; i++) goal[i] = lerp(lerp(LOW[i], MID[i], smooth(a)), TOP[i], b); kid.getWorldPosition(wt); goal[8] = 0.36; goal[9] = wt.y; goal[10] = 0.12; goal[7] = lerp(0.016, 0.022, b); };
     // ---- the secret: under the rug, in the fold where nobody looks, he puts you down
-    const rug = S.tent({ l: 0.40, r: 0.40, pl: 0.40, pr: 0.40, z0: 0.30, z1: 0.74 }), rw = 0.395; for (const s of [1, -1]) { const x = s * rw / 2; S.put(s > 0 ? rug.right : rug.left, [cut(rect(rw, 0.44, x, -0.74, 0.004), { t: 0.005, color: 0xefe7da }), ...[-0.70, -0.62, -0.42, -0.34].map(y => cut(rect(rw - 0.02, 0.026, x, y), { z: 0.004, t: 0.003, color: ink.rose })), ...Array.from({ length: 6 }, (_, i) => cut(poly([[s * (0.034 + i * 0.062), -0.52], [s * (0.062 + i * 0.062), -0.548], [s * (0.090 + i * 0.062), -0.52], [s * (0.062 + i * 0.062), -0.492]]), { z: 0.004, t: 0.003, color: ink.rose })), ...Array.from({ length: 15 }, (_, i) => cut(rect(0.006, 0.03, s * (0.014 + i * 0.0268), -0.765), { t: 0.003 })), ...Array.from({ length: 15 }, (_, i) => cut(rect(0.006, 0.03, s * (0.014 + i * 0.0268), -0.31), { t: 0.003 }))]); }
+    const rug = S.tent({ l: 0.40, r: 0.40, pl: 0.40, pr: 0.40, z0: 0.30, z1: 0.74 }), rw = 0.395; for (const s of [1, -1]) { const x = s * rw / 2; S.put(s > 0 ? rug.right : rug.left, [cut(rect(rw, 0.44, x, -0.74, 0.004), { t: 0.0075, color: 0xefe7da }), ...[-0.70, -0.62, -0.42, -0.34].map(y => cut(rect(rw - 0.02, 0.026, x, y), { z: 0.0065, t: 0.003, color: ink.rose })), ...Array.from({ length: 6 }, (_, i) => cut(poly([[s * (0.034 + i * 0.062), -0.52], [s * (0.062 + i * 0.062), -0.548], [s * (0.090 + i * 0.062), -0.52], [s * (0.062 + i * 0.062), -0.492]]), { z: 0.0065, t: 0.003, color: ink.rose })), ...[-0.772, -0.304].flatMap(y => Array.from({ length: 21 }, (_, i) => cut(rect(0.007, 0.036, s * (0.0095 + i * 0.0188), y), { t: 0.003, color: 0xefe7da })))]); }
     // it lies on its back under the rug while the book is open, and stands up half way through the turn
     const sec = S.v({ z: 0.735, a: 135, b: 45 }), H = 0.285, base = 0.095; for (const s of [-1, 1]) { const w = piece(cut(poly([[0, 0.006], [s * (base - 0.006), base - 0.003], [s * 0.078, base], [0, base]]), { t: 0.004, z: -0.004 })); w.rotation.z = -s * PI / 4; S.put(s > 0 ? sec.right : sec.left, w); }
     for (const s of [-1, 1]) { const f = S.person('dad-putdown', H, { half: s, fold: 0.05, tint: ink.green }); (s > 0 ? sec.right : sec.left).add(f); f.position.set(0, base, 0); f.rotation.z = 0; sec['fig' + s] = f; }

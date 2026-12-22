@@ -21,7 +21,7 @@ export const p8 = {
     // ---- the sky: it leans over you like a hand over candlelight, and it is glued to both pages
     const cv = S.v({ z: -0.46, a: A, b: B }), ct = cos(B * D) / sin(B * D), over = (geos, m) => { const l = [], r = []; for (const g of geos.flat(3)) { const [a, b] = halves(g); if (a) l.push(warp(a, (x, y, z) => [x - y * ct + 0.0007, y, z])); if (b) r.push(warp(b, (x, y, z) => [x + y * ct - 0.0007, y, z])); } if (l.length) S.put(cv.left, l, m); if (r.length) S.put(cv.right, r, m); };
     const R = 0.605, HY = 0.665, puffs = (list, z, o = {}) => list.map(([x, y, r], i) => cut(circ(r, x, y), { z: z + (i % 3) * 0.007, seg: 14, thin: 1.9, t: 0.004, ...o }));
-    const frame = poly([[-0.98, 0], [0.98, 0], [0.98, 0.94], ...Array.from({ length: 17 }, (_, i) => { const a = lerp(0.42, PI - 0.42, i / 16); return [cos(a) * 1.02 * 0.96, HY + sin(a) * 0.60 + 0.02]; }), [-0.98, 0.94]]); frame.holes = [hole(circ(R - 0.035, 0, HY))]; over([cut(frame, { thin: 1.5 })]);
+    const frame = poly([[-0.98, 0], [0.98, 0], [0.95, 0.64], [0.885, 0.84], ...Array.from({ length: 17 }, (_, i) => { const a = lerp(0.42, PI - 0.42, i / 16); return [cos(a) * 1.02 * 0.96, HY + sin(a) * 0.60 + 0.02]; }), [-0.885, 0.84], [-0.95, 0.64]]); frame.holes = [hole(circ(R - 0.035, 0, HY))]; over([cut(frame, { thin: 1.5 })]);
     // clouds in front of the wheel, banked up on both sides and along the foot
     const heap = (sd, list) => { reseed(sd); return list.flatMap(([x, y, r]) => [[x, y, r], [-x + rr(-0.03, 0.03), y + rr(-0.03, 0.03), r * rr(0.88, 1.08)]]); };
     over(puffs(heap(3, [[0.80, 0.86, 0.13], [0.70, 0.74, 0.14], [0.86, 0.70, 0.12], [0.60, 0.55, 0.12], [0.78, 0.54, 0.17], [0.64, 0.36, 0.17], [0.88, 0.36, 0.10], [0.46, 0.26, 0.15]]), 0.088));

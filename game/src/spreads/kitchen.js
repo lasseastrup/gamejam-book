@@ -9,7 +9,7 @@ export const KA = 63, KW = 1.0, KH = 0.86;
 // one storey of paper walls, with a strip of roof tiles along the top
 const eaves = (s, w, y, color) => Array.from({ length: 14 }, (_, i) => cut(blob([[-0.036, 0.02], [0.036, 0.02], [0.034, -0.022], [0, -0.046], [-0.034, -0.022]]), { color, t: 0.006 })).map((g, i) => at(g, s * (0.040 + i * 0.0705), y, 0.014 + (i % 2) * 0.004));
 
-export function kitchen(S, { z = -0.12, year = 0, tissue = 0xfff3dc, lampLit = 0.0, view = null, floor = true, bare = false } = {}) {
+export function kitchen(S, { z = -0.12, year = 0, tissue = 0xfff3dc, lampLit = 0.0, view = null, floor = true, bare = false, rug = null } = {}) {
   reseed(61 + year); const v = S.v({ z, a: KA }), wx = -0.55, wy = 0.37, ww = 0.40, wh = 0.36, win = windowFrame(ww, wh, { bars: [1, 1] }), L = rect(KW, KH, -KW / 2, 0), R = rect(KW, KH, KW / 2, 0); L.holes = [hole(rect(ww, wh, wx, wy))];
   // ---- left: window, sink, pots
   const skirt = s => cut(rect(KW, 0.03, s * KW / 2, 0), { z: 0.012, t: 0.018 });
@@ -29,8 +29,13 @@ export function kitchen(S, { z = -0.12, year = 0, tissue = 0xfff3dc, lampLit = 0
   // ---- the lamp hangs from a strip across the corner
   const br = S.tent({ on: v.crease, l: 0.36, r: 0.36, pl: 0.405, pr: 0.405 }); for (const s of [1, -1]) S.put(s > 0 ? br.right : br.left, cut(rect(0.405, 0.020, s * 0.2025, 0.815)));
   const lamp = S.put(br.right, [cut(rect(0.004, 0.10, 0, -0.10), { t: 0.003 }), cut(poly([[-0.034, -0.10], [0.034, -0.10], [0.105, -0.205], [-0.105, -0.205]]), { color: ink.gold, thin: 2.2 }), cut(rect(0.214, 0.010, 0, -0.210, 0.004), { color: ink.gold, z: 0.004 }), cut(circ(0.028, 0, -0.216), { color: 0xfff2cf, thin: 2.4, z: -0.006 })], { stiff: true }); lamp.position.set(0.004, 0.815, 0.004); if (lampLit) S.glow(lamp, [lampLit * 1.5, lampLit * 0.95, lampLit * 0.5], 0.9);
-  // ---- the floor: tiles, every other one a hair thicker
-  if (floor) for (const p of [S.R.g, S.L.g]) { const d = p === S.R.g ? 1 : -1, sq = []; for (let i = 0; i < 9; i++) for (let j = 0; j < 10; j++) { if ((i + j) % 2 === (d > 0 ? 0 : 1)) continue; const x = d * (0.062 + i * 0.124), Z = -0.02 + j * 0.0865, edge = z + 0.03 + Math.abs(x) * cos(KA * PI / 180) / sin(KA * PI / 180) + 0.075; if (Z < edge) continue; sq.push(rect(0.119, 0.082, x, -Z - 0.041, 0.003)); } S.put(p, cut(sq, { color: 0xe9e2d4, t: 0.003, z: 0.003, seg: 2 })); }
+  // ---- the floor: tiles, every other one a hair thicker. Where a rug lies (rug: half its width, where it begins and ends), they stop, and what would be left of one is no thin strip
+  const tile = (d, x, Z) => {
+    const a = x - 0.0595, b = x + 0.0595, e = Z + 0.082; if (!rug || a >= rug[0] || e <= rug[1] || Z >= rug[2]) return rect(0.119, 0.082, d * x, -e, 0.003); let [w, from, to] = rug; if (b - w < 0.03) w = b; if (from - Z < 0.03) from = Math.min(from, Z); if (e - to < 0.03) to = Math.max(to, e); const box = (a, b, c, e) => rect(b - a, e - c, d * (a + b) / 2, -e, 0.003), P = p => poly(p.map(([u, v]) => [d * u, -v]));
+    if (b <= w) return Z < from ? box(a, b, Z, from) : e > to ? box(a, b, to, e) : null; if (Z >= from && e <= to) return box(w, b, Z, e);
+    return Z < from ? P([[a, Z], [b, Z], [b, e], [w, e], [w, from], [a, from]]) : P([[a, to], [w, to], [w, Z], [b, Z], [b, e], [a, e]]);
+  };
+  if (floor) for (const p of [S.R.g, S.L.g]) { const d = p === S.R.g ? 1 : -1, sq = []; for (let i = 0; i < 9; i++) for (let j = 0; j < 10; j++) { if ((i + j) % 2 === (d > 0 ? 0 : 1)) continue; const x = 0.062 + i * 0.124, Z = -0.02 + j * 0.0865, edge = z + 0.03 + x * cos(KA * PI / 180) / sin(KA * PI / 180) + 0.075; if (Z < edge) continue; const q = tile(d, x, Z - 0.041); if (q) sq.push(q); } S.put(p, cut(sq, { color: 0xe9e2d4, t: 0.003, z: 0.003, seg: 2 })); }
   return { v, lamp, wx, wy, ww, wh, br };
 }
 void [cloud, plate, pen, THREE, rr];

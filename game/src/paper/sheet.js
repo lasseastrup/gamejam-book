@@ -35,7 +35,7 @@ const NEAR = 0.0002;                          // that far a corner may stand off
 function round(ring) {
   const n = ring.length; if (n < 7) return ring;
   const E = ring.map((p, i) => { const q = ring[(i + 1) % n]; return [q.x - p.x, q.y - p.y]; }), L = E.map(e => Math.hypot(...e)), W = new Float32Array(n), run = new Uint16Array(n);
-  for (let i = 0; i < n; i++) { const h = (i + n - 1) % n, a = E[h], b = E[i], w = Math.atan2(a[0] * b[1] - a[1] * b[0], a[0] * b[0] + a[1] * b[1]); W[i] = Math.abs(w) > 1e-4 && Math.abs(w) < 0.46 && Math.max(L[h], L[i]) < 2.6 * Math.min(L[h], L[i]) ? w : 0; }
+  for (let i = 0; i < n; i++) { const h = (i + n - 1) % n, a = E[h], b = E[i], w = Math.atan2(a[0] * b[1] - a[1] * b[0], a[0] * b[0] + a[1] * b[1]); W[i] = Math.abs(w) > 1e-4 && Math.abs(w) < 0.62 && Math.max(L[h], L[i]) < 2.6 * Math.min(L[h], L[i]) ? w : 0; }
   for (let i = 0; i < n; i++) if (W[i]) { let k = 1; for (let j = 1; j < 3 && W[(i + j) % n] * W[i] > 0; j++) k++; for (let j = 1; j < 3 && W[(i + n - j) % n] * W[i] > 0; j++) k++; run[i] = k; }
   const out = [], turn = ([x, y], w) => [x * Math.cos(w) - y * Math.sin(w), x * Math.sin(w) + y * Math.cos(w)];
   for (let i = 0; i < n; i++) {
