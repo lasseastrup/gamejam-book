@@ -1,5 +1,7 @@
 # ONE MORE TIME: Art list
 
+> This belongs to the **first version** of the game (now in [`first-version/`](../first-version/README.md)). The game as it is now is described in [next-level.md](next-level.md).
+
 Everything the book needs, page by page, so real art can replace the placeholder drawings. Right now every picture in the game is drawn in code.
 
 ★ marks the things the player taps.

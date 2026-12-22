@@ -29,20 +29,35 @@ export async function loadFigure(id) {
 }
 export async function forget(ids) { for (const id of ids) { const p = cache.get(id); if (!p) continue; cache.delete(id); const f = await p.catch(() => null); if (f) { f.art.dispose(); f.nrm.dispose(); for (const g of f.geos.values()) g.dispose(); } } }
 
-// Build the mesh. h: how tall it is in the book. clip: keep only part of it,
-// [x0, y0, x1, y1] as shares of the picture (for pieces that move by themselves)
-function build(f, h, { flip = false, deep = 1, back = ink.white, t = 0.006 } = {}) {
+// A figure's outline with no more points in it than somebody of its size needs (nowhere further than tol from the real one), and the triangles
+// that fill it and nothing more: for its back, which is flat, and for the shadow it throws, which is a flat card's
+function outlines(d, X, Yy, tol) {
+  const area = r => { let a = 0; for (let i = 0; i < r.length; i++) { const u = r[i], v = r[(i + 1) % r.length]; a += X(u) * Yy(v) - X(v) * Yy(u); } return a; };
+  const thin = ([s, len]) => { const keep = new Uint8Array(len + 1); let far = 0, m = -1; for (let i = 1; i < len; i++) { const q = (X(s + i) - X(s)) ** 2 + (Yy(s + i) - Yy(s)) ** 2; if (q > m) { m = q; far = i; } } keep[0] = keep[far] = keep[len] = 1; const todo = [[0, far], [far, len]]; while (todo.length) { const [a, b] = todo.pop(), A = s + a, B = s + b % len, dx = X(B) - X(A), dy = Yy(B) - Yy(A), l = Math.hypot(dx, dy) || 1e-9; let k = 0, w = tol; for (let i = a + 1; i < b; i++) { const e = Math.abs((X(s + i) - X(A)) * dy - (Yy(s + i) - Yy(A)) * dx) / l; if (e > w) { w = e; k = i; } } if (k) { keep[k] = 1; todo.push([a, k], [k, b]); } } const o = []; for (let i = 0; i < len; i++) if (keep[i]) o.push(s + i); return o; };
+  const R = d.rings.map(q => { let r = thin(q); if (r.length < 5) r = Array.from({ length: q[1] }, (_, i) => q[0] + i); return { r, a: area(r), holes: [] }; }).sort((a, b) => Math.abs(b.a) - Math.abs(a.a)), way = Math.sign(R[0].a) || 1, whole = R.filter(q => Math.sign(q.a) === way), I = [];
+  const has = (r, x, y) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const a = r[i], b = r[j]; if (Yy(a) > y !== Yy(b) > y && x < (X(b) - X(a)) * (y - Yy(a)) / (Yy(b) - Yy(a)) + X(a)) c = !c; } return c; };
+  for (const q of R) if (Math.sign(q.a) === -way) whole.filter(w => Math.abs(w.a) > Math.abs(q.a) && has(w.r, X(q.r[0]), Yy(q.r[0]))).pop()?.holes.push(q);
+  for (const w of whole) { const L = [w, ...w.holes].map(q => q.r.map(i => new THREE.Vector2(X(i), Yy(i)))), at = [w, ...w.holes].flatMap(q => q.r); for (const t of THREE.ShapeUtils.triangulateShape(L[0], L.slice(1))) { const [a, b, c] = t.map(i => at[i]), s = (X(b) - X(a)) * (Yy(c) - Yy(a)) - (X(c) - X(a)) * (Yy(b) - Yy(a)); if (s > 0) I.push(a, b, c); else I.push(a, c, b); } }
+  return { rings: R.map(q => q.r), way, flat: I };
+}
+// Build the mesh. h: how tall it is in the book. card: only the flat card that throws its shadow
+function build(f, h, { flip = false, deep = 1, back = ink.white, t = 0.006, card = false, oval = null } = {}) {
   const { d } = f, q = u16(d.p), tri = u16(d.t), n = d.n, w = h * d.w, P = [], N = [], UV = [], A = [], C = [], E = [], I = [], bc = new THREE.Color(back), sx = flip ? -1 : 1;
   const X = i => (q[i * 3] / 65535 - 0.5) * w * sx, Yy = i => q[i * 3 + 1] / 65535 * h, Z = i => q[i * 3 + 2] / 65535 * 0.2 * h * deep;
-  for (let i = 0; i < n; i++) { P.push(X(i), Yy(i), Z(i) + t / 2); N.push(0, 0, 1); UV.push(X(i), Yy(i)); A.push(q[i * 3] / 65535, 1 - q[i * 3 + 1] / 65535); C.push(1, 1, 1, 0.8); E.push(0); }
-  for (let i = 0; i < n; i++) { P.push(X(i), Yy(i), -t / 2); N.push(0, 0, -1); UV.push(X(i), Yy(i)); A.push(-1, -1); C.push(bc.r, bc.g, bc.b, 0.8); E.push(0); }
-  for (let i = 0; i < tri.length; i += 3) { const [a, b, c] = flip ? [tri[i], tri[i + 2], tri[i + 1]] : [tri[i], tri[i + 1], tri[i + 2]]; I.push(a, b, c, c + n, b + n, a + n); }
+  const rim = new Map(), { rings, way, flat } = outlines(d, X, Yy, 0.0007);
+  if (!card) {
+    for (let i = 0; i < n; i++) { P.push(X(i), Yy(i), Z(i) + t / 2); N.push(0, 0, 1); UV.push(X(i), Yy(i)); A.push(q[i * 3] / 65535, 1 - q[i * 3 + 1] / 65535); C.push(1, 1, 1, 0.8); E.push(0); }
+    for (let i = 0; i < tri.length; i += 3) if (flip) I.push(tri[i], tri[i + 2], tri[i + 1]); else I.push(tri[i], tri[i + 1], tri[i + 2]);
+  }
+  if (oval && !card) {                                  // only an oval of the picture is kept: its back is that oval
+    const [x, y, rx, ry] = oval, L = rings[0], inside = (a, b) => { let c = false; for (let i = 0, j = L.length - 1; i < L.length; j = i++) { const u = L[i], v = L[j]; if (Yy(u) > b !== Yy(v) > b && a < (X(v) - X(u)) * (b - Yy(u)) / (Yy(v) - Yy(u)) + X(u)) c = !c; } return c; }, K = 40, c = P.length / 3;
+    for (let i = -1; i < K; i++) { const a = i / K * Math.PI * 2; let k = i < 0 ? 0 : 1; while (k > 0.1 && !inside(x + Math.cos(a) * rx * k, y + Math.sin(a) * ry * k)) k -= 0.04; const u = x + Math.cos(a) * rx * k, v = y + Math.sin(a) * ry * k; P.push(u, v, -t / 2); N.push(0, 0, -1); UV.push(u, v); A.push(-1, -1); C.push(bc.r, bc.g, bc.b, 0.8); E.push(0); if (i >= 0) I.push(c, c + 1 + (i + 1) % K, c + 1 + i); }
+  } else for (const s of card ? [1, -1] : [-1]) { rim.clear(); for (const i of flat) if (!rim.has(i)) { rim.set(i, P.length / 3); P.push(X(i), Yy(i), s * t / 2); N.push(0, 0, s); UV.push(X(i), Yy(i)); A.push(-1, -1); C.push(bc.r, bc.g, bc.b, 0.8); E.push(0); } for (let i = 0; i < flat.length; i += 3) { const a = rim.get(flat[i]), b = rim.get(flat[i + 1]), c = rim.get(flat[i + 2]); if (s > 0) I.push(a, b, c); else I.push(c, b, a); } }
   // the cut edge, all the way round, facing out
-  const white = new THREE.Color(ink.white), area = ([s, len]) => { let a = 0; for (let i = 0; i < len; i++) { const u = s + i, v = s + (i + 1) % len; a += X(u) * Yy(v) - X(v) * Yy(u); } return a; };
-  const way = Math.sign(d.rings.map(area).sort((a, b) => Math.abs(b) - Math.abs(a))[0]) || 1;
-  for (const [s, len] of d.rings) for (let i = 0; i < len; i++) {
-    const a = s + i, b = s + (i + 1) % len, x0 = X(a), y0 = Yy(a), x1 = X(b), y1 = Yy(b), l = Math.hypot(x1 - x0, y1 - y0) || 1, k = P.length / 3, nx = way * (y1 - y0) / l, ny = -way * (x1 - x0) / l;
-    for (const [x, y, z, e] of [[x0, y0, Z(a) + t / 2, 1], [x1, y1, Z(b) + t / 2, 1], [x1, y1, -t / 2, 2], [x0, y0, -t / 2, 2]]) { P.push(x, y, z); N.push(nx, ny, 0); UV.push(x + y, z); A.push(-1, -1); C.push(white.r, white.g, white.b, 1); E.push(e); }
+  const white = new THREE.Color(ink.white);
+  for (const r of rings) for (let i = 0; i < r.length; i++) {
+    const a = r[i], b = r[(i + 1) % r.length], x0 = X(a), y0 = Yy(a), x1 = X(b), y1 = Yy(b), l = Math.hypot(x1 - x0, y1 - y0) || 1, k = P.length / 3, nx = way * (y1 - y0) / l, ny = -way * (x1 - x0) / l;
+    for (const [x, y, z, e] of [[x0, y0, (card ? 0 : Z(a)) + t / 2, 1], [x1, y1, (card ? 0 : Z(b)) + t / 2, 1], [x1, y1, -t / 2, 2], [x0, y0, -t / 2, 2]]) { P.push(x, y, z); N.push(nx, ny, 0); UV.push(x + y, z); A.push(-1, -1); C.push(white.r, white.g, white.b, 1); E.push(e); }
     if (way > 0) I.push(k, k + 2, k + 1, k, k + 3, k + 2); else I.push(k, k + 1, k + 2, k, k + 2, k + 3);
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2));
@@ -63,11 +78,14 @@ export async function felt(id, h, { flip = false, soft = 0.020, inset = 0.003 } 
   let A = 0; for (let i = 0; i < n; i++) { const a = r[i], b = r[(i + 1) % n]; A += a[0] * b[1] - b[0] * a[1]; } const sg = A > 0 ? 1 : -1;
   return r.map((c, i) => { const a = r[(i + n - 1) % n], b = r[(i + 1) % n], tx = b[0] - a[0], ty = b[1] - a[1], l = Math.hypot(tx, ty) || 1; return [c[0] - ty / l * sg * inset, Math.max(0, c[1] + tx / l * sg * inset)]; }).filter((_, i) => i % 2 === 0);
 }
-// drop the triangles well outside an oval
-function keepNear(g, [x, y, rx, ry]) { const P = g.attributes.position, I = g.index.array, k = [], near = i => ((P.getX(i) - x) / rx) ** 2 + ((P.getY(i) - y) / ry) ** 2 < 1.7; for (let i = 0; i < I.length; i += 3) if (near(I[i]) || near(I[i + 1]) || near(I[i + 2])) k.push(I[i], I[i + 1], I[i + 2]); g.setIndex(k); }
+// drop the triangles well outside an oval (not those of the back: that is cut to it already)
+function keepNear(g, [x, y, rx, ry]) { const P = g.attributes.position, N = g.attributes.normal, I = g.index.array, k = [], near = i => N.getZ(i) < 0 || ((P.getX(i) - x) / rx) ** 2 + ((P.getY(i) - y) / ry) ** 2 < 1.7; for (let i = 0; i < I.length; i += 3) if (near(I[i]) || near(I[i + 1]) || near(I[i + 2])) k.push(I[i], I[i + 1], I[i + 2]); g.setIndex(k); }
 
 // towards a fold the paper lies flatter, so the two halves of somebody meet along it instead of tearing open
 function sink(g, w) { const P = g.attributes.position, N = g.attributes.normal; for (let i = 0; i < P.count; i++) { const k = Math.min(1, Math.abs(P.getX(i)) / w), f = k * k * (3 - 2 * k), z = P.getZ(i); P.setZ(i, z * f); N.setXYZ(i, N.getX(i) * f, N.getY(i) * f, N.getZ(i) * f + (1 - f) * (N.getZ(i) < 0 ? -1 : 1)); } }
+
+// what is left of it above y
+function over(g, y) { g.translate(0, -y, 0); g.rotateZ(-Math.PI / 2); const r = halves(g)[1]; r.rotateZ(Math.PI / 2); r.translate(0, y, 0); return r; }
 
 // A place for a figure. It is there at once, and its paper arrives when it has
 // loaded. Local origin: the middle of its bottom edge.
@@ -77,8 +95,8 @@ export function figure(id, h, o = {}) {
     // pic: h is the size of the whole picture and [x, y] the point of it that comes to the origin, so
     // pictures made alike line up. only: [rx, ry] keeps an oval round that point
     let at = null, hole = o.hole; if (o.pic) { const b = f.d.box ?? [0, 0, 1, 1], P = h; h = P * (b[3] - b[1]); at = [((o.pic[0] - b[0]) / (b[2] - b[0]) - 0.5) * h * f.d.w * (o.flip ? -1 : 1), (1 - (o.pic[1] - b[1]) / (b[3] - b[1])) * h]; if (o.only) hole = [at[0], at[1], -o.only[0], -o.only[1]]; if (o.cutout) hole = [at[0], at[1], ...o.cutout]; }
-    const key = `${h}|${!!o.flip}|${o.deep ?? 1}|${o.half ?? 0}|${o.fold ?? 0}|${o.only ?? ''}`; if (!f.geos.has(key)) { let q = build(f, h, o); if (o.only) keepNear(q, hole); if (o.half) { const [l, r] = halves(q); q = o.half < 0 ? l : r; if (o.fold) sink(q, o.fold); q.computeBoundingSphere(); } f.geos.set(key, q); }
-    const mat = paper({ art: f.art, artN: f.nrm, thin: o.thin ?? 0.16, grain: 0.8, flip: o.flip, hole, pale: o.pale }), m = new THREE.Mesh(f.geos.get(key), mat); m.layers.mask = (1 << SOLID) | (1 << CASTS); m.name = id; g.mesh = m; g.w = h * f.d.w; g.h = h; if (at) m.position.set(-at[0], -at[1], 0); g.add(m); g.onReady?.(m); return g;
+    const geo = card => { const key = `${h}|${!!o.flip}|${card ? 'card' : o.deep ?? 1}|${o.half ?? 0}|${card ? 0 : o.fold ?? 0}|${o.only ?? ''}|${o.above ?? ''}`; if (!f.geos.has(key)) { let q = build(f, h, { ...o, card, oval: o.only ? hole : null }); if (o.only && !card) keepNear(q, hole); if (o.half) { const [l, r] = halves(q); q = o.half < 0 ? l : r; if (o.fold && !card) sink(q, o.fold); } if (o.above !== undefined) q = over(q, o.above); q.computeBoundingSphere(); f.geos.set(key, q); } return f.geos.get(key); };
+    const mat = paper({ art: f.art, artN: f.nrm, thin: o.thin ?? 0.16, grain: 0.8, flip: o.flip, hole, pale: o.pale }), m = new THREE.Mesh(geo(false), mat); m.layers.mask = 1 << SOLID; m.name = id; m.userData.figure = id; g.mesh = m; if (!o.noShadow) { const c = new THREE.Mesh(geo(true), mat); c.layers.mask = 1 << CASTS; c.name = id; c.userData.noCheck = true; m.add(c); } g.w = h * f.d.w; g.h = h; if (at) m.position.set(-at[0], -at[1], 0); g.add(m); g.onReady?.(m); return g;
   }).catch(e => { console.warn(String(e)); const w = h * (o.w ?? 0.62), r = Math.min(w, h) * 0.24, m = piece([cut(poly([[-w * 0.3, 0], [w * 0.3, 0], [w * 0.24, h - r * 1.9], [-w * 0.24, h - r * 1.9]]), { color: o.tint ?? 0xbfb8ae }), cut(circ(r, 0, h - r), { color: ink.white, z: 0.01 })], { mat: paper({}) }); g.mesh = m; g.w = w; g.add(m); g.onReady?.(m); return g; });
   // paper settles flat as the book closes
   g.press = open => { g.scale.z = Math.max(0.04, Math.min(1, open)); };

@@ -50,9 +50,8 @@ export const p13 = {
     // of a V and fold back out of each other's way. When the book is only closed a little they stay upright, straight across
     // their own page, and lean in until they meet
     const wing = S.v({ z: PZ, a: A }), heads = [-1, 1].map(s => {
-      const i = s < 0 ? 0 : 1, h = s < 0 ? KY : KP, [lx, ly, w] = LIP[i], tint = s < 0 ? ink.red : ink.yellow, g = new THREE.Group(), axis = new THREE.Group(), spin = new THREE.Group(), b = new THREE.Group(), up = new THREE.Group(), wg = new THREE.Group(), f = S.person('old-two', HT, { half: s, tint, deep: 0.8 }), q = S.person(s < 0 ? 'kiss-you-old' : 'kiss-person-old', h, { tint, deep: 0.8 });
+      const i = s < 0 ? 0 : 1, h = s < 0 ? KY : KP, [lx, ly, w] = LIP[i], tint = s < 0 ? ink.red : ink.yellow, g = new THREE.Group(), axis = new THREE.Group(), spin = new THREE.Group(), b = new THREE.Group(), up = new THREE.Group(), wg = new THREE.Group(), f = S.person('old-two', HT, { half: s, tint, deep: 0.8, above: 0.114 - BH }), q = S.person(s < 0 ? 'kiss-you-old' : 'kiss-person-old', h, { tint, deep: 0.8, above: 0.108 - LY + ly * h });      // nobody reaches down through the duvet
       up.position.set(0, -PZ, 0); up.rotation.x = PI / 2; (s > 0 ? S.R.g : S.L.g).add(up); S.put(s > 0 ? wing.right : wing.left, wg); wg.add(g); g.add(axis); axis.position.x = s * SP; axis.add(spin); spin.add(f, b); f.position.set(-s * SP, BH - 0.006, 0.004); b.rotation.y = PI; b.position.z = -0.004; b.add(q); q.position.set((s * LX - s * SP) - (lx - 0.5) * w * h, LY - ly * h, 0);
-      for (const [m, y0] of [[f, 0.108 - f.position.y], [q, 0.108 - q.position.y]]) m.ready.then(() => { const o = m.mesh, G = o.geometry.clone(), Y = G.attributes.position, I = G.index.array, k = []; for (let i = 0; i < I.length; i += 3) if (max(Y.getY(I[i]), Y.getY(I[i + 1]), Y.getY(I[i + 2])) + o.position.y > y0) k.push(I[i], I[i + 1], I[i + 2]); G.setIndex(k); o.geometry = G; });      // nobody reaches down through the duvet
       return { g, up, wg, spin, f, b, q, s };
     });
     let turned = 0, lag = 0, lean = 0, breath = 0;

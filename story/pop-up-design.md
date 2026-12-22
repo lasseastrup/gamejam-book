@@ -1,5 +1,7 @@
 # How the book works: pop-up design
 
+> This belongs to the **first version** of the game (now in [`first-version/`](../first-version/README.md)). The game as it is now is described in [next-level.md](next-level.md).
+
 This is the paper engineering behind *One More Time*: what real movable books do,
 how the game copies them, and how each spread is built. It replaces the
 "pop-ups appear when you tap" rules in `puzzles.md` wherever they disagree.

@@ -1,5 +1,7 @@
 # ONE MORE TIME: Puzzles
 
+> This belongs to the **first version** of the game (now in [`first-version/`](../first-version/README.md)). The game as it is now is described in [next-level.md](next-level.md).
+
 *first pass, no code yet*
 
 Each act is a chapter of two to four pages. Each page is one puzzle made of a few small steps, and you solve it by clicking things in the pop-up. Page numbers match the spreads in [the story](one-more-time.md). Where this differs from a *[PLAY]* note there, this wins.

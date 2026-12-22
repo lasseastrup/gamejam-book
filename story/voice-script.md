@@ -1,30 +1,19 @@
 # ONE MORE TIME: Voice script
 
-*Every spoken line in the game, cut into cues.*
+*Every spoken line in the game, cut into cues: 175 of them, just under twenty minutes.*
 
-The narration is the poem from [the story](one-more-time.md), word for word, cut into the pieces the puzzles in [puzzles.md](puzzles.md) need. The other speakers are the short lines the puzzles add.
+The narration is the poem from [the story](one-more-time.md). The other lines belong to the people in it. Three words of the book are yours: when it is your turn to say them, no cue plays, the game listens. The cues of the reader's own part (`act1.card`, `p1.you`, `p4.you.shout` …) are only heard when somebody would rather tap than talk.
 
 ## How this file works
 
-- `tools/voice/generate.py` reads this file and makes one audio file per cue, plus the timings the game uses to reveal the text word by word. Run it again after any change; it only remakes the cues that changed.
+- This file says **which words** belong to a cue and who says them. How they are said, with stage directions, is in [performance.md](performance.md). When the words change, change them in both.
+- `tools/voice/record.py` reads both files and records every cue whose words or directions have changed, with the time of every word, so that the words can float up as they are spoken (see `tools/voice/README.md`).
 - A cue starts with `### id · speaker`, and its lines are the `-` items under it. Anything else in the file (like this) is ignored.
-- The speaker names a voice in `tools/voice/cast.json`. The cues that `tools/voice/elevenlabs.json` lists are said by that speaker's ElevenLabs voice instead (for now, the narrator of the cover and Act I, and mum in Act I).
-- An empty line between items is a stanza break: a longer pause.
-- `- (pause 1.5)` adds a pause, in seconds.
-- `· speed 0.9` after the speaker makes that cue faster (below 1) or slower (above 1). `· gap 1.5` stretches its pauses.
-- `*italic*` and `**bold**` are kept for the text on screen. Shouted words in capitals are fine.
-- The game refers to cues by id, so renaming a cue means changing the game too.
-
----
-
-## Audition
-
-### audition · narrator
-- Everybody tells you about three little words.
-- Nobody tells you about these three.
-
-- You'll say them before you can tie your shoes.
-- You'll say them with cake on your face and sky in your hair.
+- The speaker names a voice in `tools/voice/voices.json`.
+- An empty line between items is a new stanza: a longer breath, and the words on screen start afresh.
+- `*italic*` and `**bold**` are kept for the words on screen. Shouted words in capitals are fine.
+- `· speed`, `· gap` and `(pause …)` come from the first version's generator. The actors of this version take their pace from the stage directions instead.
+- The game calls cues by their id, so renaming a cue means changing `game/src/spreads/` too.
 
 ---
 
@@ -33,6 +22,10 @@ The narration is the poem from [the story](one-more-time.md), word for word, cut
 ### cover.1 · narrator
 - Everybody tells you about three little words.
 - Nobody tells you about these three.
+
+### cover.yours · narrator
+- Most of this book is mine to read.
+- Three words of it are yours.
 
 ### cover.2 · narrator
 - You'll say them before you can tie your shoes.
@@ -53,6 +46,9 @@ The narration is the poem from [the story](one-more-time.md), word for word, cut
 
 ### act1.card · kid
 - ONE MORE TIME!
+
+### act1.say · narrator
+- Say it like you're four.
 
 ### Page 1 · Peekaboo
 
@@ -94,14 +90,23 @@ The narration is the poem from [the story](one-more-time.md), word for word, cut
 - So you say it with your fists, your feet, your face, your everything:
 - **MORE.**
 
+### p1.you · kid
+- MORE!
+
 ### p1.boo · mum
 - BOO!
 
 ### p1.boo2 · mum
 - Peekaboo!
 
-### p1.moon · moon
-- boo.
+### p1.boo3 · mum
+- Boo!
+
+### p1.boo4 · mum
+- Boo.
+
+### p1.laugh · mum
+- Oh, you.
 
 ### Page 2 · The Top of the World
 
@@ -148,9 +153,6 @@ The narration is the poem from [the story](one-more-time.md), word for word, cut
 ### p2.kid · kid
 - ONE MORE TIME!
 
-### p2.kid.small · kid · speed 1.1
-- one more time?
-
 ### p2.dad.last1 · dad
 - Last one.
 
@@ -162,6 +164,9 @@ The narration is the poem from [the story](one-more-time.md), word for word, cut
 
 ### p2.dad.groan · dad · speed 1.2
 - Ohhh, go on then.
+
+### p2.dad.catch · dad
+- Hup! Got you.
 
 ### Page 3 · The Fox on Page Four
 
@@ -199,17 +204,20 @@ The narration is the poem from [the story](one-more-time.md), word for word, cut
 - Every single time,
 - somebody has to say yes.
 
+### p3.mum.one · mum
+- Once there was a wood, and nobody was in it.
+
+### p3.mum.two · mum
+- And in the wood there was a hill, and nobody was on it.
+
+### p3.mum.three · mum
+- And in the hill there was a hole...
+
 ### p3.mum.read · mum
 - And on page four, the fox jumped up out of his den, and shouted: HELLO AGAIN!
 
-### p3.mum.empty · mum
-- And on page four... oh. Where's the fox gone?
-
-### p3.mum.there · mum · speed 1.1
-- And the fox jumped up, and shouted: hello... there.
-
-### p3.mum.cat · mum · speed 1.15
-- And the... cat jumped up, and shouted hello again.
+### p3.mum.five · mum
+- And the fox jumped up, and shouted: hello again.
 
 ### p3.mum.sleepy · mum · speed 1.25
 - And the fox jumped up... and said hello again.
@@ -219,9 +227,6 @@ The narration is the poem from [the story](one-more-time.md), word for word, cut
 
 ### p3.kid · kid
 - One more time!
-
-### p3.kid.again · kid
-- No! AGAIN!
 
 ### p3.kid.fox · kid
 - FOX!
@@ -235,6 +240,9 @@ The narration is the poem from [the story](one-more-time.md), word for word, cut
 
 ### act2.card · you_teen
 - One more time?
+
+### act2.say · narrator
+- Say it like a question.
 
 ### Page 4 · The Pier
 
@@ -274,17 +282,11 @@ The narration is the poem from [the story](one-more-time.md), word for word, cut
 ### p4.you.ask · you_teen
 - One more time?
 
-### p4.friends.five · friend
-- We're not five.
-
 ### p4.friends.yes · friends
 - YES!
 
 ### p4.friends.go · friends
 - Go! Go! Go!
-
-### p4.you.cold · you_teen
-- Nope. Too cold.
 
 ### Page 5 · The Bike Shed
 
@@ -328,6 +330,9 @@ The narration is the poem from [the story](one-more-time.md), word for word, cut
 ### p5.person.yes · person
 - Yes.
 
+### p5.laugh · both
+- Ha! Ha ha ha! Oh no.
+
 ### Page 6 · All of Them
 
 ### p6.intro · narrator
@@ -364,9 +369,6 @@ The narration is the poem from [the story](one-more-time.md), word for word, cut
 - here.
 - Take them.
 - They're yours.
-
-### p6.you.song · you
-- One more song?
 
 ### p6.staff · staff
 - Sorry, folks. We're closing up.
@@ -431,11 +433,8 @@ The narration is the poem from [the story](one-more-time.md), word for word, cut
 - One more time.
 - One more. Push.
 
-### p7.person.coat · person
-- I don't want my coat.
-
-### p7.person.mag · person
-- Are you serious?
+### p7.person.push · person
+- Nnnngh!
 
 ### Page 8 · The Bottom of the Sky
 
@@ -470,17 +469,14 @@ The narration is the poem from [the story](one-more-time.md), word for word, cut
 ### p8.kid · your_kid
 - ONE MORE TIME!
 
-### p8.you.yes · you
-- Yes!
+### p8.kid2 · your_kid
+- Again! One more time!
 
 ### p8.you.last1 · you
 - Last one.
 
 ### p8.you.last2 · you
 - Okay. *Last* one. Really.
-
-### p8.you.notnow · you
-- Not now.
 
 ### p8.you.groan · you · speed 1.2
 - Ohhh, go on then.
@@ -728,9 +724,6 @@ The narration is the poem from [the story](one-more-time.md), word for word, cut
 ### p12.kid.groan · your_kid_grown · speed 1.2
 - Ohhh, go on then.
 
-### p12.you.soft · you_old · speed 1.2
-- one more time...
-
 ### p12.you.shout · you_old
 - ONE MORE TIME!
 
@@ -740,6 +733,9 @@ The narration is the poem from [the story](one-more-time.md), word for word, cut
 
 ### act5.card · you_old · speed 1.2
 - One more time…
+
+### act5.say · narrator
+- Say it like there's all the time in the world.
 
 ### Page 13 · The Last One
 
@@ -802,7 +798,7 @@ The narration is the poem from [the story](one-more-time.md), word for word, cut
 ### p13.you.ask · you_old · speed 1.15
 - One more time?
 
-### p13.person.yes · person · speed 1.2
+### p13.person.yes · person_old · speed 1.2
 - Yes.
 
 ### Page 14 · One More Breath

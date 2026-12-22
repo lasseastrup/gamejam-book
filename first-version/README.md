@@ -1,5 +1,7 @@
 # One More Time: early version
 
+> This is the **first version** of the game, kept here for reference. Nothing in [`game/`](../game/README.md) uses it, so the folder can go whenever nobody needs it any more. In the paths below, `game/` was the folder this version lived in.
+
 The story, played on and inside a 3D pop-up book that works like a real one: you drag the cover open and drag each page over, everything stands up because the page opens, and after that only you move things, with pull-tabs, flaps and paper wheels. It covers the whole thing, from the cover to the back cover, in five acts and fourteen pages. How the paper engineering works, spread by spread, is in [story/pop-up-design.md](../story/pop-up-design.md). The narrator of the cover and Act I, and mum in Act I, are ElevenLabs voices. Every other line is still a free Piper placeholder (see [tools/voice](../tools/voice/README.md)).
 
 **Play it:** https://lasseastrup.github.io/gamejam-book/ (GitHub Pages; see [On GitHub Pages](#on-github-pages)).

@@ -3,7 +3,7 @@ down evenly, ring by ring, so it has a clean rim from every side.
 
     python relief.py figure.json [figure.json ...]     rebuilds these (what make.py wrote) in place
 
-make.py calls redo() on every new figure, so this only has to be run by hand after a change in here.
+make.py calls redo() and calm() on every new figure, so this only has to be run by hand after a change in here.
 Sizes are in points of a picture 1024 long.
 """
 import base64, json, os, sys
@@ -93,5 +93,34 @@ def redo(path):
     print(os.path.basename(path)[:-5], len(q), '->', j['n'], 'points', len(out[1]), 'triangles', os.path.getsize(path) // 1024, 'KB', '' if not out[3] else f'({out[3]} sides missing)', flush=True)
 
 
+def along(n, tx, ty, at, k, reach=9.0, near=0.34):
+    """Every slope at the places at=(ys, xs) becomes the average of those along the line (tx, ty) that runs through it, as much of it as k says.
+    near: a slope that differs by more than this belongs to something else, and there the line ends"""
+    H, W = n.shape[:2]; yy, xx = at; here = n[yy, xx]; tot, w = here.copy(), np.ones(len(yy), np.float32); look = lambda a, y, x: nd.map_coordinates(a, [np.clip(y, 0, H - 1), np.clip(x, 0, W - 1)], order=1)
+    for way in (1, -1):
+        y, x = yy.astype(np.float32), xx.astype(np.float32); px, py = tx[yy, xx] * way, ty[yy, xx] * way; on = np.ones(len(yy), np.float32)
+        for i in range(1, int(reach * 1.6) + 1):
+            x, y = x + px, y + py; vx, vy = look(tx, y, x), look(ty, y, x); s = np.where(vx * px + vy * py < 0, -1, 1); m = np.hypot(vx, vy) + 1e-6; vx, vy = vx * s / m, vy * s / m
+            v = np.stack([look(n[..., c], y, x) for c in range(3)], 1); e = np.exp(-((v - here) ** 2).sum(1) / (2 * near ** 2)); on = np.minimum(on, e * 1.6).clip(0, 1); g = on * e * np.exp(-(i / reach) ** 2); tot += v * g[:, None]; w += g; px, py = vx, vy
+    o = n.copy(); o[yy, xx] = here * (1 - k[:, None]) + tot / w[:, None] * k[:, None]; return o / (np.linalg.norm(o, axis=-1, keepdims=True) + 1e-6)
+
+
+def calm(path):
+    """Grain that runs out over a rim turns into a comb of stripes, and low light shows every tooth of it. So the slopes in
+    the _n picture are averaged along the outline, the more the nearer they are to it, and then along every fold and
+    strand inside it: never across them, and not where the paper is only rough."""
+    j = json.load(open(path)); f = path[:-5] + '_n.webp'
+    if j.get('calm'): return
+    n = np.asarray(Image.open(f).convert('RGB'), np.float32) / 127.5 - 1; H, W = n.shape[:2]; q = np.frombuffer(base64.b64decode(j['p']), '<u2').reshape(-1, 3) / 65535
+    im = Image.new('L', (W * 2, H * 2), 0); d = ImageDraw.Draw(im); R = [np.stack([q[s:s + l, 0] * W * 2, (1 - q[s:s + l, 1]) * H * 2], 1) for s, l in j['rings']]; area = lambda c: 0.5 * np.sum(c[:, 0] * np.roll(c[:, 1], -1) - np.roll(c[:, 0], -1) * c[:, 1]); big = np.sign(max((area(c) for c in R), key=abs))
+    for c in sorted(R, key=lambda c: -abs(area(c))): d.polygon([tuple(p) for p in c], fill=255 if np.sign(area(c)) == big else 0)
+    mask = np.asarray(im) > 127; roll = ROLL * max(W, H) / SIDE; far = (nd.distance_transform_edt(mask) - nd.distance_transform_edt(~mask)) / 2; far = nd.gaussian_filter(far, 2.4)[::2, ::2]
+    gy, gx = np.gradient(nd.gaussian_filter(far, 1.0)); l = np.hypot(gx, gy) + 1e-6; at = np.where((far > -3) & (far < roll * 1.5)); n = along(n, -gy / l, gx / l, at, np.clip((roll * 1.5 - far[at]) / (roll * 0.7), 0, 1))
+    for turn in range(2):                       # which way things run at every place, and how surely
+        dy, dx = np.gradient(nd.gaussian_filter(n[..., :2], (0.8, 0.8, 0)), axis=(0, 1)); g = lambda a: nd.gaussian_filter(a.sum(2), 2.6); a, b, c = g(dx * dx), g(dx * dy), g(dy * dy); u = np.sqrt((a - c) ** 2 / 4 + b * b); th = 0.5 * np.arctan2(2 * b, a - c)
+        sure = np.clip((2 * u / (a + c + 1e-7) - 0.45) / 0.35, 0, 1) * np.clip((np.sqrt(a + c) - 0.030) / 0.045, 0, 1); at = np.where((sure > 0.02) & (far > 1)); n = along(n, -np.sin(th), np.cos(th), at, sure[at], 5.0, 0.42)
+    Image.fromarray(((n * 0.5 + 0.5) * 255 + 0.5).clip(0, 255).astype(np.uint8)).save(f, quality=90, method=6); j['calm'] = 1; json.dump(j, open(path, 'w'), separators=(',', ':'))
+
+
 if __name__ == '__main__':
-    for p in sys.argv[1:]: redo(p)
+    for p in sys.argv[1:]: redo(p); calm(p)

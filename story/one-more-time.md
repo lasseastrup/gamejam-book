@@ -13,7 +13,7 @@ Story, first draft
 - Plain text is the narrator, written to be performed out loud, slam-style.
 - *[Brackets in italics]* are stage directions: what pops up, and what the player does.
 - *(Parentheses in italics)* are delivery notes for the voice.
-- The puzzle for each spread is in [puzzles.md](puzzles.md). Where it differs from the notes here, puzzles.md wins.
+- How each spread is staged and played is in [next-level.md](next-level.md). Where it differs from the notes here, next-level.md wins.
 
 **The shape:** the words never change. The punctuation does.  
 

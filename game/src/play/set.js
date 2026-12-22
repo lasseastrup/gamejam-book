@@ -37,11 +37,11 @@ export class Set3 {
   round(m, { z = 0, y = 0, on } = {}) { const o = new THREE.Group(); o.rotation.y = Math.PI / 2; o.position.set(0, y, z); o.add(m); (on ?? this.j).g.add(o); const q = m.slim ?? 1; this.press.push({ press: (s, k) => m.press(Math.min(1, Math.asin(Math.min(1, (q + y * (m.lean ?? 0)) * Math.tan(k.th / 2))) / (Math.PI / 2))) }); return m; }
   // something on a pin in the gutter. It faces us on the open page (or looks where .turn says), and the closing pages
   // turn it into the gutter's own plane. w: half its width, low: the height of its lowest corner
-  // R: it is round, and lies in the valley of the gutter: it rises as the valley narrows
-  pin({ z = 0, y = 0, w = 0.2, low = 0.035, R = 0 } = {}) {
+  // R: it is round, and lies in the valley of the gutter: it rises as the valley narrows, but never further than top
+  pin({ z = 0, y = 0, w = 0.2, low = 0.035, R = 0, top = 0.5 } = {}) {
     const g = new THREE.Group(); g.name = 'pin'; g.position.set(0, y, z); g.turn = 0; g.parts = []; g.lim = 1; this.j.g.add(g);
     g.face = () => { const c = Math.max(-g.lim, Math.min(g.lim, Math.cos(g.turn))); g.rotation.y = g.lim >= 1 ? g.turn : (Math.sin(g.turn) >= 0 ? 1 : -1) * Math.acos(c); };
-    this.press.push({ press: (s, k) => { g.lim = k.th > Math.PI - 0.02 ? 1 : Math.min(1, Math.tan(k.th / 2) * low / w); if (R) g.position.y = y + Math.min(0.5, R * (1 / Math.sin(Math.max(0.05, k.th / 2)) - 1)); for (const f of g.parts) f.scale.z = Math.max(0.04, Math.min(f.scale.z, g.lim * 1.4)); g.face(); } }); return g;
+    this.press.push({ press: (s, k) => { g.lim = k.th > Math.PI - 0.02 ? 1 : Math.min(1, Math.tan(k.th / 2) * low / w); if (R) g.position.y = y + Math.min(top, R * (1 / Math.sin(Math.max(0.05, k.th / 2)) - 1)); for (const f of g.parts) f.scale.z = Math.max(0.04, Math.min(f.scale.z, g.lim * 1.4)); g.face(); } }); return g;
   }
   // stands by itself on one page, held up by a spring of paper, and is pushed flat by the page that comes down on it.
   // .g moves it about, .turn looks round, .lean is how far up it stands (radians). h: how tall it is, w: how far it reaches towards the gutter

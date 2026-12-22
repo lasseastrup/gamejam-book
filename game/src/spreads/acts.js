@@ -60,7 +60,7 @@ export const act3 = {
   hour: 8, light: { az: -70, el: 40, leaf: 0, sun: [0.42, 0.44, 0.48], sky: [0.66, 0.68, 0.73], room: [0.42, 0.44, 0.49], expo: 1.02, bloom: 0.03, vig: 0.36, sat: 0.95 },
   shot: { p: [0.42, 1.22, 2.50], t: [0.0, 0.52, 0], fov: 34.5, ap: 0.016 },
   build(S) {
-    const g = S.pin({ z: 0, y: 0.006, w: 0.26, low: 0.10, R: 0.11 }), r = new Ribbon(HOOK, { deep: 0.16, foot: 0.052, pitch: 0.0145 }); g.add(r.g); g.parts.push(r.g); S.press.push(r); 
+    const g = S.pin({ z: 0, y: 0.006, w: 0.26, low: 0.10, R: 0.11, top: 0.40 }), r = new Ribbon(HOOK, { deep: 0.16, foot: 0.052, pitch: 0.0145 }); g.add(r.g); g.parts.push(r.g); S.press.push(r); 
     let k = 0, sw = 0, sv = 0, roll = 0; const wind = S.grab({ min: 0, max: 1, reach: 0.26, wide: 1.4, weight: 0.14, rest: (t, v) => t + v * 0.25 > 0.62 ? 1 : 0, stiff: 14, damp: 7, at: t => { const u = 1 - t, q = r.at(r.L * u); return S.w(g, q[0], q[1] + 0.06, 0); }, set: (t, d) => { k = t; sv += d * 1.2; if (Math.floor(t * 26) !== Math.floor((t - d) * 26)) S.st.sfx('ratchet', { vol: 0.2 }); } });
     S.every.push((dt, t) => { sv += (-sw * 60 - sv * 5) * dt; sw += sv * dt; const q = clamp01(k), e = q * q * (3 - 2 * q); if (abs(sw) > 1e-4 || e !== r.k) r.draw(e, (sw + sin(t * 0.9) * 0.006) * (1 - q)); roll *= Math.exp(-dt * 1.6); r.g.rotation.z = 0; r.g.position.x = lerp(0, r.R, smooth(clamp01((e - 0.8) / 0.2))) + sin(t * 5) * roll * 0.02; });
     return { wind, r, states: { rolled: () => { wind.move(1); r.draw(1); } }, async play(st) {

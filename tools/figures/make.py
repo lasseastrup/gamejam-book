@@ -128,7 +128,7 @@ def make(path, out):
     for r in rings: rl.append([o, len(r)]); o += len(r)
     b = lambda x: base64.b64encode(x.tobytes()).decode()
     json.dump({'w': round(W / H, 5), 'cut': edge, 'n': len(allp), 'rings': rl, 'p': b((q * 65535 + 0.5).astype('<u2')), 't': b(tri.astype('<u2'))}, open(f'{out}/{name}.json', 'w'), separators=(',', ':'))
-    relief.redo(f'{out}/{name}.json')
+    relief.redo(f'{out}/{name}.json'); relief.calm(f'{out}/{name}.json')
     print(name, f'{W}x{H}', [os.path.getsize(f'{out}/{name}{e}') // 1024 for e in ('.webp', '_n.webp', '.json')], 'KB', flush=True)
     if os.environ.get('DEBUG'): Image.fromarray((np.clip(z / 0.13, 0, 1) * al * 255).astype(np.uint8)).save(f'{out}/{name}_z.png')
 
