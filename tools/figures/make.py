@@ -7,7 +7,8 @@ background is plain), guess how far each part stands out, take the baked shadows
 down so the game can light it, and write
     OUT/<id>.webp     its colours
     OUT/<id>_n.webp   which way the paper faces at every point
-    OUT/<id>.json     the shape: a relief with a cut edge, about 2000 points
+    OUT/<id>.json     the shape: a relief with a cut edge and an even, round rim
+                      (relief.py finishes it), 2000 to 3500 points
 Models (not in the repo): Depth-Anything-V2-Small (Apache 2.0) and BiRefNet lite
 as ONNX (MIT). MODELS says where they are.
 """
@@ -18,8 +19,11 @@ from scipy import ndimage as nd
 from scipy.spatial import Delaunay
 from skimage import measure
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import relief
+
 MODELS = os.environ.get('MODELS', 'models')
-SIDE = int(os.environ.get('SIDE', 1024))
+SIDE = relief.SIDE = int(os.environ.get('SIDE', 1024))
 _depth = _cut = None
 
 
@@ -124,7 +128,8 @@ def make(path, out):
     for r in rings: rl.append([o, len(r)]); o += len(r)
     b = lambda x: base64.b64encode(x.tobytes()).decode()
     json.dump({'w': round(W / H, 5), 'cut': edge, 'n': len(allp), 'rings': rl, 'p': b((q * 65535 + 0.5).astype('<u2')), 't': b(tri.astype('<u2'))}, open(f'{out}/{name}.json', 'w'), separators=(',', ':'))
-    print(name, f'{W}x{H}', len(allp), 'points', len(tri), 'triangles', [os.path.getsize(f'{out}/{name}{e}') // 1024 for e in ('.webp', '_n.webp', '.json')], 'KB', flush=True)
+    relief.redo(f'{out}/{name}.json')
+    print(name, f'{W}x{H}', [os.path.getsize(f'{out}/{name}{e}') // 1024 for e in ('.webp', '_n.webp', '.json')], 'KB', flush=True)
     if os.environ.get('DEBUG'): Image.fromarray((np.clip(z / 0.13, 0, 1) * al * 255).astype(np.uint8)).save(f'{out}/{name}_z.png')
 
 

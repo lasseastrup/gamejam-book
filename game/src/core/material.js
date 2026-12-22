@@ -134,7 +134,7 @@ void main() {
   vec3 Ng = normalize(vN);
   if (!gl_FrontFacing) Ng = -Ng;
   vec3 V = normalize(cameraPosition - vP);
-  float cutE = 0.0, cutK = 0.0, soft = 0.0; vec3 Pl = vP;
+  float cutE = 0.0, cutK = 0.0, core = 0.0, soft = 0.0; vec3 Pl = vP;
 #ifdef LEAF
   Pl = vLeaf.xyz;       // the valley at the fold is too small for the shadow map: its own shade is painted in at the end
 #endif
@@ -142,8 +142,8 @@ void main() {
   // The narrow side of a sheet. Where it is thinner than a point of the screen it would break up into dashes,
   // so there it takes on the look of the sheet it belongs to, more and more the thinner it gets.
   {
-    cutE = min(vEdge, 1.0); vec3 d1 = dFdx(vP), d2 = dFdy(vP); float e1 = dFdx(vEdge), e2 = dFdy(vEdge), wide = 1.0 / max(length(vec2(e1, e2)), 1e-4);
-    cutK = cutE * clamp((wide - 0.35) / 1.15, 0.0, 1.0);
+    cutE = clamp(vEdge, 0.0, 1.0); vec3 d1 = dFdx(vP), d2 = dFdy(vP); float e1 = dFdx(vEdge), e2 = dFdy(vEdge), wide = 1.0 / max(length(vec2(e1, e2)), 1e-4);
+    cutK = cutE * clamp((wide - 0.35) / 1.15, 0.0, 1.0); core = cutE * clamp((wide - 1.1) / 2.2, 0.0, 1.0);
     if (cutE > 0.5 && cutK < 0.999) {
       vec3 c1 = cross(d2, Ng), c2 = cross(Ng, d1), G = (c1 * e1 + c2 * e2) / dot(d1, c1); float l = length(G);      // which way it goes from the front of the sheet to its back, and how fast
       if (l > 1.0 && l < 1e5) { G /= l; bool back = dot(G, V) > 0.0; vec3 F = back ? G : -G; Pl += F * (back ? 2.0 - vEdge : vEdge - 1.0) / l * (1.0 - cutK); Ng = normalize(mix(F, Ng, cutK) + Ng * 1e-3); }
@@ -174,7 +174,7 @@ void main() {
   vec2 g = (fb.rg - 0.5) * uGrain;
   N = normalize(N + (tx * g.x + ty * g.y) * 0.34);
 #ifdef EDGE
-  alb = mix(alb, mix(alb, vec3(0.93, 0.91, 0.87), 0.72), cutK);   // the white core shows where it's cut
+  alb = mix(alb, vec3(0.93, 0.91, 0.87), 0.72 * core);   // the white core shows where it's cut, and wide enough to be seen
 #endif
   // old paper: warmer, a little brown at the edges of things
   alb *= mix(vec3(1.0), vec3(0.985, 0.94, 0.83) * (1.0 + cloud * 0.16), uAge);
@@ -216,7 +216,11 @@ void main() {
   vec3 bounce = uBounce * (0.5 - 0.5 * N.y) * (0.35 + 0.65 * low);
   lit += (sky + bounce) * alb * mb + gi.rgb * alb;
   lit += ballLight(vP, N) * alb;
+#ifdef EDGE
+  lit += uGlowIn * alb * (1.0 + 0.76 * min(vEdge, 0.0));      // the light is between the turns of a roll, not in the edge of its paper (that one is -1)
+#else
   lit += uGlowIn * alb;
+#endif
   // the faint sheen of paper seen edge-on
   float fr = pow(1.0 - max(dot(N, V), 0.0), 4.0);
   lit += skyLight(reflect(-V, N)) * fr * 0.10 * ao;

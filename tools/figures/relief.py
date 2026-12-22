@@ -3,7 +3,8 @@ down evenly, ring by ring, so it has a clean rim from every side.
 
     python relief.py figure.json [figure.json ...]     rebuilds these (what make.py wrote) in place
 
-make.py calls build() for new figures. Sizes are in points of a picture 1024 long.
+make.py calls redo() on every new figure, so this only has to be run by hand after a change in here.
+Sizes are in points of a picture 1024 long.
 """
 import base64, json, os, sys
 import numpy as np

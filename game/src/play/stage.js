@@ -66,6 +66,7 @@ export class Stage {
   lens(dt) {
     const c = this.gfx.cam, f = this.gfx.focus; let k = 1; c.getWorldDirection(gd);
     for (const g of this.hands.grabs) { if (!g.on) continue; const z = gv.copy(g.at(g.t)).sub(c.position).dot(gd); if (z < 0.1 || z > f) continue; const b = (f / z - 1) * this.gfx.aperture; if (b > 0.0028) k = Math.min(k, 0.0028 / b); }
+    for (const o of this.here?.dear ?? []) { const z = o.getWorldPosition(gv).sub(c.position).dot(gd); if (z < 0.1 || z > f) continue; const b = (f / z - 1) * this.gfx.aperture; if (b > 0.0030) k = Math.min(k, 0.0030 / b); }       // nor is whoever is dear to you
     this.gfx.nearK += (k - this.gfx.nearK) * (1 - Math.exp(-dt * 2.4));
   }
   // a tap finds the nearest thing on this spread that answers to one

@@ -8,7 +8,7 @@ import { between, clamp01, smooth } from '../core/light.js';
 import { Fan } from '../paper/beam.js';
 const { sin, cos, PI, max, min, abs, tan, acos, sign } = Math, A = 62;
 
-const NIGHT = { az: -34, el: 50, leaf: 0, sun: [0.15, 0.20, 0.36], sky: [0.050, 0.066, 0.122], room: [0.012, 0.016, 0.032], lamp: 0, lampAt: [0.05, 1.35, 0.75], lampAim: [0, 0.1, 0], lampCol: [1.5, 0.86, 0.38], expo: 1.35, bloom: 0.10, vig: 0.62, sat: 1.05, size: 0.05 };
+const NIGHT = { az: -34, el: 50, leaf: 0, sun: [0.19, 0.180, 0.345], sky: [0.062, 0.060, 0.118], room: [0.012, 0.016, 0.032], lamp: 0, lampAt: [0.05, 1.35, 0.75], lampAim: [0, 0.1, 0], lampCol: [1.5, 0.86, 0.38], expo: 1.35, bloom: 0.10, vig: 0.62, sat: 1.05, size: 0.05 };
 const DARK = { ...NIGHT, sun: [0.004, 0.006, 0.012], sky: [0.004, 0.005, 0.010], room: [0.0015, 0.002, 0.004] };
 const BORN = { ...DARK, lamp: 0.85, sky: [0.050, 0.040, 0.034], room: [0.012, 0.010, 0.010], expo: 1.22, bloom: 0.12 };
 const DAWN = { ...BORN, az: -72, el: 16, sun: [1.10, 0.62, 0.36], sky: [0.26, 0.24, 0.29], room: [0.21, 0.17, 0.20], lamp: 0.30, expo: 1.12, bloom: 0.07, vig: 0.45, leaf: 0.3 };
@@ -42,6 +42,8 @@ export const p7 = {
     S.press.push({ press: (s, k) => { th = k.th; if (pin.visible) bloom(); } });
     // ---- light: a glow inside, that nobody has seen yet
     const seed = new THREE.Group(), front = new THREE.Group(), high = new THREE.Group(); seed.position.set(0, 0.24, 0.04); front.position.set(0.06, 0.60, 0.66); high.position.set(0, 0.80, 0.02); S.j.g.add(seed, front, high); const gs = S.glow(seed, [2.6, 1.25, 0.38], 1.5), gf = S.glow(front, [1.25, 0.80, 0.44], 0.95), gh = S.glow(high, [1.8, 0.92, 0.32], 1.35); gs.k = gf.k = gh.k = 0;
+    // the city's windows warm the sleeves from below, for as long as anybody is up
+    const town = [-1, 1].map(s => { const o = new THREE.Group(); o.position.set(s * 0.60, -0.44, 0.34); (s > 0 ? S.R.g : S.L.g).add(o); return S.glow(o, [1.55, 0.80, 0.27], 1.25); });
     let u = 0, E = 0.32, born = 0, lit = 0, dim = 0, dawn = 0, tw = 0, near = 0;
     const spot = (s, t) => S.w(S.j.g, s * lerp(0.44, 0.16, t), lerp(0.50, 0.46, t), 0.30), hold = S.grab({ sound: 'drag', reach: 0.26, wide: 1.5, weight: 0.12, stiff: 26, damp: 9, rest: 'back', at: t => spot(hold?.side ?? 1, t), spots: () => [-1, 1].map(s => spot(s, hold.t)), take: () => { const h = st.hands, c = h.screen(S.w(S.j.g, 0, 0.46, 0.3)); hold.side = h.p.x < c.x ? -1 : 1; }, lureAt: k => spot(1, k), set: t => { u = t; st.book.squeeze(E * t); } }); hold.side = 1;
     const fan = new Fan(); S.j.g.add(fan.g); const SHUT = 1.505, edge = (s, t) => { const e = SHUT * (1 - t); return S.w(S.j.g, s * cos(e) * 1.12, sin(e) * 1.12, 0.35); }, part = S.grab({ sound: 'drag', reach: 0.40, wide: 1.6, weight: 0.16, stiff: 9, damp: 6.4, rest: (t, v) => t + v * 0.3 > 0.30 ? 1 : 0, at: t => edge(part?.side ?? 1, t), spots: () => [-1, 1].map(s => edge(s, part.t)), take: () => { const h = st.hands, c = h.screen(S.w(S.j.g, 0, 0.7, 0.3)); part.side = h.p.x < c.x ? -1 : 1; }, lureAt: k => edge(1, k), set: t => { st.book.squeeze(SHUT * (1 - t)); } }); part.side = 1;
@@ -51,6 +53,7 @@ export const p7 = {
       br += dt * 1.5; kick *= Math.exp(-dt * 1.6); if (born) { bloom(); baby.scale.y = 1 + 0.010 * sin(br) + kick * 0.02 * sin(br * 9); baby.rotation.z = 0.02 * sin(br * 0.5) + kick * 0.05 * sin(br * 6); }
       else { h2.rotation.z = -0.62 - 0.05 * max(0, sin(t * 6.283)) ** 12 - u * 0.03 * sin(t * 40); for (const o of [hl, hr]) o.position.y = HY + u * 0.006 * sin(t * 37); wins.forEach(([m, k]) => { const q = clamp01(1.25 - dim * k) * (1 - 0.35 * u); m.uniforms.uGlowIn.value.setRGB(1.5 * q, 0.92 * q, 0.34 * q); }); { const q = 1 - smooth(clamp01(dim * 1.3 - 0.6)); moonM.uniforms.uGlowIn.value.setRGB(0.42 * q, 0.44 * q, 0.52 * q); roof.mesh?.material.uniforms?.uGlowIn?.value.setRGB(0.16 * q, 0.10 * q, 0.05 * q); } }
       tw += (lit - tw) * min(1, dt * (lit > tw ? 7 : 2)); const o = born ? part.t : 0, fl = tw < lit - 0.05 && lit > 0 ? 0.7 + 0.3 * sin(t * 61) : 1; fan.set(born ? tw * fl * (1.35 - 0.95 * smooth(o)) * (1 - dawn) * (1 - 0.6 * near) : 0, max(0.03, th / 2 - 0.02), t); gs.k = tw * fl * (0.85 + 0.25 * o); gh.k = tw * fl * (1.25 - 0.75 * o); gf.k = born ? tw * smooth(clamp01(o * 1.6 - 0.5)) * (1 - 0.3 * near) : (0.55 + 0.25 * u) * clamp01(1.5 - dim * 1.25);
+      for (const g of town) g.k = born ? 0 : 0.80 * clamp01(1.22 - dim * 1.15) * (1 - 0.35 * u);
       S.own = !born ? between(NIGHT, DARK, smooth(clamp01(dim * 1.15 - 0.1 + u * 0.10))) : dawn > 0 ? between(BORN, DAWN, smooth(dawn)) : between(DARK, BORN, smooth(clamp01(o * 1.2 - 0.2)) * tw);
     });
     return {
