@@ -44,7 +44,7 @@ export class Book {
     this.back = mk(boardGeo(bw, bh, BOARD), plain);
     this.spine = mk(boardGeo(this.total + BOARD * 2, bh, 0.02), plain);
     // leaves
-    reseed(11); this.leaves = []; const lm = paper({ thin: 0.2 }), geos = [0, 1, 2].map(() => leafGeo());
+    reseed(11); this.leaves = []; const lm = paper({ thin: 0.2, leaf: true }), geos = [0, 1, 2].map(() => leafGeo());
     for (let i = 0; i < L; i++) { const m = piece(geos[i % 3].clone(), { mat: lm }); m.name = 'leaf'; this.g.add(m); this.leaves.push(m); m.userData.off = [rr(-0.0035, 0.0035), rr(-0.0035, 0.0035)]; }
     this.joints = Array.from({ length: K }, (_, i) => { const j = new Joint('spread' + i); j.g.position.y = this.gut; j.g.visible = false; j.i = i; this.g.add(j.g); return j; });
     this.set(-1);
@@ -56,8 +56,8 @@ export class Book {
   // how far the open book leans, from the difference between its two piles
   tilt(k) { return Math.asin(((this.K - 1 - k) - k) * STEP / 2 / PW); }
 
-  // lay a leaf: a = angle of its direction from +x, h = height of its inner edge
-  lay(m, x, y, a) { m.position.set(x, y, 0); m.rotation.set(-PI / 2, 0, 0); m.quaternion.setFromAxisAngle(AX, a).multiply(FLAT); }
+  // lay a leaf: a = angle of its direction from +x, h = height of its inner edge. On both sides it dips down into the fold, so on its way over the bend changes sides
+  lay(m, x, y, a) { const c = Math.cos(a); m.scale.z = (c < 0 ? -1 : 1) * Math.max(0.25, Math.min(1, Math.abs(c) * 4)); m.position.set(x, y, 0); m.rotation.set(-PI / 2, 0, 0); m.quaternion.setFromAxisAngle(AX, a).multiply(FLAT); }
 
   // where the outer edge of the turning page is when the book is `at` (for dragging)
   edgeAt(at, z = 0, out = new THREE.Vector3()) {
@@ -107,14 +107,14 @@ export class Book {
   }
 }
 const Q1 = new THREE.Quaternion();
-// a leaf: thick, dead flat where the pop-ups stand, dipping into the gutter at its inner edge
+// a leaf: thick, dead flat where the pop-ups stand, dipping into the gutter at its inner edge, and a little past it, so no light comes through when the book is half shut
 function leafGeo() {
-  const xs = [0, 0.006, 0.014, 0.024, 0.036, 0.052, 0.075, 0.2, PW], ys = [-PH / 2, 0, PH / 2], P = [], N = [], U = [], C = [], E = [], I = [], c = new THREE.Color(ink.white), t = LEAF / 2;
+  const xs = [-0.013, 0, 0.006, 0.014, 0.024, 0.036, 0.052, 0.075, 0.2, PW], ys = [-PH / 2, 0, PH / 2], P = [], N = [], U = [], C = [], E = [], I = [], c = new THREE.Color(ink.white), t = LEAF / 2;
   const dip = x => x < 0.075 ? -0.0105 * (1 - x / 0.075) ** 2 : 0, slope = x => x < 0.075 ? 0.28 * (1 - x / 0.075) : 0;
   const v = (x, y, z, nx, ny, nz, e) => { P.push(x, y, z + dip(x)); N.push(nx, ny, nz); U.push(x + 1.7, y + 2.3 + (e ? z : 0)); C.push(c.r, c.g, c.b, 1); E.push(e); return P.length / 3 - 1; }, quad = (a, b, d, e) => I.push(a, b, d, a, d, e);
   for (const f of [1, -1]) { const k = xs.map(x => { const d = slope(x), l = Math.hypot(d, 1); return ys.map(y => v(x, y, t * f, -d / l * f, 0, f / l, 0)); }); for (let i = 0; i + 1 < xs.length; i++) for (let j = 0; j + 1 < ys.length; j++) f > 0 ? quad(k[i][j], k[i + 1][j], k[i + 1][j + 1], k[i][j + 1]) : quad(k[i][j], k[i][j + 1], k[i + 1][j + 1], k[i + 1][j]); }
   for (const [y, n] of [[-PH / 2, -1], [PH / 2, 1]]) { const k = xs.map(x => [v(x, y, t, 0, n, 0, 1), v(x, y, -t, 0, n, 0, 2)]); for (let i = 0; i + 1 < xs.length; i++) n < 0 ? quad(k[i][1], k[i + 1][1], k[i + 1][0], k[i][0]) : quad(k[i][0], k[i + 1][0], k[i + 1][1], k[i][1]); }
-  for (const [x, n] of [[0, -1], [PW, 1]]) { const k = [v(x, -PH / 2, t, n, 0, 0, 1), v(x, -PH / 2, -t, n, 0, 0, 2), v(x, PH / 2, -t, n, 0, 0, 2), v(x, PH / 2, t, n, 0, 0, 1)]; n > 0 ? quad(k[1], k[2], k[3], k[0]) : quad(k[2], k[1], k[0], k[3]); }
+  for (const [x, n] of [[xs[0], -1], [PW, 1]]) { const k = [v(x, -PH / 2, t, n, 0, 0, 1), v(x, -PH / 2, -t, n, 0, 0, 2), v(x, PH / 2, -t, n, 0, 0, 2), v(x, PH / 2, t, n, 0, 0, 1)]; n > 0 ? quad(k[1], k[2], k[3], k[0]) : quad(k[2], k[1], k[0], k[3]); }
   const g = new THREE.BufferGeometry(); for (const [k, a, n] of [['position', P, 3], ['normal', N, 3], ['uv', U, 2], ['color', C, 4], ['aEdge', E, 1]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); g.setIndex(I); return g;
 }
 const soft = t => t * t * (3 - 2 * t);

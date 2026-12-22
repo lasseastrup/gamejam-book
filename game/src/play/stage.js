@@ -13,7 +13,7 @@ import { Mic, Yours, route } from './mic.js';
 import { Set3 } from './set.js';
 import { figures } from '../paper/figure.js';
 
-const HINT = 30, gv = new THREE.Vector3();
+const HINT = 30, gv = new THREE.Vector3(), gd = new THREE.Vector3();
 // the whole book, to turn a page by
 export const WHOLE = { p: [0.12, 2.3, 2.95], t: [0.04, 0.2, 0.0], fov: 34, ap: 0.01 };
 export class Stage {
@@ -60,7 +60,13 @@ export class Stage {
     for (const w of [...this.waits]) this.check(w, dt);
     this.shine(dt); const j = this.book?.joints[Math.max(0, Math.min(this.book.K - 1, Math.round(this.book.at)))];
     if (j && this.book.at > -0.5 && this.book.at < this.book.K - 0.5) { this.rest ??= new THREE.Matrix4(); this.rest.makeRotationZ(this.book.tiltAt(this.book.at)); this.rest.setPosition(0, this.book.gut, 0); this.eyes.frame = this.rest; } else this.eyes.frame = null;
-    this.eyes.tick(dt, this.gfx.cssW / this.gfx.cssH); this.light?.tick(dt); this.gfx.scene.updateMatrixWorld();
+    this.eyes.tick(dt, this.gfx.cssW / this.gfx.cssH); this.lens(dt); this.light?.tick(dt); this.gfx.scene.updateMatrixWorld();
+  }
+  // what you can take hold of is never more than a little soft: the lens finds it as soon as it is yours
+  lens(dt) {
+    const c = this.gfx.cam, f = this.gfx.focus; let k = 1; c.getWorldDirection(gd);
+    for (const g of this.hands.grabs) { if (!g.on) continue; const z = gv.copy(g.at(g.t)).sub(c.position).dot(gd); if (z < 0.1 || z > f) continue; const b = (f / z - 1) * this.gfx.aperture; if (b > 0.0028) k = Math.min(k, 0.0028 / b); }
+    this.gfx.nearK += (k - this.gfx.nearK) * (1 - Math.exp(-dt * 2.4));
   }
   // a tap finds the nearest thing on this spread that answers to one
   tapped(p) { const S = this.here; if (!S || !S.j.g.visible) return; let best = null, bd = 1; for (const x of S.taps) { if (x.when && !x.when()) continue; x.obj.getWorldPosition(gv); if (x.up) gv.y += x.up; const q = this.hands.screen(gv), r = Math.max(40, this.hands.size(gv, x.r)), d = Math.hypot(q.x - p.x, q.y - p.y) / r; if (d < bd) { bd = d; best = x; } } best?.fn(); }
@@ -117,7 +123,7 @@ export class Stage {
   // let the reader turn the page (or open the cover). Resolves when it lies down
   async turn() {
     const g = this.pageGrab(), k = Math.round(this.book.at); this.shot(this.whole ?? WHOLE, 2.2); g.k = k; for (const x of this.here?.grabs ?? []) x.on = false; g.t = 0; g.v = 0; g.goal = null; g.on = true; this.need(k + 1); this.foley?.near?.('turn');
-    await this.until(() => g.t > 0.985 && !g.held, { hint: g, auto: () => { g.goal = 1; }, after: 1.4 }); g.on = false; g.goal = null; this.book.set(k + 1); this.words.clear(); this.sfx('settle'); if (this.room) { this.room.year(k + 1); if (this.room.old) this.blink(); }
+    await this.until(() => g.t > 0.985 && !g.held, { hint: g, auto: () => { g.goal = 1; }, after: 1.4 }); g.on = false; g.goal = null; this.eyes.face = null; this.book.set(k + 1); this.words.clear(); this.sfx('settle'); if (this.room) { this.room.year(k + 1); if (this.room.old) this.blink(); }
   }
   // you blink, and some years have gone by: whatever stood on the table is something else
   async blink() { const L = this.gfx.look; if (this.blinking || L.lid > 0.02) return; this.blinking = true; await this.tween(0.20, p => { L.lid = p; }); await this.wait(0.12); await this.tween(0.52, p => { L.lid = 1 - p; }); L.lid = 0; await this.wait(0.35); this.blinking = false; }

@@ -87,11 +87,11 @@ export const act4 = {
     S.press.push({ press: place }); S.every.push((dt, t) => { tug *= Math.exp(-dt * 3.2); bob *= Math.exp(-dt * 2.4); const open = S.open > 0.99 ? 1 : 0; kid.lean = lerp(1.24, 1.02, smooth(clamp01(k * 1.4 - 0.4))) - 0.18 * tug - 0.03 * sin(t * 2.1) * (1 - k) * open; kid.turn = lerp(-0.16, 0.20, k) + 0.05 * sin(t * 9) * tug; kid.set(); wob = 0.006 * tug * sin(t * 23); if (open) place(); S.own = day > 0 ? between(PALE, MORN, smooth(day)) : PALE; });
     const shade = new Shade(S, 'buns');
     return { g, com, shade, states: { out: () => { g.min = 0; g.move(1); } }, stand: q => { g.move(q); day = q > 0.9 ? 1 : 0; }, async play(st) {
-      st.voice.ready('act4.*', 'p11.*'); st.shot(act4.shot, 2.6); await st.wait(1.5); await st.say('act4.comma', { lines: [0, 2] }); await st.wait(0.5);
+      st.voice.ready('act4.*', 'p11.*'); st.eyes.face = () => f.localToWorld(new THREE.Vector3(0, h * 0.78, 0.04)); st.shot(act4.shot, 2.6); await st.wait(1.5); await st.say('act4.comma', { lines: [0, 2] }); await st.wait(0.5);
       shade.come([-0.16, 0.42], 2.6); st.wait(1.3).then(() => { st.sfx('bump', { vol: 0.7 }); st.eyes.shake = 0.55; }); st.shot({ p: [0.24, 1.42, 1.74], t: [0.52, 0.0, -0.165], fov: 38, ap: 0.010 }, 3.4); await st.say('act4.comma', { lines: [2, 3] });
       const s = st.say('act4.comma', { lines: [3, 5] }); await st.wait(1.2); await st.reach(g, 1, { d: 3.0 }); g.on = false; g.goal = null; g.move(1); st.hands.drop(); bob = 1; st.sfx('catch', { vol: 0.6 }); st.tween(3.2, p => { day = p; }); await s;
       st.shot({ p: [0.50, 2.30, 1.16], t: [0.53, 0, 0.13], fov: 38, ap: 0.006 }, 3.4); await st.wait(0.5); await st.say('act4.comma', { lines: [5, 6] }); await st.wait(1.1); st.words.clear();
-      const r = await st.yours.say({ mark: ',', actor: 'act4.card', answer: 'm4', each: l => { bob = max(bob, l * 0.6); } }); if (r.mine) await st.say('act4.card', { quiet: true }); st.shot({ p: [0.12, 1.20, 1.90], t: [0.46, 0.06, 0.02], fov: 36, ap: 0.012 }, 4); await st.wait(0.3); await st.say('act4.comma', { lines: [6, 8] }); shade.away(); await st.wait(1.0);
+      const r = await st.yours.say({ mark: ',', actor: 'act4.card', answer: 'm4', each: l => { bob = max(bob, l * 0.6); } }); if (r.mine) await st.say('act4.card', { quiet: true }); st.shot({ p: [0.12, 1.20, 1.90], t: [0.46, 0.06, 0.02], fov: 36, ap: 0.012 }, 4); await st.wait(0.3); await st.say('act4.comma', { lines: [6, 8] }); shade.away(); await st.wait(1.0); st.eyes.face = null;
     } };
   },
 };

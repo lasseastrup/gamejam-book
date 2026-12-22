@@ -25,7 +25,7 @@ export const p2 = {
     const kid = S.person('kid-fly', 0.30, { tint: ink.red }), lean = new THREE.Group(); top.add(lean); kid.position.set(0, -0.13, 0.012); lean.add(kid); lean.position.z = 0.045;
     // ---- the tab in the floor. Red things are yours
     const st = S.st, ang = t => lerp(lo, hi, t), tab = S.tab(1, { x: 0.60, y: -0.33, len: 0.29, w: 0.19, out: 0.12, drag: [0, 1, 0.42], reach: 0.2, weight: 0.10, stiff: 70, damp: 9.5, rest: 'back' }), g = tab.grab;
-    let up = 0, vy = 0, fast2 = 0, bob = 0, hug = 0, tilt = 0, spin = 0, gold = 0, slow = 0, wob = 0; const state = { ride: 0, lift: 1 }, wt = new THREE.Vector3();
+    let up = 0, vy = 0, fast2 = 0, bob = 0, hug = 0, tilt = 0, spin = 0, gold = 0, slow = 0, wob = 0; const state = { ride: 0, lift: 1 }, wt = new THREE.Vector3(), wf = new THREE.Vector3();
     const place = () => { tg.set(ang(up)); top.position.y = tg.top; }; place();
     let aloft = 0, sky = null;
     S.every.push((dt, t) => {
@@ -53,7 +53,7 @@ export const p2 = {
     const fall = async (hard = 1) => { g.on = false; g.goal = 0; st.sfx('fall'); await st.until(() => g.t < 0.03, { auto: () => { g.goal = 0; } }); g.goal = null; g.move(0); g.v = 0; land(); void hard; };
     return {
       tab, tg, K, async play(st) {
-        const e = st.eyes, ride = on => { e.follow = on ? follow : null; e.time = on ? 0.5 : e.time; };
+        const e = st.eyes, face = () => kid.localToWorld(wf.set(0, 0.225, 0.03)), ride = on => { e.follow = on ? follow : null; e.face = face; e.time = on ? 0.5 : e.time; };
         st.voice.ready('p2.*'); st.wait(0.8).then(() => st.score?.pair('p2', 0.9, 'p2up', 0)); st.shot({ p: [0.0, 0.84, 2.46], t: [0.18, 0.436, 0.03], fov: 37, ap: 0.014 }, 2.4); st.wait(2.2).then(() => st.shot({ p: [0.05, 0.90, 2.36], t: [0.24, 0.415, 0.05], f: [0.42, 0.55, 0.36], fov: 37, ap: 0.016 }, 6)); await st.wait(0.9);
         await st.say('p2.words'); await st.wait(0.2); st.words.clear();
         await st.yours.say({ mark: '!', loud: true, keep: 'four', actor: 'p2.kid', each: l => { bob = max(bob, l * 1.5); } }); bob = 1;
@@ -69,7 +69,7 @@ export const p2 = {
         // and with every letter a capital: this one is your voice alone
         await st.say('p2.capital', { lines: [0, 1] }); const r = await st.yours.say({ mark: '!', loud: true, keep: 'capital', actor: 'p2.kid', each: l => { bob = max(bob, l * 1.8); e.shake = max(e.shake, l * 0.7); } });
         await st.say('p2.capital', { lines: [1, 2] }); await st.say('p2.dad.groan'); st.words.clear(); const high = lerp(0.72, 1, r.loud); state.lift = 0.35;
-        st.shot({ p: [0.86, 0.40, 1.9], t: [0.40, 1.30, 0.1], fov: 54, ap: 0.012 }, 1.5); st.say('p2.capital', { lines: [2, 3] }); await st.wait(0.35); g.stiff = 26; g.goal = high; st.sfx('rise'); await st.wait(1.0); aloft = 1; sky = st.score?.once('high'); st.time = 0.45; e.follow = goal => { kid.getWorldPosition(wt); goal[3] = wt.x; goal[4] = wt.y * 0.94 + 0.16; goal[5] = wt.z; goal[8] = wt.x; goal[9] = wt.y; goal[10] = wt.z; }; await st.wait(1.7); st.time = 1; g.stiff = 70;
+        st.shot({ p: [0.86, 0.40, 1.9], t: [0.40, 1.30, 0.1], fov: 54, ap: 0.012 }, 1.5); st.say('p2.capital', { lines: [2, 3] }); await st.wait(0.35); g.stiff = 26; g.goal = high; st.sfx('rise'); await st.wait(1.0); aloft = 1; sky = st.score?.once('high'); st.time = 0.45; e.follow = goal => { kid.getWorldPosition(wt); goal[3] = wt.x; goal[4] = wt.y * 0.94 + 0.16; goal[5] = wt.z; goal[8] = wt.x; goal[9] = wt.y; goal[10] = wt.z; }; e.face = face; await st.wait(1.7); st.time = 1; g.stiff = 70;
         e.follow = null; await fall(); state.lift = 1; st.shot({ p: [0.12, 0.62, 1.54], t: [0.40, 0.69, 0.10], fov: 35, ap: 0.022 }, 1.8); await st.wait(0.8); st.words.clear(); await st.say('p2.end'); await st.wait(0.8);
       },
     };

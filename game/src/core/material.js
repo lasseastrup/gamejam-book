@@ -71,6 +71,9 @@ attribute vec2 aArt;
 varying vec2 vArt;
 varying vec3 vT;
 #endif
+#ifdef LEAF
+varying vec4 vLeaf;         // a page of the book: where this would be if it didn't dip into the fold, and how far it is from it
+#endif
 varying vec3 vP, vN;
 varying vec4 vC;
 varying vec2 vU;
@@ -88,6 +91,9 @@ void main() {
 #endif
 #ifdef RELIEF
   vArt = aArt; vT = mat3(modelMatrix) * vec3(1.0, 0.0, 0.0);
+#endif
+#ifdef LEAF
+  { float q = 1.0 - min(position.x / 0.075, 1.0); vec3 f = position + vec3(0.0, 0.0, 0.0105 * q * q), fn = vec3(0.0, 0.0, 1.0); bendSheet(f, fn); vLeaf = vec4((modelMatrix * vec4(f, 1.0)).xyz, position.x); }
 #endif
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
@@ -114,6 +120,9 @@ uniform sampler2D uPrint;
 #ifdef EDGE
 varying float vEdge;
 #endif
+#ifdef LEAF
+varying vec4 vLeaf;
+#endif
 varying vec3 vP, vN;
 varying vec4 vC;
 varying vec2 vU;
@@ -126,6 +135,9 @@ void main() {
   if (!gl_FrontFacing) Ng = -Ng;
   vec3 V = normalize(cameraPosition - vP);
   float cutE = 0.0, cutK = 0.0, soft = 0.0; vec3 Pl = vP;
+#ifdef LEAF
+  Pl = vLeaf.xyz;       // the valley at the fold is too small for the shadow map: its own shade is painted in at the end
+#endif
 #ifdef EDGE
   // The narrow side of a sheet. Where it is thinner than a point of the screen it would break up into dashes,
   // so there it takes on the look of the sheet it belongs to, more and more the thinner it gets.
@@ -208,6 +220,9 @@ void main() {
   // the faint sheen of paper seen edge-on
   float fr = pow(1.0 - max(dot(N, V), 0.0), 4.0);
   lit += skyLight(reflect(-V, N)) * fr * 0.10 * ao;
+#ifdef LEAF
+  lit *= mix(0.50, 1.0, smoothstep(0.0, 0.05, vLeaf.w));
+#endif
   gl_FragColor = vec4(enc(lit * (1.0 + uLift)), 1.0 - max(soft, gEdge * 0.05));      // the last number says: here is the soft edge of a shadow (see clean() in gfx.js)
 }`;
 
@@ -391,7 +406,7 @@ export function paper(o = {}) {
   if (o.art) { d.RELIEF = ''; u.uArt = { value: o.art }; u.uArtN = { value: o.artN }; u.uFlip = { value: o.flip ? -1 : 1 }; u.uPale = { value: o.pale ?? 0 }; }
   if (o.hole) { d.HOLE = ''; u.uHole = { value: new THREE.Vector4(...o.hole) }; }
   if (o.print) { d.PRINT = ''; u.uPrint = { value: o.print }; }
-  if (o.edge !== false) d.EDGE = '';
+  if (o.edge !== false) d.EDGE = ''; if (o.leaf) d.LEAF = '';
   const m = make(PAPER_FRAG, PAPER_VERT, u, d, o);
   m.userData.pair = depthPair(d, u);
   m.userData.paper = true;

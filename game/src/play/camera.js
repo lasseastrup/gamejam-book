@@ -10,7 +10,7 @@ class Ease { constructor(n) { this.x = new Float64Array(n); this.v = new Float64
   jump(g) { for (let i = 0; i < g.length; i++) { this.x[i] = g[i]; this.v[i] = 0; } } }
 
 export class Eyes {
-  constructor(gfx, hands) { this.gfx = gfx; this.cam = gfx.cam; this.hands = hands; this.e = new Ease(11); this.goal = new Float64Array(11); this.time = 1.6; this.t = 0; this.par = [0, 0]; this.sway = 1; this.frame = null; this.shake = 0; this.spin = 0; this.follow = null; this.shot({ p: [0.65, 2.7, 3.4], t: [0.65, 0.1, 0], fov: 30 }, 0); }
+  constructor(gfx, hands) { this.gfx = gfx; this.cam = gfx.cam; this.hands = hands; this.e = new Ease(11); this.goal = new Float64Array(11); this.time = 1.6; this.t = 0; this.par = [0, 0]; this.sway = 1; this.frame = null; this.shake = 0; this.spin = 0; this.follow = null; this.face = null; this.faceK = 0; this.shot({ p: [0.65, 2.7, 3.4], t: [0.65, 0.1, 0], fov: 30 }, 0); }
   // p: where from, t: at what, fov, f: focus point (default t), ap: how shallow, roll, time: seconds to get there
   shot(s, time = s.time ?? 1.8) {
     this.last = s; const fov = s.fov ?? 30, f = s.f ?? s.t; this.goal.set([...s.p, ...s.t, fov, s.ap ?? 0.016, ...f]); this.time = Math.max(0.05, time * 0.62); this.roll = s.roll ?? 0; this.sway = s.sway ?? 1;
@@ -26,6 +26,8 @@ export class Eyes {
     if (this.shake > 0.001) { p.x += (Math.sin(T * 61) + Math.sin(T * 37.7)) * this.shake * 0.01; p.y += (Math.sin(T * 53.3) + Math.sin(T * 41.1)) * this.shake * 0.01; this.shake *= Math.exp(-dt * 5); }
     if (m) { p.applyMatrix4(m); t.applyMatrix4(m); f.applyMatrix4(m); up.transformDirection(m); }
     c.position.copy(p); c.up.copy(up); c.lookAt(t); const wide = (16 / 9) / Math.max(0.5, aspect); c.fov = 2 * Math.atan(Math.tan(x[6] * Math.PI / 360) * Math.max(1, wide)) * 180 / Math.PI; c.aspect = aspect; c.updateProjectionMatrix(); c.updateMatrixWorld();
-    this.gfx.focus = Math.max(0.05, V().subVectors(f, p).dot(V().subVectors(t, p).normalize())); this.gfx.aperture = x[7];
+    // face: somebody the lens stays on, wherever they go. () => a point in the world
+    const dir = V().subVectors(t, p).normalize(); let z = V().subVectors(f, p).dot(dir); if (this.face) this.at = V().subVectors(this.face(), p).dot(dir); this.faceK += ((this.face ? 1 : 0) - this.faceK) * (1 - Math.exp(-dt * 4)); if (this.faceK > 0.001 && this.at) z += (this.at - z) * this.faceK;
+    this.gfx.focus = Math.max(0.05, z); this.gfx.aperture = x[7];
   }
 }

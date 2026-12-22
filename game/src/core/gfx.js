@@ -104,7 +104,7 @@ void main() {
 const DOF_FRAG = /* glsl */`
 ${COMMON}
 uniform highp sampler2D uTex, uPre; uniform vec2 uPx; uniform vec4 uLens; varying vec2 vUv;
-float coc(float z) { z = z <= 0.0 ? 40.0 : z; return clamp((z - uLens.x) / z * uLens.y, -uLens.z, uLens.z); }   // in half-size pixels, near is negative
+float coc(float z) { z = z <= 0.0 ? 40.0 : z; float c = (z - uLens.x) / z * uLens.y; return clamp(c < 0.0 ? c * uLens.w : c, -uLens.z, uLens.z); }   // in half-size pixels, near is negative
 void main() {
   float z = texture(uPre, vUv).w, c0 = coc(z);
   vec3 sum = texture(uTex, vUv).rgb; float ws = 1.0, near = 0.0, rot = ign(gl_FragCoord.xy) * 6.2831853;
@@ -255,7 +255,7 @@ export class Gfx {
     this.sunCam = new THREE.OrthographicCamera(-2, 2, 2, -2, 0.1, 7); this.sunCam.layers.set(CASTS);
     this.lampCam = new THREE.PerspectiveCamera(100, 1, 0.12, 7); this.lampCam.layers.set(CASTS);
     this.sunAt = new THREE.Vector3(0, 0.3, 0); this.sunWide = 2.15; this.lampAim = new THREE.Vector3(0, 0, 0);
-    this.focus = 3; this.aperture = 0; this.time = 0;
+    this.focus = 3; this.aperture = 0; this.nearK = 1; this.time = 0;
     this.look = { expo: 1, sat: 1.04, contrast: 0.22, grain: 0.035, vig: 0.42, bloom: 0.055, shadow: new THREE.Color(0.97, 1.0, 1.05), high: new THREE.Color(1.02, 1.0, 0.97), lid: 0, fade: 0, soft: 0, dream: 0, specs: null, wet: 0, bleed: 1.15, radius: 0.5 };
     this.list = []; this.quadScene = new THREE.Scene(); this.quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false; this.quadScene.add(this.quad);
@@ -368,7 +368,7 @@ export class Gfx {
     let up = this.mips[this.mips.length - 1]; const P = M.up.uniforms;
     for (let i = this.mips.length - 2; i >= 0; i--) { P.uTex.value = up.texture; P.uAdd.value = this.mips[i].texture; P.uPx.value.set(1 / up.width, 1 / up.height); P.uK.value = i ? 0.62 : 0.86; this.pass(M.up, this.ups[i]); up = this.ups[i]; }
     const f = M.dof.uniforms; f.uTex.value = this.mips[0].texture; f.uPre.value = this.pre.texture; f.uPx.value.set(1 / this.hw, 1 / this.hh);
-    f.uLens.value.set(this.focus, this.aperture * this.hh, Math.min(0.05, this.aperture * 1.2 + 0.004) * this.hh, 0); this.pass(M.dof, this.dof);
+    f.uLens.value.set(this.focus, this.aperture * this.hh, Math.min(0.05, this.aperture * 1.2 + 0.004) * this.hh, this.nearK); this.pass(M.dof, this.dof);
     const T = M.tent.uniforms; T.uTex.value = this.dof.texture; T.uPx.value.set(1 / this.hw, 1 / this.hh); this.pass(M.tent, this.dof2);
     const F = M.final.uniforms; F.uTex.value = this.main.texture; F.uPre.value = this.pre.texture; F.uPx.value.set(1 / this.W, 1 / this.H); F.uBloom.value = up.texture; F.uDof.value = this.dof2.texture; F.uGrade.value.set(L.sat, L.contrast, L.grain, L.vig);
     F.uShadowTint.value.copy(L.shadow); F.uHighTint.value.copy(L.high); F.uTime.value = this.time; F.uExpo.value = L.expo; F.uLid.value = L.lid; F.uFade.value = L.fade; F.uBloomK.value = L.bloom; F.uSoft.value = L.soft; F.uDream.value = L.dream;
