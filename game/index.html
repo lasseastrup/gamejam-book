@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>One More Time</title>
+<meta name="claude:search" content="A voiced 3D pop-up book game about a whole life told in three words. The player drags open the cover, turns real folding pages, pulls red tabs, lifts flaps and turns wheels, and says or taps the three words. White cut-paper people and scenes on a wooden table in changing daylight, with music and narration. Also: interactive storybook, paper craft, narrative puzzle game, spoken poetry, three.js.">
 <meta name="description" content="A whole life told in three words, folded out of white paper. A voiced 3D pop-up book you work with your hands, and with your own voice.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="One More Time">
@@ -36,7 +37,7 @@
     <button id="bMic" aria-label="Your voice"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/><path class="x" d="M4 4l16 16"/></svg></button>
     <button id="bSound" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 19V5L7.500 9.500ZM15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="x" d="M4 4l16 16"/></svg></button>
   </div>
-  <div id="title"><div class="where" hidden><span></span> <button id="fresh" type="button">Start at the cover</button></div><div class="row"><button id="goVoice" type="button">Read it with my voice</button><button id="goTap" type="button" class="soft">I'd rather tap</button></div><p>Three words of this book are yours to say. Your voice never leaves this device.</p></div>
+  <div id="title"><claude-share></claude-share><div class="where" hidden><span></span> <button id="fresh" type="button">Start at the cover</button></div><div class="row"><button id="goVoice" type="button">Read it with my voice</button><button id="goTap" type="button" class="soft">I'd rather tap</button></div><p>Three words of this book are yours to say. Your voice never leaves this device.</p></div>
   <div id="pages"><div class="list"></div></div>
   <div id="load"><div>folding…<i></i></div></div>
 </div>

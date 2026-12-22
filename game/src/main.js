@@ -33,7 +33,7 @@ const start = async voice => { st.wake(); $('title').classList.remove('on'); if 
 const mic = () => $('bMic').classList.toggle('off', !st.mic.on), snd = () => $('bSound').classList.toggle('off', !!st.mute);
 $('goVoice').onclick = () => start(true); $('goTap').onclick = () => start(false);
 $('bMic').onclick = async () => { if (st.mic.on) st.mic.on = false; else await st.mic.ask(); mic(); }; $('bSound').onclick = () => { st.sound(!!st.mute); snd(); };
-const list = document.querySelector('#pages .list'), mark = new Map(); names.forEach(([a, b], i) => { const e = document.createElement('button'); e.type = 'button'; const s = document.createElement('small'); s.textContent = a; e.append(s, b); if (PAGES.includes(i - 1)) { e.insertAdjacentHTML('beforeend', face(st.foxes.has(i - 1))); mark.set(i - 1, e.lastElementChild); } e.onclick = () => { store.set('go', i - 1); location.search = ''; location.reload(); }; list.append(e); });
+const list = document.querySelector('#pages .list'), mark = new Map(); names.forEach(([a, b], i) => { const e = document.createElement('button'); e.type = 'button'; const s = document.createElement('small'); s.textContent = a; e.append(s, b); if (PAGES.includes(i - 1)) { e.insertAdjacentHTML('beforeend', face(st.foxes.has(i - 1))); mark.set(i - 1, e.lastElementChild); } e.onclick = () => { $('pages').classList.remove('on'); st.jump(i - 1, scripts); }; list.append(e); });
 // one more of them: a row of faces for a moment, and his place in the list
 let shown = 0; st.foxes.seen = i => { mark.get(i)?.classList.add('on'); const F = $('foxes'), n = ++shown; F.innerHTML = PAGES.map(k => face(st.foxes.has(k) && k !== i)).join(''); F.classList.add('on'); const e = F.children[PAGES.indexOf(i)]; setTimeout(() => e.classList.add('on', 'new'), 420); setTimeout(() => { if (n === shown) F.classList.remove('on'); }, 4200); };
 $('bPages').onclick = () => $('pages').classList.add('on'); $('pages').onclick = e => { if (e.target === $('pages') || e.target === list) $('pages').classList.remove('on'); }; addEventListener('keydown', e => { if (e.key === 'Escape') $('pages').classList.remove('on'); });
@@ -43,10 +43,10 @@ addEventListener('visibilitychange', () => { if (st.ac) document.hidden ? st.ac.
 $('gl').addEventListener('webglcontextlost', e => e.preventDefault()); $('gl').addEventListener('webglcontextrestored', () => location.reload());
 
 // ---- off we go
-const go = store.get('go'); store.set('go', null); const from = q.has('p') ? +q.get('p') : -1; st.bend = L => { st.room?.lit?.(L); };
+const from = q.has('p') ? +q.get('p') : -1; st.bend = L => { st.room?.lit?.(L); };
 if (from >= 0) st.book.set(Math.min(from, spreads.length)); else st.book.set(-1); st.need(Math.max(0, from)); if (from < 0) scripts.title(st); else st.shot((spreads[from] ?? {}).shot ?? { p: [0.12, 2.3, 2.95], t: [0.04, 0.2, 0], fov: 34 }, 0);
-// the page you stopped at, or the one you picked from the list: the table stands as it stood then, and the book will fall open there
-let place = q.has('p') ? -1 : go ?? store.get('at') ?? -1; if (!(place > 0 && place < spreads.length - 1)) place = -1; const W = document.querySelector('#title .where');
+// the page you stopped at: the table stands as it stood then, and the book will fall open there
+let place = q.has('p') ? -1 : store.get('at') ?? -1; if (!(place > 0 && place < spreads.length - 1)) place = -1; const W = document.querySelector('#title .where');
 if (place > 0) { const [a, b] = names[place + 1]; W.firstElementChild.textContent = /^Act/.test(a) ? `The book falls open at ${a}.` : `The book falls open at ${a.toLowerCase()}, ${b}.`; W.hidden = false; }
 $('fresh').onclick = () => { place = -1; W.hidden = true; st.only(0); st.room.year(-1); if (st.room.old) st.blink(); soon(); };
 // while you look at the cover: first the voices and sounds of the first minute (a slow line needs the time), then the pages are folded in, one by one

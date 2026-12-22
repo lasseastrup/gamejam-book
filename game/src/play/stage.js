@@ -20,7 +20,7 @@ export class Stage {
   constructor({ canvas, words, ui, tier, params }) {
     this.q = params; this.fast = params.get('fast') ? +params.get('fast') : 0; this.auto = params.has('auto'); this.ui = ui;
     figures.max = tier < 2 ? 704 : 0; this.gfx = new Gfx(canvas, tier); this.words = new Words(words); this.gfx.where = () => this.words.where(); this.voice = new Voice(this); this.mic = new Mic(this); this.yours = new Yours(this, ui.yours); this.hands = new Hands(canvas, this.gfx.cam); this.eyes = new Eyes(this.gfx, this.hands);
-    this.hands.taps.push(p => this.tapped(p)); this.waits = new Set(); this.tweens = new Set(); this.t = 0; this.ts = 0; this.time = 1; this.sets = []; this.hour = 6.6; this.own = null; this.lit = blankLight(); this.la = blankLight(); this.lb = blankLight(); this.talking = false; this.said = 0; this.quiet = 0; this.every = [];
+    this.hands.taps.push(p => this.tapped(p)); this.waits = new Set(); this.tweens = new Set(); this.t = 0; this.ts = 0; this.time = 1; this.sets = []; this.hour = 6.6; this.own = null; this.lit = blankLight(); this.la = blankLight(); this.lb = blankLight(); this.talking = false; this.said = 0; this.quiet = 0; this.every = []; this.era = 0;
   }
   async load(spreads, title) {
     this.light = new Light(this.gfx, await loadRoom('assets/room/room.jpg')); this.room = new Room(this.gfx, this); this.spreads = spreads; this.book = new Book(this.gfx, spreads.length, { title });
@@ -130,6 +130,21 @@ export class Stage {
   async blink() { const L = this.gfx.look; if (this.blinking || L.lid > 0.02) return; this.blinking = true; await this.tween(0.20, p => { L.lid = p; }); await this.wait(0.12); await this.tween(0.52, p => { L.lid = 1 - p; }); L.lid = 0; await this.wait(0.35); this.blinking = false; }
   // fly to a place in the book by itself (wind, or starting in the middle)
   async fly(to, d = 1.6, riffle = 1, e = smooth) { const a = this.book.at; if (riffle > 1) this.sfx(Math.abs(to - a) > 1.6 ? 'riffle' : 'leaf', { vol: 0.45 + 0.09 * Math.min(6, Math.abs(to - a)) }); this.flying = riffle > 1 && Math.abs(to - a) > 1.6; await this.tween(d, p => this.book.set(a + (to - a) * p, p < 1 ? riffle : 1), e); this.flying = false; }
+
+  // ---- to another page, from the list
+  // Whatever was going on is over, and nothing that was still waiting for something ever goes on
+  halt() {
+    this.hands.drop(); this.era++; this.lives = (this.lives ?? 0) + 1; this.waits.clear(); this.tweens.clear(); this.voice.halt(); this.mic.halt(); this.yours.halt(); this.score?.halt(); this.duck(1);
+    for (const g of [...this.hands.grabs]) { g.on = false; g.goal = null; g.lure = 0; g.v = 0; if (g !== this.pg) this.hands.remove(g); }
+  }
+  // You shut your eyes. When they open, the book lies shut on the table of that age, and it falls open at page k
+  async jump(k, scripts) {
+    const L = this.gfx.look, e = this.eyes, b = this.book, lid = L.lid ?? 0; this.halt(); await this.tween(0.22, p => { L.lid = lid + (1 - lid) * p; });
+    this.only(); this.every.length = 0; this.ghost?.gone(); this.ghost = null; Object.assign(L, { lid: 1, soft: 0, dream: 0, fade: 0 }); Object.assign(this, { time: 1, over: null, inkDark: undefined, flying: false, blinking: false }); Object.assign(e, { follow: null, face: null, spin: 0, shake: 0 });
+    b.squeeze(0); b.set(-1); b.cover.uniforms.uFoilLit.value.setScalar(0); this.ui.end.classList.remove('on'); scripts.title(this);
+    if (k < 0) this.restart(); else { this.at = k; this.foley?.to('cover', 1); this.room.year(k, true); await this.life(0, k, 0.01); } await this.wait(0.2);
+    const eyes = this.tween(0.5, p => { L.lid = 1 - p; }); if (k < 0) return eyes; await scripts.open(this, k); this.run(k, scripts);
+  }
 
   async run(from = -1, scripts) {
     for (let i = from; i <= this.spreads.length; i++) {

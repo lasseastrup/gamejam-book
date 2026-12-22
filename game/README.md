@@ -13,7 +13,7 @@ It plays the same with a mouse and on a phone held sideways.
 - **Everything red is yours to pull.** Tabs, flaps, wheels, a crank, a cord. A thing goes as far as you move it and no further. There is never a right order, never a timing, never something to hold down.
 - **Stuck?** After 30 seconds a soft light shows what the page is waiting for, and which way it goes.
 - **A fox hides on every page.** Tap him. Every fox you find becomes a star on the cover.
-- **The corner** has the list of pages, your microphone and the sound.
+- **The corner** has the list of pages (pick one, and the book falls open there), your microphone and the sound.
 - **Stop whenever you like.** The next time, the book falls open where you stopped.
 
 ## Running it
@@ -81,6 +81,7 @@ They need the game served on port 8765, and Node with Playwright and a Chromium.
 | `node tools/check/folds.mjs 5 7` | shuts the given spreads in small steps and lists paper that passes through paper, through a page, or sticks out of the shut book (all spreads if none is given) |
 | `node tools/check/reader.js 0 19` | a robot reads the book by hand: finds what a page waits for, takes hold of it on the screen, drags it. `W=844 H=390 TOUCH=1 SLOPPY=12` makes it a phone and a clumsy thumb. `-1 0` is the cover, `20 20` the end |
 | `node tools/check/thumbs.js 0 19` | the same, and says how low on the screen every drag starts |
+| `node tools/check/jumps.js 7 14` | picks fourteen pages from the list, each at a random moment of another page, and looks for anything left behind |
 
 ## Making things
 

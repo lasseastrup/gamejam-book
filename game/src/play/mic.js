@@ -48,11 +48,12 @@ export class Mic {
   find(name) {
     const ac = this.st.ac; if (this.takes[name]?.buf || !ac) return this.takes[name]; try { const k = JSON.parse(sessionStorage.getItem('omt.voice') || '{}')[name]; if (k) { const u = Uint8Array.from(atob(k.d), c => c.charCodeAt(0)), a = new Int16Array(u.buffer), buf = ac.createBuffer(1, a.length, k.rate), d = buf.getChannelData(0); for (let i = 0; i < a.length; i++) d[i] = a[i] / 32767; this.takes[name] = { loud: k.loud, dur: k.dur, buf, mine: true }; } } catch { /* the actors know it too */ } return this.takes[name];
   }
+  halt() { this.cancel = true; this.stop?.(); try { this.src?.stop(); } catch { /* over already */ } this.src = null; }
   forget() { this.takes = {}; this.ref = null; try { sessionStorage.removeItem('omt.voice'); } catch { /* nothing was kept */ } }
   // give a take back, older or younger than it was. Without one, the actor says it
   play(name, { rate = 1, vol = 1, far = 0, actor } = {}) {
     const st = this.st, k = this.find(name); if (!k?.buf || !st.ac || st.fast) return st.say(actor, { quiet: true, vol, rate: 1 });
-    const ac = st.ac, s = ac.createBufferSource(), g = ac.createGain(); s.buffer = k.buf; s.playbackRate.value = rate; g.gain.value = vol; let o = g; s.connect(g); if (far) { const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5200 - far * 3600; o.connect(lp); o = lp; } o.connect(st.bus.voice); if (st.bus.room) { const w = ac.createGain(); w.gain.value = 0.12 + far * 0.6; o.connect(w); w.connect(st.bus.room); } s.start(); return st.wait(k.buf.duration / rate);
+    const ac = st.ac, s = ac.createBufferSource(), g = ac.createGain(); s.buffer = k.buf; s.playbackRate.value = rate; g.gain.value = vol; let o = g; s.connect(g); if (far) { const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5200 - far * 3600; o.connect(lp); o = lp; } o.connect(st.bus.voice); if (st.bus.room) { const w = ac.createGain(); w.gain.value = 0.12 + far * 0.6; o.connect(w); w.connect(st.bus.room); } s.start(); this.src = s; return st.wait(k.buf.duration / rate);
   }
 }
 
@@ -75,4 +76,5 @@ export class Yours {
     st.said++; st.duck?.(1); if (end) { await st.wait(0.45); this.away(); } return res;
   }
   away() { this.el.classList.remove('on', 'said'); }
+  halt() { this.tapped = null; this.away(); }
 }

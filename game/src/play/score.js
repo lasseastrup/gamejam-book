@@ -40,7 +40,7 @@ export class Score {
   // a piece that goes round and round under a page. Asking for it again only changes it
   bed(name, o = {}) { const b = this.beds.get(name); if (b && !b.gone) return b.set(o, (o.fade ?? 0.36) / 3); const n = this.play(name, { fade: 1.2, ...o, loop: true }); this.beds.set(name, n); return n; }
   // two layers of one piece, in step
-  async pair(a, va, b, vb, fade = 1.2) { await Promise.all([this.get(a), this.get(b)]); if (!this.st.ac) return; const when = this.st.ac.currentTime + 0.05; this.bed(a, { vol: va, fade, when }); this.bed(b, { vol: vb, fade, when }); }
+  async pair(a, va, b, vb, fade = 1.2) { const era = this.st.era; await Promise.all([this.get(a), this.get(b)]); if (!this.st.ac || era !== this.st.era) return; const when = this.st.ac.currentTime + 0.05; this.bed(a, { vol: va, fade, when }); this.bed(b, { vol: vb, fade, when }); }
   mix(name, p, tc) { const b = this.beds.get(name); if (b && !b.gone) b.set(p, tc); }
   drop(name, fade = 1.5) { this.beds.get(name)?.stop(fade); this.beds.delete(name); }
   once(name, o = {}) { return this.play(name, { ...o, free: true }); }
@@ -87,5 +87,6 @@ export class Score {
   // the night after the last page, and everybody, at the end
   rest() { this.id = 'again'; this.hush(2); for (const n of [...this.buf.keys()]) if (!NEED.again.includes(n)) this.buf.delete(n); for (const n of NEED.again) this.get(n); }
   end() { const me = this.last = this.once('end', { vol: 1.5 }); this.st.wait(53).then(() => { if (this.last === me && !me.left) this.bed('cover', { vol: 0.75, fade: 5 }); }); }
+  halt() { if (this.out) this.shut(0.8); }
   shut(fade = 2.6) { if (this.last) this.last.left = true; this.last = null; this.hush(fade); }
 }

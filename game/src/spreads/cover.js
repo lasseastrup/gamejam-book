@@ -50,7 +50,7 @@ export async function back(st) {
   st.shot({ p: [1.02, 0.98, 2.24], t: [0.66, 0.15, 0.0], fov: 32, ap: 0.014 }, 17); await st.tween(4.2, p => { L.lid = 1 - p; }); st.tween(17, p => { day = p; own(); }, p => p); st.score?.once('dawn'); st.foley?.to?.('again', 5); await st.wait(0.6);
   await st.say('back.1'); await st.wait(1.2); st.words.clear(); st.sfx('birds'); await st.wait(3.6);
   // little feet
-  const who = new Shade({ st, every: st.every, bin: [] }, 'curls'); st.sfx('feet'); await st.wait(1.7); st.shot({ p: [0.86, 1.92, 2.05], t: [0.66, 0.13, 0.08], fov: 32, ap: 0.012 }, 4.5); who.come([0.74, 0.26], 1.7); await st.wait(2.3);
+  const who = st.ghost = new Shade({ st, every: st.every, bin: [] }, 'curls'); st.sfx('feet'); await st.wait(1.7); st.shot({ p: [0.86, 1.92, 2.05], t: [0.66, 0.13, 0.08], fov: 32, ap: 0.012 }, 4.5); who.come([0.74, 0.26], 1.7); await st.wait(2.3);
   const knock = async () => { st.sfx('knock'); st.eyes.shake = max(st.eyes.shake, 0.10); st.tween(0.12, p => { b.front.position.y += 0.004 * Math.sin(p * Math.PI); }); await st.wait(0.24); }; await knock(); await knock(); await st.wait(0.9);
   st.tween(0.8, p => lit.setScalar(1.7 * Math.sin(p * Math.PI))); await st.mic.play('first', { rate: 1.22, vol: 0.95, far: 0.12, actor: 'back.kid' }); await st.wait(0.4);
   // you know what to do. And it falls open where it has been opened most
@@ -62,6 +62,6 @@ export async function back(st) {
   const E = st.ui.end, reads = st.reads + 1, times = st.said; st.reads = reads; st.store?.set('reads', reads); st.store?.set('at', -1); E.innerHTML = `<b>One more time</b><p>${times > 1 ? `You said it ${times} times. ` : ''}${reads === 1 ? 'You have read this book once.' : `You have read this book ${reads} times.`}</p><small>Close it, and it will wait.</small>${st.foxes.n ? `<div class="foxes">${PAGES.map(i => face(st.foxes.has(i))).join('')}</div>` : ''}`; E.classList.add('on'); if (st.foxes.all) st.wait(4).then(S.dance); st.shot({ p: [0.0, 0.76, 3.08], t: [0.0, 0.79, 0.0], fov: 34, ap: 0.010 }, 6);
   const at = t => b.edgeAt(K - t, 0.35), c = st.hands.add(new Grab({ isGrab: true, sound: 'drag', reach: 0.34, wide: 1.3, stiff: 26, damp: 8.5, weight: 0.12, at, spots: () => [0.7, 0.35, -0.1, -0.5].map(z => b.edgeAt(K - c.t, z)), rest: (t, v) => t + v * 0.22 > 0.4 ? 1 : 0, set: t => b.set(K - t * 0.999) })); c.on = true; await st.until(() => c.t > 0.55, { hint: c, auto: () => { c.goal = 1; }, after: 9 }); c.on = false; st.hands.drop(); c.goal = null; st.hands.remove(c); E.classList.remove('on'); st.score?.shut?.(3);
   // and the whole life runs back under your thumb
-  who.away(1.4); st.sfx('riffle', { vol: 0.7 }); st.shot(WIDE, 1.5).then(() => st.wait(0.8)).then(() => st.shot(SHUT, 2.8)); await thumb(st, -1, 4.6, { up: 8, down: 6 }); st.sfx('shut'); await st.wait(1.6); await st.tween(1.8, p => { L.fade = p; }); who.gone(); st.every.length = 0; st.only(); st.restart?.(); await st.tween(1.6, p => { L.fade = 1 - p; });
+  who.away(1.4); st.sfx('riffle', { vol: 0.7 }); st.shot(WIDE, 1.5).then(() => st.wait(0.8)).then(() => st.shot(SHUT, 2.8)); await thumb(st, -1, 4.6, { up: 8, down: 6 }); st.sfx('shut'); await st.wait(1.6); await st.tween(1.8, p => { L.fade = p; }); who.gone(); st.ghost = null; st.every.length = 0; st.only(); st.restart?.(); await st.tween(1.6, p => { L.fade = 1 - p; });
 }
 void THREE; void clamp01;
