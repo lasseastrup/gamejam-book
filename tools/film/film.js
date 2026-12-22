@@ -5,7 +5,7 @@ const LIB = require('./lib.js'), FIRST = require('./first.js'), js = (f, ...a) =
 // The poem starts at POEM, and the page is played to it as it is in the game
 const POEM = 11.0, AGAIN = 20.8;
 async function take(st, T, { EYES, TURNS }, POEM) {
-  const F = 5.2, on = (a, f) => T.when(a - F, f); await T.all('first', 'act1'); st.book.set(-1); const A = T.page('first'); A.hour = 6.9;
+  const F = 5.2, on = (a, f) => T.when(a - F, f); await T.all('first', 'act1'); st.book.set(-1); const A = T.page('first'); on(30, () => { A.hour = 6.9; });      // as in the game: from the cover to this page an hour goes by, and from here to the next one another
   const lit = st.book.cover.uniforms.uFoilLit.value, L = [0, 0, 0]; [8.15, 8.60, 9.05].forEach((t, i) => on(t, () => { st.tween(0.42, p => { L[i] = 1.5 * p; lit.set(...L); }); })); on(9.45, () => st.tween(0.9, p => { lit.setScalar(1.5 + 1.6 * Math.sin(p * Math.PI)); })); on(10.4, () => st.tween(1.4, p => lit.setScalar(1.5 * (1 - p))));
   T.fly(10.05 - F, 11.25 - F, 'first'); TURNS.slice(0, 8).forEach(([s, k]) => on(s + POEM, () => A.things[k].again())); T.fly(34.0 - F, 35.1 - F, 'act1'); T.sort();
   T.put = t => { const s = t + F - POEM; if (s > -1 && s < 24.5) A.pose_(s); };

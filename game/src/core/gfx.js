@@ -188,18 +188,25 @@ vec3 crisp(vec2 uv) {
   vec3 e = texture(uTex, uv).rgb, a = texture(uTex, uv + vec2(0.0, uPx.y)).rgb, b = texture(uTex, uv - vec2(0.0, uPx.y)).rgb, c = texture(uTex, uv + vec2(uPx.x, 0.0)).rgb, d = texture(uTex, uv - vec2(uPx.x, 0.0)).rgb, lo = min(min(a, b), min(c, d)), hi = max(max(a, b), max(c, d));
   vec3 p = -lo / (4.0 * hi + 1e-4), q = (1.0 - hi) / (4.0 * lo - 4.0 - 1e-4), r = max(p, q); float k = max(-0.1875, min(max(r.r, max(r.g, r.b)), 0.0)) * uCrisp; return max((k * (a + b + c + d) + e) / (4.0 * k + 1.0), vec3(0.0));
 }
-// what moves while the shutter is open draws a little
+// What moves while the shutter is open draws a little. Two questions, sixteen looks: what is here, drawn along its own way? And of the fastest thing around:
+// how much of the time does it come past in front of this? What stands still beside something fast stays as sharp as it is, and the squares in which
+// the fastest thing was looked for run into each other
+float reach(float l, float d) { return smoothstep(d - 1.0, d + 1.0, l * 0.5); }          // does something that goes so far get as far as here?
 vec3 pic(vec2 uv) {
-  ivec2 hs = textureSize(uPre, 0), tt = textureSize(uTile, 0) - 1, tp = ivec2(uv * vec2(hs)) / SQ; vec2 v = vec2(0.0); float vm = 0.0;
-  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 q = texelFetch(uTile, clamp(tp + ivec2(i, j), ivec2(0), tt), 0).xy; float l = dot(q, q); if (l > vm) { vm = l; v = q; } }
-  vec2 px = v / uPx * uShut; float L = length(px); if (L < 1.2) return dec(crisp(uv));
-  float M = 0.045 / uPx.y; v *= uShut * min(1.0, M / L); L = min(L, M); float z0 = textureLod(uPre, uv, 0.0).w, l0 = min(length(textureLod(uVel, uv, 0.0).xy / uPx) * uShut, M), n = ign(turned(gl_FragCoord.xy, uTurn)) - 0.5; z0 = z0 <= 0.0 ? 40.0 : z0;
-  vec3 s = dec(texture(uTex, uv).rgb); float w = 1.0 / max(l0, 1.0) + 0.06; s *= w;
-  for (int i = 0; i < 14; i++) {
-    float t = (float(i) + 0.5 + n) / 14.0 - 0.5; vec2 o = uv + v * t; float d = abs(t) * L, z = textureLod(uPre, o, 0.0).w, l = min(length(textureLod(uVel, o, 0.0).xy / uPx) * uShut, M); z = z <= 0.0 ? 40.0 : z;
-    float f = clamp(0.5 + (z0 - z) / z0 * 40.0, 0.0, 1.0), k = f * smoothstep(d + 1.0, d - 1.0, l * 0.5) + (1.0 - f) * smoothstep(d + 1.0, d - 1.0, l0 * 0.5); s += dec(textureLod(uTex, o, 0.0).rgb) * k; w += k;
+  vec3 here = dec(crisp(uv)); vec2 fc = turned(gl_FragCoord.xy, uTurn); float n = ign(fc), m = ign(fc.yx + 19.1), M = 0.045 / uPx.y;
+  ivec2 tp = ivec2(floor(uv * vec2(textureSize(uVel, 0)) / float(SQ) + vec2(n, m) - 0.5)); vec2 a = texelFetch(uTile, clamp(tp, ivec2(0), textureSize(uTile, 0) - 1), 0).xy / uPx * uShut; float L = length(a); if (L < 1.2) return here;
+  if (L > M) { a *= M / L; L = M; }
+  vec4 me = textureLod(uVel, uv, 0.0); vec2 h = 1.0 / vec2(textureSize(uVel, 0));                       // an edge goes with whatever is nearest
+  for (int i = 0; i < 4; i++) { vec4 q = textureLod(uVel, uv + h * vec2(i < 2 ? -1.0 : 1.0, (i & 1) == 0 ? -1.0 : 1.0), 0.0); if (q.w > 0.0 && (me.w <= 0.0 || q.w < me.w * 0.995)) me = q; }
+  vec2 b = me.xy / uPx * uShut; float l0 = length(b), z0 = me.w <= 0.0 ? 40.0 : me.w; if (l0 > M) { b *= M / l0; l0 = M; }
+  bool still = l0 < 1.0, same = !still && distance(a, b) < 0.25 * L, both = !still && !same; vec3 s = vec3(0.0), o = vec3(0.0); float ws = 0.0, wo = 0.0, ns = 0.0, no = 0.0;
+  for (int i = 0; i < 16; i++) {
+    int e = i & 1; float t = (both ? float(i - e) + 2.0 * n : float(i) + n) / 16.0 - 0.5; bool own = same || (both && e == 1); vec2 g = own ? b : a, p = uv + g * t * uPx; vec4 q = textureLod(uVel, p, 0.0); vec3 c = dec(textureLod(uTex, p, 0.0).rgb);
+    float d = abs(t) * (own ? l0 : L), z = q.w <= 0.0 ? 40.0 : q.w, l = min(length(q.xy / uPx) * uShut, M), f = clamp(0.5 + (z0 - z) / z0 * 60.0, 0.0, 1.0), k = f * reach(l, d);
+    if (own) { k += (1.0 - f) * reach(l0, d); o += c * k; wo += k; no += 1.0; } else { s += c * k; ws += k; ns += 1.0; }
   }
-  return s / w;
+  if (no > 0.0) here = mix(here, o / no + here * (1.0 - wo / no), smoothstep(1.0, 2.5, l0));
+  return ns > 0.0 ? s / ns + here * (1.0 - ws / ns) : here;
 }
 #endif
 vec3 clean(vec2 uv) {

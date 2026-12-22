@@ -112,7 +112,16 @@ uniform highp sampler2D uPre, uVel; uniform vec4 uLens; uniform float uKind; var
 ${COC}
 void main() {
   ivec2 size = textureSize(uPre, 0), a = ivec2(gl_FragCoord.xy) * SQ; vec2 v = vec2(0.0); float vm = 0.0, c = 0.0;
-  for (int j = 0; j < SQ; j += 2) for (int i = 0; i < SQ; i += 2) { ivec2 p = min(a + ivec2(i, j), size - 1); vec2 q = texelFetch(uVel, p, 0).xy; float l = dot(q, q); if (l > vm) { vm = l; v = q; } c = max(c, abs(coc(texelFetch(uPre, p, 0).w))); }
+  for (int j = 0; j < SQ; j += 2) for (int i = 0; i < SQ; i += 2) { ivec2 p = min(a + ivec2(i, j), size - 1); vec2 q = texelFetch(uVel, p, 0).xy, qp = q * vec2(size); float l = dot(qp, qp); if (l > vm) { vm = l; v = q; } c = max(c, abs(coc(texelFetch(uPre, p, 0).w))); }
+  gl_FragColor = vec4(v, c, 1.0);
+}`;
+
+// and the same for a square with its neighbours: two squares around for what moves, one for the lens
+const NEAR = /* glsl */`
+uniform highp sampler2D uTile; varying vec2 vUv;
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy), size = textureSize(uTile, 0); vec2 v = vec2(0.0); float vm = 0.0, c = 0.0;
+  for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) { vec3 q = texelFetch(uTile, clamp(p + ivec2(i, j), ivec2(0), size - 1), 0).xyz; vec2 qp = q.xy * vec2(size); float l = dot(qp, qp); if (l > vm) { vm = l; v = q.xy; } if (max(abs(i), abs(j)) < 2) c = max(c, q.z); }
   gl_FragColor = vec4(v, c, 1.0);
 }`;
 
@@ -122,7 +131,7 @@ ${COMMON}
 uniform highp sampler2D uTex, uPre, uTile; uniform vec2 uPx; uniform vec4 uLens; uniform float uFrame, uKind; varying vec2 vUv;
 ${COC}
 void main() {
-  float R = 0.0; ivec2 tp = ivec2(gl_FragCoord.xy) / SQ, tt = textureSize(uTile, 0) - 1; for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) R = max(R, texelFetch(uTile, clamp(tp + ivec2(i, j), ivec2(0), tt), 0).z);
+  float R = texelFetch(uTile, min(ivec2(gl_FragCoord.xy) / SQ, textureSize(uTile, 0) - 1), 0).z;
   vec3 sum = textureLod(uTex, vUv, 0.0).rgb; if (R < 0.35) { gl_FragColor = vec4(sum, 0.0); return; }
   float c0 = coc(textureLod(uPre, vUv, 0.0).w), ws = 1.0, near = 0.0; vec2 fc = turned(gl_FragCoord.xy, uFrame); float rot = ign(fc) * 6.2831853, xi = ign(fc.yx + 13.7); R = max(R, 1.0);
   ws += luma(sum) * 0.25; sum *= ws;
@@ -183,6 +192,7 @@ export class Ultra {
       gi: q(GI, { uPre: null, uVel: null, uLast: null, uFluxA: null, uFluxB: null, uFluxC: null, uProj: V4(), uFlux: V4(), uFluxAt: V4(), uSize: V2(), uInvView: M4(), uSeen: M4(), uFluxVP: M4(), uFluxCol: V3(), uRadius: 0.5, uBleed: 1, uFrame: 0 }, { DIRS: 2, STEPS: 5, FLUX: 10 }),
       keep: q3(KEEP, { uTex: null, uOld: null, uOldN: null, uPre: null, uVel: null, uPx: V2(), uFresh: 1, uCap: 24 }),
       tile: q(TILE, { uPre: null, uVel: null, uLens: V4(), uKind: 0 }, { SQ }),
+      near: q(NEAR, { uTile: null }),
       dof: q(DOF, { uTex: null, uPre: null, uTile: null, uPx: V2(), uLens: V4(), uFrame: 0, uKind: 0 }, { TAPS: 26, SQ }),
       lens: q(LENS, { uTex: null, uDof: null, uAir: null, uAirK: 0, uSoft: 0 }),
       lay: q(LAY, { uCur: null, uPre: null, uVel: null, uOld: null, uOldN: null, uIn: V4(), uOut: V4(), uProj: V4(), uJit: V2(), uFresh: 1, uCap: 22, uInvView: M4(), uVP0: M4() }),
@@ -202,7 +212,7 @@ export class Ultra {
       this.mips = []; this.ups = []; for (let i = 0, a = W >> 1, b = H >> 1; i < 7 && b >= 4; i++, a >>= 1, b >>= 1) { this.mips.push(rt(a, b)); this.ups.push(rt(a, b)); } this.whole = T.length;
     }
     this.main = rt(w, h, { depthBuffer: true, samples: msaa }); this.lens = rt(w, h); this.pre = rt(hw, hh, { depthBuffer: true, count: 2, ...near }); this.gi1 = rt(hw, hh); this.gi2 = rt(hw, hh); this.gi = [0, 1].map(() => rt(hw, hh, { count: 2 })); for (const g of this.gi) { g.textures[1].minFilter = g.textures[1].magFilter = THREE.NearestFilter; }
-    this.half = rt(hw, hh); this.dof1 = rt(hw, hh); this.dof2 = rt(hw, hh); this.air1 = rt(hw >> 1, hh >> 1); this.air2 = rt(hw >> 1, hh >> 1); this.tile = rt(Math.ceil(hw / SQ), Math.ceil(hh / SQ), near);
+    this.half = rt(hw, hh); this.dof1 = rt(hw, hh); this.dof2 = rt(hw, hh); this.air1 = rt(hw >> 1, hh >> 1); this.air2 = rt(hw >> 1, hh >> 1); this.tile = rt(Math.ceil(hw / SQ), Math.ceil(hh / SQ), near); this.near = rt(Math.ceil(hw / SQ), Math.ceil(hh / SQ), near);
     if (same) this.anew = true; else this.fresh = true; this.fluxRT ??= (() => { const f = new THREE.WebGLRenderTarget(512, 512, { count: 3, type: HALF, format: THREE.RGBAFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: true, generateMipmaps: false }); f.textures[0].type = f.textures[2].type = BYTE; f.textures[0].minFilter = f.textures[0].magFilter = THREE.LinearFilter; return f; })();
   }
   drop() { for (const t of this.t ?? []) t.dispose(); this.t = null; }
@@ -243,8 +253,8 @@ export class Ultra {
     // the picture
     r.setClearColor(0x000000, 1); r.setRenderTarget(this.main); r.clear(); r.render(s, c); P[8] += 2 * J.x / w; P[9] += 2 * J.y / h;
     const D = M.down.uniforms, T = M.tent.uniforms; D.uTex.value = this.main.texture; D.uPx.value.set(1 / w, 1 / h); D.uFirst.value = 1; G.pass(M.down, this.half);
-    const f = X.dof.uniforms, l = f.uLens.value.set(G.focus, G.aperture * hh, Math.min(0.05, G.aperture * 1.2 + 0.004) * hh, G.nearK), t = X.tile.uniforms; t.uPre.value = pre; t.uVel.value = vel; t.uLens.value.copy(l); t.uKind.value = f.uKind.value = 0.005 * hh; G.pass(X.tile, this.tile);
-    f.uTex.value = this.half.texture; f.uPre.value = pre; f.uTile.value = this.tile.texture; f.uPx.value.set(1 / hw, 1 / hh); f.uFrame.value = frame; G.pass(X.dof, this.dof1); T.uTex.value = this.dof1.texture; T.uPx.value.set(0.6 / hw, 0.6 / hh); G.pass(M.tent, this.dof2);
+    const f = X.dof.uniforms, l = f.uLens.value.set(G.focus, G.aperture * hh, Math.min(0.05, G.aperture * 1.2 + 0.004) * hh, G.nearK), t = X.tile.uniforms; t.uPre.value = pre; t.uVel.value = vel; t.uLens.value.copy(l); t.uKind.value = f.uKind.value = 0.005 * hh; G.pass(X.tile, this.tile); X.near.uniforms.uTile.value = this.tile.texture; G.pass(X.near, this.near);
+    f.uTex.value = this.half.texture; f.uPre.value = pre; f.uTile.value = this.near.texture; f.uPx.value.set(1 / hw, 1 / hh); f.uFrame.value = frame; G.pass(X.dof, this.dof1); T.uTex.value = this.dof1.texture; T.uPx.value.set(0.6 / hw, 0.6 / hh); G.pass(M.tent, this.dof2);
     const E = X.lens.uniforms; E.uAirK.value = G.noAir ? 0 : L.air * 0.030;
     if (E.uAirK.value > 0) { const A = M.air.uniforms; U.uPre.value = pre; A.uTurn.value = frame; A.uProj.value.set(proj[0], proj[1], 0, 0); A.uCamWorld.value.copy(c.matrixWorld); G.pass(M.air, this.air1); T.uTex.value = this.air1.texture; T.uPx.value.set(1 / this.air1.width, 1 / this.air1.height); G.pass(M.tent, this.air2); }
     E.uTex.value = this.main.texture; E.uDof.value = this.dof2.texture; E.uAir.value = this.air2.texture; E.uSoft.value = L.soft; G.pass(X.lens, this.lens);
@@ -254,7 +264,7 @@ export class Ultra {
     // glow
     let src = to; this.mips.forEach((m, i) => { D.uTex.value = src.texture; D.uPx.value.set(1 / src.width, 1 / src.height); D.uFirst.value = i ? 0 : 1; G.pass(M.down, m); src = m; });
     let up = this.mips[this.mips.length - 1]; const Q = M.up.uniforms; for (let i = this.mips.length - 2; i >= 0; i--) { Q.uTex.value = up.texture; Q.uAdd.value = this.mips[i].texture; Q.uPx.value.set(1 / up.width, 1 / up.height); Q.uK.value = i ? 0.62 : 0.86; G.pass(M.up, this.ups[i]); up = this.ups[i]; }
-    G.finish({ tex: to.texture, bloom: up.texture, pre, vel, tile: this.tile.texture, dust: this.dust.texture, far1: this.far1, far2: this.far2, mip: this.mips[1], dt });
+    G.finish({ tex: to.texture, bloom: up.texture, pre, vel, tile: this.near.texture, dust: this.dust.texture, far1: this.far1, far2: this.far2, mip: this.mips[1], dt });
     // remember where everything is
     for (const [o, m] of G.list) { const d = o.userData; (d.pm ??= new THREE.Matrix4()).copy(o.matrixWorld); d.pv = o.geometry.attributes.position.version; d.pn = this.now; const u = m.uniforms; if (u.uBend0) u.uBend0.value.copy(u.uBend.value); if (u.uCrease0) u.uCrease0.value = u.uCrease.value; }
     U.uAir.value.forEach((a, i) => U.uAir0.value[i].copy(a)); U.uGut0.value.copy(U.uGut.value); (this.lastVP ??= new THREE.Matrix4()).copy(VP); this.fresh = false; s.matrixWorldAutoUpdate = auto;
