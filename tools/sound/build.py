@@ -82,7 +82,23 @@ def shots():
     S['shut'] = (-15, [mix((0, unit(noise(0.30, 200, 3200, [(0, 0), (0.75, 0.5), (0.98, 1), (1, 0)])) * 0.10), (0.27, unit(hit(cut(193854, 0, 0.45, 0.62, hi=5200, fo=0.3))) * 0.62), (0.271, unit(hit(cut(330296, 0, 0.4, 0.5, hi=4200, fo=0.2))) * 0.26), (0.27, unit(cut(336494, 0, 0.95, 0.80, fo=0.4)) * 0.80), (0.27, unit(cut(405705, 0, 0.9, 0.9, hi=2600, fo=0.4)) * 0.55), (0.272, unit(cut(215473, 0.0, 0.55, 0.85, hi=4200, fo=0.3)) * 0.40), (0.268, unit(cut(319154, 3.75, 4.3, 0.6, hi=8000, fo=0.3)) * 0.34), (0.27, ton(96, 46, 0.42, drive=1.6) * 0.62))])
     S['gust'] = (-18, [mix((0, unit(cut(180328, 0.4, 6.2, 1.15, lo=120, fi=1.1, fo=2.4)) * 0.75), (0.5, unit(cut(367328, 0.6, 4.6, 1, lo=150, fi=0.6, fo=1.6)) * 0.5), (0.35, unit(cut(382654, 0.4, 4.2, 0.86, fi=0.7, fo=1.6)) * 0.85))])
     S['fan'] = (-19, [mix((0, unit(cut(256508, 3.15, 3.85, 0.58, lo=80, fi=0.02, fo=0.4)) * 0.9), (0.02, unit(cut(202544, 0.35, 1.25, 0.8, fi=0.05, fo=0.5)) * 0.55), (0.0, unit(cut(402204, 0, 1.1, 0.75, fo=0.4)) * 0.38), (0.62, thump(-9)))])
-    S['riffle'] = (-22, [unit(cut(202544, 0.3, 1.35, 0.7, lo=80, fi=0.05, fo=0.4)), unit(cut(202544, 2.2, 4.0, 0.72, lo=80, fi=0.05, fo=0.6)), unit(cut(202544, 5.0, 6.4, 0.72, lo=80, fi=0.05, fo=0.5)), unit(cut(220851, 2.05, 2.75, 0.62, lo=80, fi=0.03, fo=0.4))])
+    # many pages running past a thumb: the crackle of single ones, close together, and the air they push
+    def crisp():
+        out = []
+        for c, k in ((319154, 1.25), (256508, 1.0), (211246, 1.2), (10425, 1.1)):
+            x = cut(c, 0, None, k, lo=700); n = int(0.004 * SR); e = np.convolve(np.abs(x), np.ones(n) / n, 'same'); up = e / (np.convolve(np.abs(x), np.ones(int(0.05 * SR)) / int(0.05 * SR), 'same') + 1e-4 + 0.02 * e.max())
+            while len(out) < 60:
+                q = int(np.argmax(up)); up[max(0, q - int(0.03 * SR)):q + int(0.06 * SR)] = 0
+                if up.max() < 1.6: break
+                g = x[max(0, q - int(0.004 * SR)):q + int(0.055 * SR)]
+                if len(g) > 0.05 * SR and np.abs(g).max() > 0.12 * np.abs(x).max(): out.append(unit(fade(g, 0.002, 0.03)))
+        return out
+    bits = crisp()
+    def riff(d, gap, body, seed):
+        r = np.random.default_rng(seed); t, P = 0.03, []
+        while t < d: u = t / d; P.append((t, bits[r.integers(len(bits))] * (0.72 + 0.28 * r.random()) * np.interp(u, [0, 0.12, 0.7, 1], [0.5, 1, 0.75, 0.28]))); t += gap * (0.6 + 0.8 * r.random()) * np.interp(u, [0, 0.15, 0.6, 1], [1.6, 0.8, 1, 2.6])
+        return mix((0, unit(flt(mix(*P), 300, 6800, 1)) * 0.50), (0, unit(body) * 0.80))
+    S['riffle'] = (-22, [riff(1.1, 0.021, cut(202544, 0.3, 1.35, 0.9, lo=80, fi=0.05, fo=0.4), 1), riff(1.9, 0.024, cut(202544, 2.2, 4.0, 0.92, lo=80, fi=0.05, fo=0.6), 2), riff(1.5, 0.022, cut(202544, 5.0, 6.4, 0.92, lo=80, fi=0.05, fo=0.5), 3), riff(0.9, 0.019, cut(220851, 2.05, 2.75, 0.8, lo=80, fi=0.03, fo=0.4), 4)])
     S['leaf'] = (-26, [unit(cut(211246, 0.18, 1.02, 0.9, fi=0.03, fo=0.25)), unit(cut(211246, 1.08, 1.75, 0.9, fi=0.03, fo=0.25)), unit(cut(332112, 0.1, 1.4, 1.1, fi=0.05, fo=0.4)), unit(cut(319154, 13.2, 14.0, 0.85, fi=0.02, fo=0.3)), unit(cut(319154, 15.1, 15.9, 0.85, fi=0.02, fo=0.3))])
     S['strain'] = (-25, [unit(cut(334214, a, b, 0.6, lo=60, hi=6000, fi=0.05, fo=0.5)) for a, b in ((2.0, 3.2), (0.5, 1.5), (3.2, 4.3))])
     # machines
@@ -150,7 +166,16 @@ def rounds():
         q = speed(fade(c[on[s % len(on)] - 500:on[s % len(on)] + 5200], 0.004, 0.05), 1.0 if s % 2 else 0.90); q = unit(flt(q, 260, 6500)); o = s * SR + 300; y[o:o + len(q)] += q[:, None] * 0.8
     wet = np.stack([fftconvolve(np.concatenate([y[:, k], y[:, k]]), room[:, k])[len(y):2 * len(y)] for k in (0, 1)], 1); L['clock'] = (-47, y * 0.55 + wet / np.abs(wet).max() * 0.35, 0)
     b1, b2 = wide(423766, 0.3, 16.4, lo=1300), fade(wide(391277, 0.2, 9.6, lo=1300), 1.5, 1.5); b1 = b1 * 0.8; b1[int(3.0 * SR):int(3.0 * SR) + len(b2)] += b2 * 0.6; L['birds'] = (-46, ring(b1, 2.0), 0)
-    L['crickets'] = (-46, ring(spread(wide(424871, 0.3, 11.2, lo=1300), 0.21), 2.5), 0)
+    # a summer night: the far-off ones as recorded, all together, and four near ones you can count
+    far = ring(spread(flt(wide(424871, 0.3, 14.8, lo=1300), None, 7000), 0.21), 2.5); T = len(far); near = np.zeros((T, 2)); far = far / np.abs(far).max()
+    for f, every, pan, g, start in ((4180, 0.545, -0.55, 1.0, 0.1), (4460, 0.71, 0.5, 0.55, 0.3), (3890, 0.62, 0.1, 0.30, 0.0), (4720, 0.93, -0.15, 0.22, 0.45)):
+        k = round(T / SR / every); every = T / SR / k; quiet = set(rng.choice(k, k // 6, replace=False).tolist())
+        for i in range(k):
+            if i in quiet: continue
+            o = int((start + i * every + rng.normal(0, 0.008)) * SR)
+            for j in range(3): n = int(0.021 * SR); u = np.arange(n) / n; q = np.sin(np.pi * u ** 0.6) ** 2 * np.sin(2 * np.pi * (f * (1 + 0.004 * j) * u * 0.021 - 60 * (u * 0.021) ** 2)) * (0.55 + 0.225 * j) * g * (0.85 + 0.3 * rng.random()); w = (o + int(j * 0.036 * SR) + np.arange(n)) % T; near[w, 0] += q * np.sqrt((1 - pan) / 2); near[w, 1] += q * np.sqrt((1 + pan) / 2)
+    air = flt(rng.standard_normal((int(0.9 * SR), 2)), 2500, 6500) * np.exp(-np.arange(int(0.9 * SR)) / SR * 6)[:, None]; wet = np.stack([fftconvolve(np.concatenate([near[:, k], near[:, k]]), air[:, k])[T:2 * T] for k in (0, 1)], 1)
+    L['crickets'] = (-46, near * 0.8 + wet / np.abs(wet).max() * 0.55 + far * 0.26, 0)
     L['sea'] = (-37, ring(spread(wide(376796, 0.3, 27.0, hi=7000), 0.6), 5.0), 0)
     L['leaves'] = (-43, ring(spread(wide(85570, 0.2, 12.7, lo=150), 0.33), 2.5), 0)
     L['wind'] = (-42, ring(spread(wide(180328, 0.3, 8.8, lo=60, hi=3000), 0.4), 2.2), 0)

@@ -33,9 +33,9 @@ const NIGHT = { az: -70, el: 34, leaf: 0.18, size: 0.03, sun: [0.12, 0.155, 0.28
 export async function back(st) {
   const b = st.book, L = st.gfx.look, K = st.spreads.indexOf(again), lit = b.cover.uniforms.uFoilLit.value; st.at = K; st.words.clear(); st.over = null; st.eyes.follow = null; st.gfx.look.lid = 1; b.squeeze(0); b.set(-1); for (let k = 0; k < K; k++) st.drop(k); lit.setScalar(0);
   let day = 0; const own = () => { st.coverLight = { hour: 7.4, light: day < 0.5 ? between(NIGHT, DAWN, smooth(day * 2)) : between(DAWN, MORNING, smooth(day * 2 - 1)) }; }; own(); st.voice.ready('back.*');
-  st.shot({ p: [1.30, 0.74, 2.05], t: [0.66, 0.16, 0.02], fov: 31, ap: 0.016 }, 0); st.score?.rest?.(); await st.wait(2.4); const S = st.need(K); await st.wait(1.2);
+  st.shot({ p: [1.30, 0.74, 2.05], t: [0.66, 0.16, 0.02], fov: 31, ap: 0.016 }, 0); st.score?.rest?.(); st.foley?.to?.('night', 3); await st.wait(2.4); const S = st.need(K); await st.wait(1.2);
   // the eyes open again
-  st.shot({ p: [1.02, 0.98, 2.24], t: [0.66, 0.15, 0.0], fov: 32, ap: 0.014 }, 17); await st.tween(4.2, p => { L.lid = 1 - p; }); st.tween(17, p => { day = p; own(); }, p => p); st.score?.once('dawn'); await st.wait(0.6);
+  st.shot({ p: [1.02, 0.98, 2.24], t: [0.66, 0.15, 0.0], fov: 32, ap: 0.014 }, 17); await st.tween(4.2, p => { L.lid = 1 - p; }); st.tween(17, p => { day = p; own(); }, p => p); st.score?.once('dawn'); st.foley?.to?.('again', 5); await st.wait(0.6);
   await st.say('back.1'); await st.wait(1.2); st.words.clear(); st.sfx('birds'); await st.wait(3.6);
   // little feet
   const who = new Shade({ st, every: st.every, bin: [] }, 'curls'); st.sfx('feet'); await st.wait(1.7); st.shot({ p: [0.86, 1.92, 2.05], t: [0.66, 0.13, 0.08], fov: 32, ap: 0.012 }, 4.5); who.come([0.74, 0.26], 1.7); await st.wait(2.3);

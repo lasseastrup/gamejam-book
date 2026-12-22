@@ -40,7 +40,7 @@ const go = store.get('go'); store.set('go', null); const from = q.has('p') ? +q.
 if (from >= 0) st.book.set(Math.min(from, spreads.length)); else st.book.set(-1); st.need(Math.max(0, from)); if (from < 0) scripts.title(st); else st.shot((spreads[from] ?? {}).shot ?? { p: [0.12, 2.3, 2.95], t: [0.04, 0.2, 0], fov: 34 }, 0);
 st.begin = f => { st.run(f ?? from, scripts); }; st.book.mend(Math.min(7, st.reads));
 // shut, and on the table again. A little more worn than it was
-st.restart = () => { st.said = 0; st.book.mend(Math.min(7, st.reads)); st.book.cover.uniforms.uFoil && (st.book.cover.uniforms.uFoil.value = coverFoil(st.reads)); st.book.set(-1); st.need(0); scripts.title(st); $('menu').classList.remove('on'); $('title').classList.add('on'); st.begin = () => { st.run(-1, scripts); }; };
+st.restart = () => { st.said = 0; st.foley.to('cover', 3); st.book.mend(Math.min(7, st.reads)); st.book.cover.uniforms.uFoil && (st.book.cover.uniforms.uFoil.value = coverFoil(st.reads)); st.book.set(-1); st.need(0); scripts.title(st); $('menu').classList.remove('on'); $('title').classList.add('on'); st.begin = () => { st.run(-1, scripts); }; };
 load(1); st.tick(0.016); if (!q.has('sim')) st.draw(0.016); $('load').classList.add('done');
 if (q.has('auto')) start(false); else if (from >= 0 && go === null) { const b = $('title'); b.classList.add('on'); } else $('title').classList.add('on');
 window.ready = true;

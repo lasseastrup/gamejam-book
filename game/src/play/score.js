@@ -76,7 +76,7 @@ export class Score {
     const st = this.st, ac = st.ac; if (!ac || !st.bus || st.fast) return; const b = this.steel(n); if (!b) return; const t = ac.currentTime + 0.003, s = ac.createBufferSource(), g = ac.createGain(), p = ac.createStereoPanner(), w = ac.createGain(); s.buffer = b; g.gain.setValueAtTime(soft ? 0 : vel * 0.62, t); if (soft) g.gain.linearRampToValueAtTime(vel * 0.62, t + 0.05 * soft); p.pan.value = clamp((n - 84) / 40, -0.6, 0.6); w.gain.value = wet; s.connect(g); g.connect(p); p.connect(st.bus.music); p.connect(w); w.connect(st.bus.room); s.start(t);
   }
   // the reader's three words are three notes, and the third is the punctuation
-  word(mark, i) { const n = (MARK[mark] ?? MARK['.'])[Math.min(2, i)]; this.box(n + 12, 0.62, { wet: 0.7 }); this.box(n, 0.34, { wet: 0.7 }); }
+  word(mark, i) { if (!(i >= 0)) return; const n = (MARK[mark] ?? MARK['.'])[Math.min(2, i)]; this.box(n + 12, 0.62, { wet: 0.7 }); this.box(n, 0.34, { wet: 0.7 }); }
 
   // strings that follow a hand: three or four notes, held until the next ones
   pad(notes, k = 1) {
@@ -86,6 +86,6 @@ export class Score {
   }
   // the night after the last page, and everybody, at the end
   rest() { this.id = 'again'; this.hush(2); for (const n of [...this.buf.keys()]) if (!NEED.again.includes(n)) this.buf.delete(n); for (const n of NEED.again) this.get(n); }
-  end() { const me = this.last = this.once('end'); this.st.wait(53).then(() => { if (this.last === me && !me.left) this.bed('cover', { vol: 0.75, fade: 5 }); }); }
+  end() { const me = this.last = this.once('end', { vol: 1.5 }); this.st.wait(53).then(() => { if (this.last === me && !me.left) this.bed('cover', { vol: 0.75, fade: 5 }); }); }
   shut(fade = 2.6) { if (this.last) this.last.left = true; this.last = null; this.hush(fade); }
 }

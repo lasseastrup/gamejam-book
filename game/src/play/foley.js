@@ -8,15 +8,15 @@ const WET = { shut: 0.30, bell: 0.35, knock: 0.35, feet: 0.5, birds: 0.6, cry: 0
 const LOOSE = new Set(['settle', 'leaf', 'riffle', 'ratchet', 'rise', 'fall', 'whoosh', 'catch', 'strain', 'splash', 'breathin', 'breathout', 'gull', 'bump']);
 // what the room and the page sound like while it lies open. Morning birds, a clock, a sea of paper
 const AIR = {
-  cover: { birds: 0.9, clock: 0.9 }, act1: { birds: 0.7, clock: 0.6 }, p1: { birds: 0.6, clock: 0.6 }, p2: { birds: 0.5, clock: 0.9, leaves: 0.3 }, p3: { crickets: 0.9, clock: 0.7 }, act2: { leaves: 1.0, birds: 0.8 }, p4: { sea: 0.9, gull: 1 }, p5: { rain: 0.8, roof: 0.6 }, p6: { air: 0.9 },
-  act3: { wind: 0.7, clock: 0.6 }, p7: { air: 1.1 }, p8: { birds: 0.6, clock: 0.8 }, p9: { clock: 1.0, birds: 0.3 }, p10: { leaves: 0.8, wind: 0.5 }, act4: { clock: 0.8 }, p11: { clock: 0.8, leaves: 0.4 }, p12: { birds: 0.7, clock: 0.5 }, act5: { crickets: 0.6 }, p13: { crickets: 1.0, clock: 0.5 }, p14: { crickets: 0.7 }, again: { birds: 0.9, clock: 0.8 },
+  cover: { birds: 0.9, clock: 0.9, air: 0.35 }, act1: { birds: 0.7, clock: 0.6, air: 0.35 }, p1: { birds: 0.6, clock: 0.6, air: 0.35 }, p2: { birds: 0.5, clock: 0.9, leaves: 0.3 }, p3: { crickets: 0.9, clock: 0.7 }, act2: { leaves: 1.0, birds: 0.8 }, p4: { sea: 0.75, gull: 1 }, p5: { rain: 0.62, roof: 0.5 }, p6: { air: 0.9 },
+  act3: { wind: 0.7, clock: 0.6 }, p7: { air: 1.1 }, p8: { birds: 0.6, clock: 0.8, air: 0.35 }, p9: { clock: 1.0, birds: 0.4, air: 0.55 }, p10: { leaves: 0.8, wind: 0.5 }, act4: { clock: 0.8, air: 0.4 }, p11: { clock: 0.8, leaves: 0.4 }, p12: { birds: 0.7, clock: 0.5, air: 0.35 }, act5: { crickets: 0.6 }, p13: { crickets: 1.0, clock: 0.5 }, p14: { crickets: 0.7 }, night: { clock: 0.9, crickets: 0.45, air: 0.4 }, again: { birds: 0.9, clock: 0.8, air: 0.35 },
 };
 const ORDER = ['act1', 'p1', 'p2', 'p3', 'act2', 'p4', 'p5', 'p6', 'act3', 'p7', 'p8', 'p9', 'p10', 'act4', 'p11', 'p12', 'act5', 'p13', 'p14', 'again'];
 
 export class Foley {
   constructor(st) { this.st = st; this.last = {}; this.on = new Map(); this.buf = new Map(); this.want = {}; this.slide = 0; this.k = null; this.gulls = 0; st.rain = k => this.rain(k); }
   start() {
-    const st = this.st, ac = st.ac, G = (v, to) => { const g = ac.createGain(); g.gain.value = v; g.connect(to); return g; }; this.air = G(1.7, st.bus.low); this.dry = G(1, st.bus.sfx);
+    const st = this.st, ac = st.ac, G = (v, to) => { const g = ac.createGain(); g.gain.value = v; g.connect(to); return g; }; this.air = G(2.5, st.bus.low); this.dry = G(1, st.bus.sfx);
     fetch(DIR + 'sound.json').then(r => r.json()).then(m => { this.man = m; if (this.id) this.aired(); for (const k of ['rub', 'drag']) this.ring(k); }).catch(() => {});
     fetch(DIR + 'sound.mp3').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(b => { this.tape = b; }).catch(() => {});
   }
@@ -33,11 +33,12 @@ export class Foley {
     this.get(k).then(b => { if (!b) return; const s = me.src = ac.createBufferSource(); s.buffer = b; s.loop = true; s.loopStart = d.loop[0]; s.loopEnd = d.loop[1]; s.connect(lp); s.start(ac.currentTime, d.loop[0] + Math.random() * (d.dur - 0.1)); }); return me;
   }
   // the page that now lies open has its own air
-  page(i) { this.id = i < 0 ? 'cover' : ORDER[i]; this.over = {}; this.aired(); }
+  page(i) { this.to(i < 0 ? 'cover' : ORDER[i]); }
+  to(id, tc) { this.id = id; this.over = {}; this.aired(tc); }
   // and it may change while it does: { crickets: 0.6 }
   breeze(o, tc = 2) { Object.assign(this.over ??= {}, o); this.aired(tc); }
   aired(tc = 1.4) { if (!this.man || !this.air) return; const A = { ...AIR[this.id], ...this.over }; this.want = A; for (const k of Object.keys(this.man.loops)) { if (k === 'rub' || k === 'drag' || k === 'cloth' || k === 'tape') continue; const v = A[k] ?? 0; if (v || this.on.has(k)) this.ring(k, this.air)?.set(v, tc); } }
-  rain(k) { this.breeze(this.id === 'p5' ? { rain: 0.8 * k, roof: 0.75 * k } : { rain: 0.7 * k }, 0.5); }
+  rain(k) { this.breeze(this.id === 'p5' ? { rain: 0.62 * k, roof: 0.58 * k } : { rain: 0.6 * k }, 0.5); }
   // no sound at all, for a while
   hush(tc = 0.05) { this.over = Object.fromEntries(Object.keys(AIR[this.id] ?? {}).map(k => [k, 0])); this.aired(tc); }
   near() {}
