@@ -15,7 +15,7 @@ const fish = (s, o = {}) => [cut(blob([[1, 0], [0.55, 0.40], [-0.15, 0.36], [-0.
 
 export const p4 = {
   hour: 14.2, light: { az: -36, el: 34, leaf: 0.0, sun: [1.50, 1.26, 0.92], sky: [0.44, 0.50, 0.58], expo: 1.03 },
-  shot: { p: [-0.12, 0.92, 2.62], t: [-0.12, 0.43, -0.05], fov: 36, ap: 0.014 },
+  shot: { p: [0.04, 0.92, 2.86], t: [-0.02, 0.53, -0.05], fov: 36, ap: 0.012 },
   build(S) {
     const st = S.st, rows = [], V = (z, g) => S.v({ z, a: A }, g);
     // ---- seven rows of sea

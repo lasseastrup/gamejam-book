@@ -17,12 +17,16 @@ await Promise.all([document.fonts.load('600 60px Fraunces'), document.fonts.load
 await st.load(spreads, coverFoil(st.reads, st.foxes.n)); load(0.8); st.foley = new Foley(st); st.score = new Score(st); st.onWake = () => { st.foley.start(); st.score.start(); };
 st.saveAt = i => { store.set('at', i); };
 
-// the ink of the words goes by how bright it is behind them
-let dark = null; st.dark = () => { if (st.blinking) return; const l = st.light.now, B = st.gfx.behind, e = B ?? (l.sky.g * 1.6 + l.sun.g * 0.5 + l.lamp * 0.05) * (st.gfx.look.expo || 1), d = st.inkDark ?? (st.gfx.look.lid > 0.22 || st.gfx.look.fade > 0.5 ? true : dark === null ? e < 0.48 : dark ? e < 0.51 : e < 0.46); if (d !== dark) { dark = d; document.body.classList.toggle('night', d); } };
+// the ink of the words goes by how bright it is behind them: a great change turns it at once, a small one has to last a second (lamps twinkle, hair swings)
+let dark = null, push = 0; st.dark = (dt = 1) => {
+  if (st.blinking) return; const L = st.gfx.look, l = st.light.now, e = st.gfx.behind ?? (l.sky.g * 1.6 + l.sun.g * 0.5 + l.lamp * 0.05) * (L.expo || 1); let d = st.inkDark ?? (L.lid > 0.22 || L.fade > 0.5 ? true : null);
+  if (d === null) { d = dark ?? e < 0.48; const over = d ? e - 0.51 : 0.46 - e; push = over > 0 ? push + dt * (1 + (over / 0.04) ** 2) : 0; if (push >= 1) d = !d; }
+  if (d !== dark) { dark = d; push = 0; document.body.classList.toggle('night', d); }
+};
 
 // quality follows the machine: slower than 27 frames a second for a while, one step down. On a big screen that is never late: once, one step up, and back if it can't keep up
 let slow = 0, last = 0, warm = 0, up = touch || q.has('q') || store.get('big') === false ? 2 : 0, beat = 0; const D = [], loop = t => {
-  requestAnimationFrame(loop); const dt = Math.min(0.1, (t - last) / 1000 || 0.016); last = t; if (document.hidden) return; st.tick(dt); st.draw(dt); st.dark();
+  requestAnimationFrame(loop); const dt = Math.min(0.1, (t - last) / 1000 || 0.016); last = t; if (document.hidden) return; st.tick(dt); st.draw(dt); st.dark(dt);
   if (++warm > 90 && !q.has('q')) { slow = dt > 0.037 ? slow + dt : Math.max(0, slow - dt * 0.7); if (slow > 2.2 && st.gfx.tier > 0) { st.gfx.setTier(st.gfx.tier - 1); slow = 0; warm = 0; up = 2; } }
   if (up < 2 && warm > 60 && D.push(dt) >= 90) { D.sort((a, b) => a - b); const m = D[45], late = D[84]; D.length = 0; if (up === 0) { if (m < 0.0175 && late < m * 1.35 && st.gfx.tier === 2 && st.gfx.cssH * st.gfx.dpr > 1050) { up = 1; beat = m; st.gfx.setTier(3); } } else if (m > Math.max(beat * 1.3, 0.0172)) { up = 2; store.set('big', false); st.gfx.setTier(2); } }
 };

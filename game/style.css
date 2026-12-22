@@ -45,7 +45,9 @@ body.night #yours b::after { color: #ff7a5c; }
 /* ---- the end card */
 #end { position: absolute; left: 0; right: 0; top: calc(var(--u) * 3.6); text-align: center; pointer-events: none; opacity: 0; transform: translateY(10px); transition: opacity 2.2s ease, transform 2.6s cubic-bezier(.2, .8, .2, 1); color: var(--ink); font-family: Fraunces, Georgia, serif; text-shadow: 0 0 1.2em rgba(var(--halo), .8); }
 #end.on { opacity: 1; transform: none; }
-#end b { display: block; font-weight: 600; font-size: max(calc(var(--u) * 4.2), 24px); line-height: 1.1; } #end p { margin-top: .35em; font-size: max(calc(var(--u) * 1.7), 13px); } #end small { display: block; margin-top: .4em; font: 400 max(calc(var(--u) * 1.15), 11px)/1.3 Nunito, sans-serif; opacity: .75; }
+#end b { display: block; font-weight: 600; font-size: max(calc(var(--u) * 4.2), 24px); line-height: 1.1; } #end p { margin-top: .3em; font-size: max(calc(var(--u) * 1.75), 13.5px); line-height: 1.34; } #end small { display: block; font: italic 400 max(calc(var(--u) * 1.75), 13.5px)/1.34 Fraunces, Georgia, serif; }
+#end::before, #end::after { content: ''; position: absolute; inset: -6% 24% -10%; z-index: -1; background: radial-gradient(closest-side, rgba(255, 249, 238, .5), rgba(255, 249, 238, .24) 55%, rgba(255, 249, 238, 0)); transition: opacity 1.3s ease; }
+#end::after { background: radial-gradient(closest-side, rgba(14, 13, 26, .58), rgba(14, 13, 26, .3) 55%, rgba(14, 13, 26, 0)); opacity: 0; } body.night #end::before { opacity: 0; } body.night #end::after { opacity: 1; }
 
 /* ---- the first screen */
 #title { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center; padding-bottom: calc(var(--u) * 5.2); opacity: 0; pointer-events: none; transition: opacity 1.1s; background: linear-gradient(to top, rgba(20, 10, 6, .5), rgba(20, 10, 6, 0) 34%); }

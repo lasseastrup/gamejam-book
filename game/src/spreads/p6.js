@@ -66,7 +66,7 @@ export const p6 = {
     return {
       crank, get beat() { return bt; }, feed, async play(st) {
         const on = () => { crank.grab.on = true; }, past = (b, o = {}) => st.until(() => bt >= b, { hint: crank.grab, auto: () => { let run = true; (async () => { while (run && bt < b) { await st.wait(0.05); crank.grab.move(crank.grab.t + 0.05 * (o.speed ?? 0.36)); } })(); }, ...o });
-        const near = { p: [-0.06, 1.12, 2.90], t: [0.0, 0.442, 0.12], f: [0, 0.33, 0.25], fov: 35, ap: 0.017 }, desk = { p: [0.0, 0.98, 1.90], t: [-0.06, 0.15, 0.36], f: [-0.2, 0.04, 0.58], fov: 33, ap: 0.018 }, faces = { p: [0.02, 0.53, 1.50], t: [0.0, 0.56, 0.24], f: [0, 0.47, 0.28], fov: 32, ap: 0.032 }, all = { p: [0.0, 1.45, 3.75], t: [0.0, 0.42, 0], fov: 34, ap: 0.010 };
+        const near = { p: [-0.06, 1.12, 2.90], t: [0.0, 0.442, 0.12], f: [0, 0.33, 0.25], fov: 35, ap: 0.017 }, desk = { p: [0.0, 0.98, 1.90], t: [-0.06, 0.15, 0.36], f: [-0.2, 0.04, 0.58], fov: 33, ap: 0.018 }, faces = { p: [0.02, 0.42, 1.72], t: [0.0, 0.64, 0.24], f: [0, 0.47, 0.28], fov: 34, ap: 0.030 }, vow = { p: [0.30, 0.98, 1.32], t: [0.0, 0.40, 0.20], f: [0, 0.47, 0.28], fov: 34, ap: 0.030 }, all = { p: [0.0, 1.45, 3.75], t: [0.0, 0.42, 0], fov: 34, ap: 0.010 };
         st.voice.ready('p6.*'); S.wake = 1; st.shot(NIGHT, 2.6); await st.wait(1.2); on(); st.say('p6.intro', { lines: [0, 1] }).then(() => bt < 1.5 && st.shot(desk, 3)); await past(2); st.shot(near, 4.5); await st.wait(0.8); st.words.clear(); await st.say('p6.intro', { lines: [1, 4] }); await past(11); st.words.clear(); st.say('p6.uncle.a', { quiet: true, vol: 0.5 }).then(() => st.say('p6.uncle.b', { quiet: true, vol: 0.5 })); await past(20);
         await st.say('p6.lights', { lines: [0, 3] }); st.shot(NIGHT, 5); await past(28); st.words.clear(); await st.say('p6.lights', { lines: [3, 4] }); await past(37);
         // the big lights
@@ -74,8 +74,8 @@ export const p6 = {
         // the song is over. Keep turning
         st.shot({ ...near, p: [0.12, 1.08, 2.84] }, 4); await st.say('p6.dance', { lines: [0, 2] }); const b0 = bt; S.tick = dt => { const q = clamp01((bt - max(b0, BEATS + 2)) / 14); dream = max(dream, q); if (q > 0) ugly = min(ugly, 1 - smooth(clamp01(q * 1.5))); st.gfx.look.dream = 0.35 * dream; }; await past(BEATS + 9); st.shot(all, 8); st.words.clear(); await st.say('p6.dance', { lines: [2, 4] }); await past(BEATS + 21); glowK = 1; await st.wait(0.8); st.words.clear();
         // what you said this afternoon
-        st.shot(faces, 6); await st.say('p6.promise', { lines: [0, 2] }); st.words.clear(); await st.say('p6.promise', { lines: [2, 5] }); await st.wait(0.3); st.words.clear(); await st.yours.say({ mark: '.', words: ['every', 'time'], keep: 'vow', actor: 'p6.you.every' }); glowK = 2; await st.wait(0.3); await st.say('p6.person.every', { quiet: true }); await st.wait(0.4);
-        st.shot(near, 9); await st.say('p6.vow', { lines: [0, 3] }); st.words.clear(); await st.say('p6.vow', { lines: [3, 6] }); await st.wait(1.6); st.words.clear(); held?.stop(3); crank.grab.on = false; st.gfx.look.dream = 0; S.tick = null;
+        st.shot(faces, 6); await st.say('p6.promise', { lines: [0, 2] }); st.words.clear(); await st.say('p6.promise', { lines: [2, 5] }); await st.wait(0.3); st.words.clear(); st.shot(vow, 3.6); await st.wait(1.7); await st.yours.say({ mark: '.', words: ['every', 'time'], keep: 'vow', actor: 'p6.you.every' }); glowK = 2; await st.wait(0.3); await st.say('p6.person.every', { quiet: true }); await st.wait(0.4);
+        st.shot(near, 5); await st.wait(1.7); await st.say('p6.vow', { lines: [0, 3] }); st.words.clear(); await st.say('p6.vow', { lines: [3, 6] }); await st.wait(1.6); st.words.clear(); held?.stop(3); crank.grab.on = false; st.gfx.look.dream = 0; S.tick = null;
       },
     };
   },
