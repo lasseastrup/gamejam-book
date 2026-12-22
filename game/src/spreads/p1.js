@@ -1,14 +1,17 @@
 // Page 1. You are the baby. The crib stands up around you, and your mother
 // leans in, as big as the page, behind her own two hands.
 import * as THREE from 'three';
-import { cut, put, circ, rect, poly, blob, ring, star, ink, piece, rr, reseed, hole } from '../paper/sheet.js';
+import { cut, put, circ, rect, poly, blob, star, ink, piece, reseed, hole } from '../paper/sheet.js';
 import { windowFrame, curtain, shelf, moon, cloud, stroke, curve, thing, at, sheet, lerp } from '../paper/kit.js';
 import { figure } from '../paper/figure.js';
 import { clamp01, smooth } from '../core/light.js';
 const { sin, cos, PI, max, min, abs } = Math, A = 64;
 
-// her faces are cut out of pictures of the same head, so they all fit the same hole
-const FACES = ['none', 'mum-boo', 'mum-laugh', 'mum-tongue', 'mum-tender'], EYE = [0.505, 0.392];
+// Her faces are cut out of pictures of the same head, so they all fit the same window: along her fringe and her jaw. The first one is
+// the back of her hair, for when she's gone. WINDOW: the window's line, a little wider, from the middle of her face (EYE in the
+// pictures; made by tools/figures/faces.py)
+const FACES = ['face-away', 'face-boo', 'face-tongue', 'face-tender'], EYE = [0.505, 0.392];
+const WINDOW = [[.083, .206], [.108, .176], [.130, .145], [.148, .111], [.160, .075], [.167, .038], [.169, -.001], [.165, -.039], [.154, -.076], [.135, -.110], [.109, -.138], [.076, -.160], [.039, -.174], [.001, -.178], [-.037, -.174], [-.074, -.161], [-.107, -.141], [-.135, -.115], [-.156, -.082], [-.169, -.046], [-.174, -.007], [-.168, .032], [-.156, .067], [-.133, .101], [-.094, .105], [-.061, .116], [-.032, .136], [-.013, .164], [.005, .200], [.043, .215]];
 
 export const p1 = {
   hour: 8.6, light: { az: -112, el: 31, leaf: 0.3, sun: [1.42, 1.16, 0.90], sky: [0.40, 0.42, 0.50] },
@@ -27,13 +30,16 @@ export const p1 = {
     const mob = S.tent({ on: v.crease, l: 0.42, r: 0.42, pl: 0.47, pr: 0.47 }), hang = []; for (const s of [mob.left, mob.right]) S.put(s, cut(rect(0.47, 0.022, s === mob.right ? 0.235 : -0.235, 0.80), { color: ink.white }));
     [[mob.left, -0.36, 0.13, 'moon'], [mob.left, -0.10, 0.17, 'star'], [mob.right, 0.07, 0.10, 'cloud'], [mob.right, 0.20, 0.05, 'star']].forEach(([p, x, l, k], i) => { const g = S.put(p, [cut(rect(0.003, l, 0, -l), { t: 0.002 }), ...(k === 'moon' ? [cut(blob([[0.035, -l], [-0.03, -l - 0.02], [-0.055, -l - 0.07], [-0.03, -l - 0.12], [0.035, -l - 0.14], [-0.005, -l - 0.10], [-0.012, -l - 0.05]]), { color: ink.gold })] : k === 'cloud' ? cloud(0.17, { seed: 5 }).map(c => at(c, 0, -l - 0.07)) : [cut(star(0.052, 0.024, 5, 0, -l - 0.04), { color: ink.gold })])], { stiff: true }); g.position.set(x, 0.805, 0.012); hang.push(g); void i; });
     // ---- mum, on her own card in front of the wall, turned to you
-    const M = S.card(1, { z: 0.10, a: A }), X = 0.37, P = 0.93, h = P * 0.9074, fx = -0.011 * h, fy = 0.591 * h, fr = [0.160, 0.160], bust = S.put(M, S.person('mum-laugh', P, { pic: EYE, cutout: fr, tint: ink.rose }), { x: X + fx, y: fy });
-    const lip = []; { const e = (a, b) => { const s = new THREE.Shape(); s.absellipse(0, 0, a, b, 0, 2 * PI); return s; }, o = e(fr[0] + 0.002, fr[1] + 0.002); o.holes = [hole(e(fr[0] - 0.003, fr[1] - 0.003))]; lip.push(cut(o, { t: 0.052, seg: 40 })); } S.put(M, lip, { x: X + fx, y: fy, z: 0.030 }); void bust;
+    const M = S.card(1, { z: 0.10, a: A }), X = 0.37, P = 0.93, h = P * 0.9074, fx = -0.011 * h, fy = 0.591 * h, RW = 0.28, hx = X + fx + RW;
+    S.put(M, S.person('mum-head', P, { pic: EYE, tint: ink.rose }), { x: X + fx, y: fy });
     // the wheel with her faces, on a rivet beside her. Its rim shows behind her hair, like a sun
-    const RW = 0.28, n = FACES.length, wheel = S.wheel(M, { at: [X + fx + RW, fy, -0.024], r: 0.45 }), k = 0;
-    const disc = [cut(circ(0.446), { seg: 48, t: 0.005 })]; for (let i = 0; i < 36; i++) disc.push(at(cut(poly([[-0.028, 0], [0.028, 0], [0, i % 2 ? 0.040 : 0.028]]), { t: 0.005 }), -sin(i / 36 * 2 * PI) * 0.440, cos(i / 36 * 2 * PI) * 0.440, 0, i / 36 * 2 * PI));
-    const plate = circ(0.450, X + fx + RW, fy), eh = new THREE.Shape(); eh.absellipse(X + fx, fy, fr[0] + 0.004, fr[1] + 0.004, 0, 2 * PI); plate.holes = [hole(eh)]; const sun = []; for (let i = 0; i < 20; i++) { const a = i / 20 * 2 * PI, x = X + fx + RW + cos(a) * 0.320, y = fy + sin(a) * 0.320; if (((x - X - fx) / (fr[0] + 0.05)) ** 2 + ((y - fy) / (fr[1] + 0.05)) ** 2 < 1) continue; sun.push(at(cut(blob([[-0.075, 0], [0, 0.024], [0.075, 0], [0, -0.024]]), { t: 0.006 }), x, y, 0.006, a)); } S.put(M, [cut(plate, { seg: 48, t: 0.005 }), cut(stroke(Array.from({ length: 41 }, (_, i) => { const w = (i / 40 - 0.5) * 2 * PI * 0.765; return [X + fx + RW + cos(w) * 0.215, fy + sin(w) * 0.215]; }), 0.012), { z: 0.006, t: 0.006 }), cut(circ(0.045, X + fx + RW, fy), { z: 0.008, t: 0.008 }), ...sun], { z: -0.004 });
-    const dm = piece(disc); wheel.add(dm); FACES.forEach((f, i) => { if (f === 'none') return; const m = S.person(f, P, { pic: EYE, only: [fr[0] + 0.007, fr[1] + 0.007], deep: 0.03 }), q = new THREE.Group(), a = -i / n * 2 * PI; m.position.set(-RW, 0, 0.002); q.rotation.z = a; q.add(m); wheel.add(q); }); void k;
+    const n = FACES.length, wheel = S.wheel(M, { at: [hx, fy, -0.019], r: 0.45 });
+    const disc = [cut(circ(0.455), { seg: 48, t: 0.005 })]; for (let i = 0; i < 36; i++) disc.push(at(cut(poly([[-0.028, 0], [0.028, 0], [0, i % 2 ? 0.042 : 0.030]]), { t: 0.005 }), -sin(i / 36 * 2 * PI) * 0.449, cos(i / 36 * 2 * PI) * 0.449, 0, i / 36 * 2 * PI));
+    // the sheet in front of it, with the window. Behind her hair it bulges a little, so there is paper all round the window
+    const plate = poly(Array.from({ length: 120 }, (_, i) => { const w = (i / 120 - 0.5) * 2 * PI, r = 0.460 + 0.022 * max(0, cos(min(abs(w) * 3, PI / 2))) ** 2; return [hx - cos(w) * r, fy - sin(w) * r]; })), sun = []; plate.holes = [hole(poly(WINDOW.map(([x, y]) => [X + fx + x, fy + y])))];
+    for (let i = 0; i < 20; i++) { const a = i / 20 * 2 * PI, x = hx + cos(a) * 0.320, y = fy + sin(a) * 0.320; if (Math.hypot(x - X - fx, y - fy) > 0.21) sun.push(at(cut(blob([[-0.075, 0], [0, 0.024], [0.075, 0], [0, -0.024]]), { t: 0.006 }), x, y, 0.006, a)); }
+    S.put(M, [cut(plate, { seg: 48, t: 0.005 }), cut(stroke(Array.from({ length: 41 }, (_, i) => { const w = (i / 40 - 0.5) * 2 * PI * 0.735; return [hx + cos(w) * 0.215, fy + sin(w) * 0.215]; }), 0.012), { z: 0.006, t: 0.006 }), cut(circ(0.045, hx, fy), { z: 0.008, t: 0.008 }), ...sun], { z: -0.004 });
+    wheel.add(piece(disc)); FACES.forEach((f, i) => { const m = S.person(f, P, { pic: EYE, deep: 0.03 }), q = new THREE.Group(); m.position.set(-RW, 0, 0.0055); q.rotation.z = -i / n * 2 * PI; q.add(m); wheel.add(q); });
     // her hands: one card each, hinged at the elbows, so they fold down towards you. Thumbs outside, the way you'd cover a face
     const arms = []; let side = 1; const TH = 1.72; for (const s of [-1, 1]) { const g = new THREE.Group(); g.position.set(X + fx - s * 0.028, 0.02, s > 0 ? 0.147 : 0.105); g.rotation.order = 'ZXY'; (M.userData.soft).add(g); const inn = new THREE.Group(); g.add(inn); const f = figure('mum-hands', 0.725, { half: -s, tint: ink.rose }); f.position.x = s * 0.337; S.figs.add('mum-hands'); S.press.push(f); inn.add(f); arms.push({ s, g, inn, f }); }
     const e = new THREE.Euler(0, 0, 0, 'ZXY'), q = new THREE.Vector3(), bend = (s, t) => [t * TH, 0, s * (0.10 - t * 0.42)], grab = S.grab({ reach: 0.2, wide: 1.3, weight: 0.05, stiff: 46, damp: 10, at: t => { const a = arms[side > 0 ? 1 : 0]; q.set(a.s * 0.17, 0.55, 0).applyEuler(e.set(...bend(a.s, t))); return a.g.parent.localToWorld(q.add(a.g.position).clone()); }, spots: () => arms.map(a => a.inn.localToWorld(new THREE.Vector3(a.s * 0.17, 0.5, 0))), take: () => { const p = S.st.hands, c = arms.map(a => p.screen(a.inn.localToWorld(new THREE.Vector3(a.s * 0.17, 0.5, 0)))); side = Math.hypot(c[0].x - p.p.x, c[0].y - p.p.y) < Math.hypot(c[1].x - p.p.x, c[1].y - p.p.y) ? -1 : 1; }, rest: t => t > 0.45 ? 1 : 0,
@@ -46,7 +52,7 @@ export const p1 = {
 
     let notch = 0, turn = 0, tv = 0;
     // the rim can be turned by hand as well: another face clicks into place
-    wheel.grab.set = (t, d) => { turn -= d * n; }; wheel.grab.drop = () => { notch = Math.round(turn); S.st.sfx('ratchet'); }; wheel.grab.spots = () => [wheel.parent.localToWorld(new THREE.Vector3(X + fx + RW + 0.40, fy, 0)), wheel.parent.localToWorld(new THREE.Vector3(X + fx + RW + 0.33, fy + 0.25, 0)), wheel.parent.localToWorld(new THREE.Vector3(X + fx + RW + 0.33, fy - 0.25, 0))]; wheel.grab.reach = 0.12;
+    wheel.grab.set = (t, d) => { turn -= d * n; }; wheel.grab.drop = () => { notch = Math.round(turn); S.st.sfx('ratchet'); }; wheel.grab.spots = () => [wheel.parent.localToWorld(new THREE.Vector3(hx + 0.40, fy, 0)), wheel.parent.localToWorld(new THREE.Vector3(hx + 0.33, fy + 0.25, 0)), wheel.parent.localToWorld(new THREE.Vector3(hx + 0.33, fy - 0.25, 0))]; wheel.grab.reach = 0.12;
 
     // ---- how it plays
     let shut = true, holdT = 0, kick = 0, laugh = 0, breeze = 0; const go = { free: false };
@@ -70,7 +76,7 @@ export const p1 = {
         await st.say('p1.more', { lines: [0, 1] }); still = 1; await open(); still = 0; st.score?.once('boo', { vol: 0.62 }); st.sfx('boo'); kick = 1; st.eyes.shake = 1; st.say('p1.boo2', { show: true }); await st.wait(1.3); st.words.clear();
         st.shot({ p: [-0.10, 0.22, 1.66], t: [0.10, 0.86, 0.18], fov: 42, ap: 0.02, roll: 0.24 }, 1.1); breeze = 1; kick = 1.4; st.sfx('tumble'); await st.say('p1.more', { lines: [2, 3] }); await st.wait(0.4); st.shot(near, 2.2);
         await st.say('p1.back'); await st.wait(0.3); st.words.clear(); await st.say('p1.end', { lines: [0, 3], on: { feet: () => { kick = 1.6; }, everything: () => { kick = 2; st.eyes.shake = 0.8; } } });
-        await closed(); grab.on = false; const k0 = notch; while (FACES[((notch) % n + n) % n] !== 'mum-tender') { notch++; if (notch - k0 > n) break; } st.words.clear();
+        await closed(); grab.on = false; const k0 = notch; while (FACES[((notch) % n + n) % n] !== 'face-tender') { notch++; if (notch - k0 > n) break; } st.words.clear();
         await st.yours.say({ words: ['more'], mark: '!', loud: true, keep: 'more', actor: 'p1.you', each: l => { kick = max(kick, l * 1.6); } }); go.keep = 5; grab.goal = 1; await st.until(() => grab.t > 0.8, { auto: () => {} }); st.say('p1.boo4'); st.shot({ ...near, p: [0.12, 0.42, 1.34], fov: 32 }, 4); await st.wait(3.2); grab.on = true; go.keep = 1.5;
       },
     };

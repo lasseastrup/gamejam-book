@@ -85,7 +85,7 @@ They need the game served on port 8765, and Node with Playwright and a Chromium.
 ## Making things
 
 - **The words** are in [story/voice-script.md](../story/voice-script.md), how they are said in [story/performance.md](../story/performance.md), and how they are recorded in [tools/voice/README.md](../tools/voice/README.md).
-- **A paper person** starts as one picture of a paper figure on a plain background. `python tools/figures/make.py OUT picture.png` cuts it out, works out how far every layer stands out, takes the baked shadows down and writes the three files the game needs; the file's name is the figure's name. `relief.py` rounds and calms the relief (`make.py` does that by itself), `hands.py` draws the backs of hands. A prompt for making such pictures in an image tool is in [story/art-prompt.md](../story/art-prompt.md).
+- **A paper person** starts as one picture of a paper figure on a plain background. `python tools/figures/make.py OUT picture.png` cuts it out, works out how far every layer stands out, takes the baked shadows down and writes the three files the game needs; the file's name is the figure's name. `relief.py` rounds and calms the relief (`make.py` does that by itself), `hands.py` draws the backs of hands, `faces.py` makes your mother on page 1: a head with a window along her fringe and her jaw, and the faces that turn past behind it. A prompt for making such pictures in an image tool is in [story/art-prompt.md](../story/art-prompt.md).
 - **The music** is a score in code, performed by recorded instruments: `tools/music` (see its [CREDITS.md](../tools/music/CREDITS.md)).
 - **The sounds** are cut and mixed by `tools/sound/build.py` (see its [CREDITS.md](../tools/sound/CREDITS.md)).
 

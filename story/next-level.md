@@ -75,7 +75,7 @@ Red book cloth, title in foil, a small fox. You say the three words and the gold
 A pleated paper fan opens behind a tall red exclamation mark. *Say it like you're four.*
 
 ### 1 · Peekaboo — *you are the baby*
-The crib stands up around you. A mobile turns above. Your mother leans over the page behind her two hands. Take them down, her arms fold at the elbows, and there she is: BOO. Every time they go up again there is another face behind them.
+The crib stands up around you. A mobile turns above. Your mother leans over the page behind her two hands. Take them down, her arms fold at the elbows, and she's gone: nothing but the back of her hair. Take them down again, and there she is: BOO. Every time there is another face behind them, on a wheel that turns behind a window cut along her fringe and her jaw.
 
 ### 2 · The Top of the World
 The white kitchen, your dad in green, and you on a pair of paper lazy tongs. Pull the red tab: up past the window, past the lamp, past the roof, out of the book, into the air of the real room. Then say it, and the louder you say it the higher you go.

@@ -1,4 +1,4 @@
-// node robot.js <from> <to>  — plays the pages by hand, without pictures: finds what the page waits for, takes hold of it on the screen, drags it, lets go
+// node tools/check/reader.js <from> <to>: plays the pages by hand, without pictures: finds what the page waits for, takes hold of it on the screen, drags it, lets go
 // env W H (screen), TOUCH=1, SEED, MAX seconds of game per page, SLOPPY = how far off (pixels) the finger lands
 const { chromium } = require('playwright');
 (async () => {

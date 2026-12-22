@@ -1,4 +1,4 @@
-// node thumbs.js <from> <to>: plays the pages by hand on a phone-sized screen, waits for the camera to settle before every drag, and says where the finger has to go
+// node tools/check/thumbs.js <from> <to>: plays the pages by hand on a phone-sized screen, waits for the camera to settle before every drag, and says where the finger has to go
 // (in % of the picture; "!!" = lower than 88 %, where a thumb is uncomfortable). env W H TOUCH=1 SLOPPY, POSE=<prefix> also writes a picture with the way drawn into it
 const { chromium } = require('playwright');
 (async () => {

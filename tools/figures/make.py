@@ -127,7 +127,8 @@ def make(path, out):
     q = np.stack([allp[:, 0] / W, 1 - allp[:, 1] / H, np.clip(zz / 0.2, 0, 1)], 1); o, rl = 0, []
     for r in rings: rl.append([o, len(r)]); o += len(r)
     b = lambda x: base64.b64encode(x.tobytes()).decode()
-    json.dump({'w': round(W / H, 5), 'cut': edge, 'n': len(allp), 'rings': rl, 'p': b((q * 65535 + 0.5).astype('<u2')), 't': b(tri.astype('<u2'))}, open(f'{out}/{name}.json', 'w'), separators=(',', ':'))
+    where = [round(float(v), 4) for v in (box[0] / im.width, box[1] / im.height, box[2] / im.width, box[3] / im.height)]      # so that pictures made alike can be laid over each other
+    json.dump({'w': round(W / H, 5), 'box': where, 'cut': edge, 'n': len(allp), 'rings': rl, 'p': b((q * 65535 + 0.5).astype('<u2')), 't': b(tri.astype('<u2'))}, open(f'{out}/{name}.json', 'w'), separators=(',', ':'))
     relief.redo(f'{out}/{name}.json'); relief.calm(f'{out}/{name}.json')
     print(name, f'{W}x{H}', [os.path.getsize(f'{out}/{name}{e}') // 1024 for e in ('.webp', '_n.webp', '.json')], 'KB', flush=True)
     if os.environ.get('DEBUG'): Image.fromarray((np.clip(z / 0.13, 0, 1) * al * 255).astype(np.uint8)).save(f'{out}/{name}_z.png')

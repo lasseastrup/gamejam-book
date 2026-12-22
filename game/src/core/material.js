@@ -105,9 +105,6 @@ uniform sampler2D uFiber;
 uniform vec3 uTint;
 uniform float uThin, uRough, uAge, uLift, uGrain;
 uniform vec3 uGlowIn;       // light from inside, behind the paper
-#ifdef HOLE
-uniform vec4 uHole;         // middle and radii of an oval cut out of the sheet (below 0: only the oval is left; w 0: only a stretch of it, x +- z)
-#endif
 #ifdef RELIEF
 uniform sampler2D uArt, uArtN;
 uniform float uFlip, uPale;  // pale: people who are only paper to you
@@ -128,9 +125,6 @@ varying vec4 vC;
 varying vec2 vU;
 
 void main() {
-#ifdef HOLE
-  if (uHole.w == 0.0) { if (abs(vU.x - uHole.x) > uHole.z) discard; } else { vec2 h = (vU - uHole.xy) / uHole.zw; float q = dot(h, h); if (uHole.z > 0.0 ? q < 1.0 : q > 1.0) discard; }
-#endif
   vec3 Ng = normalize(vN);
   if (!gl_FrontFacing) Ng = -Ng;
   vec3 V = normalize(cameraPosition - vP);
@@ -341,14 +335,8 @@ const DEPTH_VERT = /* glsl */`
 attribute vec2 aArt;
 #endif
 varying vec3 vN; varying float vZ;
-#ifdef HOLE
-varying vec2 vU;
-#endif
 ${BEND}${TURN}
 void main() {
-#ifdef HOLE
-  vU = uv;
-#endif
   vec3 p = position, n = normal; bendSheet(p, n);
 #ifdef CARD
   p.z = min(p.z, 0.003);            // a relief throws its shadow as the flat card it is, and never onto itself
@@ -357,19 +345,11 @@ void main() {
   vN = mat3(viewMatrix) * turnN(n); vZ = -mv.z;
   gl_Position = projectionMatrix * mv;
 }`;
-const CUT = /* glsl */`
-#ifdef HOLE
-varying vec2 vU; uniform vec4 uHole;
-void cutHole() { if (uHole.w == 0.0) { if (abs(vU.x - uHole.x) > uHole.z) discard; return; } vec2 h = (vU - uHole.xy) / uHole.zw; float q = dot(h, h); if (uHole.z > 0.0 ? q < 1.0 : q > 1.0) discard; }
-#else
-void cutHole() {}
-#endif
-`;
-const DEPTH_FRAG = /* glsl */`${CUT}
-void main() { cutHole(); gl_FragColor = vec4(gl_FragCoord.z, 0.0, 0.0, 1.0); }`;
-const PRE_FRAG = /* glsl */`${CUT}
+const DEPTH_FRAG = /* glsl */`
+void main() { gl_FragColor = vec4(gl_FragCoord.z, 0.0, 0.0, 1.0); }`;
+const PRE_FRAG = /* glsl */`
 varying vec3 vN; varying float vZ;
-void main() { cutHole(); vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; gl_FragColor = vec4(n, vZ); }`;
+void main() { vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; gl_FragColor = vec4(n, vZ); }`;
 
 const shared = keys => Object.fromEntries(keys.map(k => [k, U[k]]));
 const LIGHTS = ['uSunDir', 'uSunColor', 'uSunVP', 'uSunMap', 'uSunDepth', 'uSunInfo', 'uSunOn', 'uLampPos', 'uLampColor', 'uLampVP', 'uLampMap', 'uLampDepth',
@@ -385,11 +365,11 @@ function make(frag, vert, uniforms, defines, opts = {}) {
 const depthCache = new Map();
 function depthPair(defines, uniforms) {
   // a sheet that bends needs its own pair (its own bend); everything else shares
-  const key = (defines.BEND !== undefined || defines.HOLE !== undefined ? 'own' : '') + (defines.RELIEF !== undefined ? 'r' : '');
+  const key = (defines.BEND !== undefined ? 'own' : '') + (defines.RELIEF !== undefined ? 'r' : '');
   const own = key.startsWith('own');
   if (!own && depthCache.has(key)) return depthCache.get(key);
-  const d = {}; if (defines.BEND !== undefined) d.BEND = ''; if (defines.RELIEF !== undefined) d.RELIEF = ''; if (defines.HOLE !== undefined) d.HOLE = '';
-  const u = {}; if (uniforms.uBend) u.uBend = uniforms.uBend; if (uniforms.uHole) u.uHole = uniforms.uHole;
+  const d = {}; if (defines.BEND !== undefined) d.BEND = ''; if (defines.RELIEF !== undefined) d.RELIEF = '';
+  const u = {}; if (uniforms.uBend) u.uBend = uniforms.uBend;
   const pair = {
     depth: new THREE.ShaderMaterial({ vertexShader: DEPTH_VERT, fragmentShader: DEPTH_FRAG, uniforms: u, defines: d.RELIEF !== undefined ? { ...d, CARD: '' } : { ...d }, side: THREE.DoubleSide }),
     pre: new THREE.ShaderMaterial({ vertexShader: DEPTH_VERT, fragmentShader: PRE_FRAG, uniforms: u, defines: { ...d }, side: THREE.DoubleSide }),
@@ -408,7 +388,6 @@ export function paper(o = {}) {
   const d = {};
   if (o.bend) { d.BEND = ''; u.uBend = { value: new THREE.Vector4(o.bend.dir ?? Math.PI / 2, o.bend.k ?? 0, o.bend.from ?? 0, 0) }; }
   if (o.art) { d.RELIEF = ''; u.uArt = { value: o.art }; u.uArtN = { value: o.artN }; u.uFlip = { value: o.flip ? -1 : 1 }; u.uPale = { value: o.pale ?? 0 }; }
-  if (o.hole) { d.HOLE = ''; u.uHole = { value: new THREE.Vector4(...o.hole) }; }
   if (o.print) { d.PRINT = ''; u.uPrint = { value: o.print }; }
   if (o.edge !== false) d.EDGE = ''; if (o.leaf) d.LEAF = '';
   const m = make(PAPER_FRAG, PAPER_VERT, u, d, o);
