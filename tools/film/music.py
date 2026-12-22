@@ -24,51 +24,36 @@ for t, m in [(8.15, 81), (8.60, 83), (9.05, 90)]: who('box').note(N, t, m, 3, 0.
 for i, m in enumerate([50, 57, 62, 66, 69]): who('hp').note(N, 9.05 + 0.07 * i, m, 3, 0.28)
 chord(N, 9.05, 1.6, {'vn2': [66], 'va': [62], 'vc': [50]}, curve((0, 0.02), (0.5, 0.18), (1, 0.12)))
 
-# ---- the whole life in one gust (the game's own piece; here it shuts at 33.0)
-B = H; T = Time(0.343, 66, lilt=0.02, t0=10.92, shape=lambda b: 1 - 0.1807 * min(1, max(0, b - 48) / 18))
-gliss(B, 10.30, 0.66, 50, 96, 0.44); chord(B, 10.35, 0.6, {'vn1': [81], 'vn2': [78]}, curve((0, 0.15), (1, 0.55)))
-oompah(B, T, 'cbp', 'vnp vap', 0, 16, dyn=lambda i: 0.44 + 0.010 * i)
-mel(B, T, 'gl', dyn=0.44, tr=12, z=12, swell=0); mel(B, T, 'vnp', dyn=0.56, z=12, swell=0)
-mel(B, T, 'cl', dyn=0.60, a=6, z=20, at=6); mel(B, T, 'gt', dyn=0.60, a=20, z=26, at=20, swell=0); mel(B, T, 'fl', dyn=0.58, a=18, z=26, at=18)
-mel(B, T, 'pn', dyn=0.66, a=24, z=30, at=24, swell=0, legato=1.3); mel(B, T, 'ac', dyn=0.60, a=27, z=36, at=27)
-mel(B, T, 'vn1', dyn=0.62, a=30, z=48, at=30); mel(B, T, 'hn', COUNTER, dyn=0.56, a=30, z=48, at=30); strings(B, T, 0.48, 10, 16, 30)
-mel(B, T, 'vc', dyn=0.60, tr=-12, a=36, z=48, at=36); mel(B, T, 'solo', dyn=0.52, tr=12, a=39, z=48, at=39)
-for i, (r, c, (a, z)) in enumerate([(43, (62, 67, 71), (74, 71)), (45, (61, 64, 69), (73, 76)), (42, (61, 66, 69), (78, 73)), (47, (62, 66, 71), (78, 83)), (43, (62, 67, 74), (86, 83)), (45, (64, 67, 73), (85, 88))]):
-    o = 48 + i * 3; v = 0.50 + 0.045 * i; t = T(o); d = T(o + 3) - t
-    for k, m in enumerate((a, z)): who('vn1').note(B, T(o + 1.5 * k), m, d / 2, v + 0.08, soft=True); who('fl').note(B, T(o + 1.5 * k), m, d / 2, v, soft=True)
-    chord(B, t, d, {'cb': [r], 'vc': [r + 12], 'vn2': [c[2]], 'va': [c[0], c[1]], 'hn': [c[1]]}, lambda u, v=v: v + 0.08 * u)
-    for k in (1, 2):
-        for m in c: who('vnp').note(B, T(o + k), m, 0.3, v)
-cres(B, 32.97, -7, 0.25); e = 33.0
+# ---- the cover opens, and the first page plays: the game's own piece, written to the poem. It starts when the poem does
+for f in ('under', 'master', 'trim'): setattr(score, f, lambda x, *a, **k: x)       # as it is played, before the game makes it step back for the voice: here the mix does that
+FIRST = np.asarray(score.PIECES['first']()['x'], np.float32); POEM, AGAIN = 11.0, 20.8
+B = H; gliss(B, 10.05, 0.95, 50, 93, 0.40); chord(B, 10.25, 0.95, {'vn1': [81], 'vn2': [78], 'va': [69]}, curve((0, 0.05), (0.8, 0.44), (1, 0.30)))
+# the page turns into the first chapter
+gliss(B, 34.02, 1.05, 50, 98, 0.52); chord(B, 34.05, 1.02, {'cb': [45], 'vc': [57], 'va': [64, 67], 'hn': [61, 67]}, curve((0, 0.12), (1, 0.74))); [who('tm').note(B, 34.12 + 0.06 * i, 45, 0.3, 0.26 + 0.034 * i) for i in range(16)]; cres(B, 35.06, -8, 0.22); e = 35.1
+for i, m in enumerate([69, 71, 73, 74, 76, 78, 79, 81, 83, 85]):
+    for p, tr in (('vn1', 0), ('fl', 12), ('cl', 0)): who(p).note(B, 34.10 + 0.098 * i, m + tr, 0.11, 0.40 + 0.036 * i, soft=i > 0)
 chord(B, e, 0.28, {'cb': [38], 'vc': [50, 57], 'va': [62, 66], 'vn2': [74], 'vn1': [78, 86], 'hn': [62, 66], 'tb': [50], 'tr': [74]}, 0.86, rel=0.09); who('tm').note(B, e, 50, 1, 0.9); who('pn').note(B, e, 38, 0.5, 0.8)
 
 # ---- !
-for k, (t, m) in enumerate([(33.57, 69), (33.77, 71), (33.97, 78)]):
+for k, (t, m) in enumerate([(35.67, 69), (35.87, 71), (36.07, 78)]):
     d = 0.17 if k < 2 else 1.5; v = 0.70 + 0.08 * k; g = curve((0, v), (0.25, v - 0.05), (1, v - 0.32)) if k == 2 else v
     chord(B, t, d, {'vn1': [m, m + 12], 'vn2': [m], 'tr': [m], 'fl': [m + 12], 'cl': [m]}, g); chord(B, t, d, {'hn': [[62, 66], [62, 67], [66, 69]][k], 'va': [[66], [67], [69, 74]][k], 'vc': [50], 'cb': [38], 'tb': [[57], [59], [57]][k]}, g if k == 2 else v - 0.05)
     who('gl').note(B, t, m + 12, 2, 0.62); who('tm').note(B, t, 50 if k == 2 else 45, 1.5, 0.56 + 0.16 * k)
-hit(B, 'cymbal-crash1_mf_rr1.wav', 33.97, -8, 0.2, 0.5, cut=2.2); hit(B, 'Triangle6-Hit_v2_rr1_Sum.wav', 33.97, -14, -0.2)
-[who('hp').note(B, 34.05 + 0.085 * i, m, 1.6, 0.44 - 0.02 * i) for i, m in enumerate([74, 78, 81, 86, 90, 93, 98])]
-# ---- ?  it uncurls from 36.4 to 36.8
-for k, (t, m) in enumerate([(35.80, 69), (35.96, 71), (36.12, 76)]): who('cl').note(B, t, m, 0.155 if k < 2 else 1.75, 0.54 if k < 2 else curve((0, 0.54), (0.3, 0.58), (1, 0.14)), soft=k > 0); who('vnp').note(B, t, m - 12, 1, 0.48)
-for i, m in enumerate([57, 61, 64, 67, 69, 73, 76, 79, 81, 85]): who('hp').note(B, 36.34 + 0.055 * i, m, 2, 0.44 - 0.012 * i)
-chord(B, 36.12, 1.75, {'vn2': [67], 'va': [61], 'vc': [57]}, curve((0, 0.12), (0.35, 0.36), (1, 0.05))); who('cbp').note(B, 36.12, 45, 2, 0.48); who('gl').note(B, 36.95, 88, 2, 0.36)
-# ---- .  it lands at 39.42
-for k, (t, m) in enumerate([(38.73, 69), (39.05, 71), (39.42, 74)]): who('pn').note(N, t, m, 0.5 if k < 2 else 1.6, 0.42 + 0.05 * (k == 2))
-for m, v in [(38, 0.52), (50, 0.42)]: who('pn').note(N, 39.42, m, 1.7, v)
-chord(N, 39.42, 1.0, {'vc': [50], 'cb': [38]}, curve((0, 0.20), (1, 0.02)))
+hit(B, 'cymbal-crash1_mf_rr1.wav', 36.07, -8, 0.2, 0.5, cut=2.2); hit(B, 'Triangle6-Hit_v2_rr1_Sum.wav', 36.07, -14, -0.2)
+[who('hp').note(B, 36.15 + 0.085 * i, m, 1.6, 0.44 - 0.02 * i) for i, m in enumerate([74, 78, 81, 86, 90, 93, 98])]
+# ---- ?  it uncurls from 38.50 to 38.90
+for k, (t, m) in enumerate([(37.90, 69), (38.06, 71), (38.22, 76)]): who('cl').note(B, t, m, 0.155 if k < 2 else 1.75, 0.54 if k < 2 else curve((0, 0.54), (0.3, 0.58), (1, 0.14)), soft=k > 0); who('vnp').note(B, t, m - 12, 1, 0.48)
+for i, m in enumerate([57, 61, 64, 67, 69, 73, 76, 79, 81, 85]): who('hp').note(B, 38.44 + 0.055 * i, m, 2, 0.44 - 0.012 * i)
+chord(B, 38.22, 1.75, {'vn2': [67], 'va': [61], 'vc': [57]}, curve((0, 0.12), (0.35, 0.36), (1, 0.05))); who('cbp').note(B, 38.22, 45, 2, 0.48); who('gl').note(B, 39.05, 88, 2, 0.36)
+# ---- .  it lands at 41.52
+for k, (t, m) in enumerate([(40.83, 69), (41.15, 71), (41.52, 74)]): who('pn').note(N, t, m, 0.5 if k < 2 else 1.6, 0.42 + 0.05 * (k == 2))
+for m, v in [(38, 0.52), (50, 0.42)]: who('pn').note(N, 41.52, m, 1.7, v)
+chord(N, 41.52, 1.0, {'vc': [50], 'cb': [38]}, curve((0, 0.20), (1, 0.02)))
 # ---- ,  it has to go on
-for k, (t, m) in enumerate([(40.10, 69), (40.24, 71), (40.38, 73)]): who('ob').note(B, t, m, 0.138 if k < 2 else 1.8, 0.54 if k < 2 else curve((0, 0.54), (0.4, 0.60), (1, 0.30)), soft=k > 0); who('gt').note(B, t, [57, 62, 57][k], 2, 0.50)
-[who('gt').note(B, 40.38 + 0.11 * i, m, 2.0, 0.48) for i, m in enumerate([45, 52, 57, 61, 64])]; chord(B, 40.38, 1.95, {'vc': [45], 'va': [64], 'vn2': [67]}, curve((0, 0.08), (0.5, 0.36), (1, 0.10)))
+for k, (t, m) in enumerate([(42.20, 69), (42.34, 71), (42.48, 73)]): who('ob').note(B, t, m, 0.138 if k < 2 else 1.8, 0.54 if k < 2 else curve((0, 0.54), (0.4, 0.60), (1, 0.30)), soft=k > 0); who('gt').note(B, t, [57, 62, 57][k], 2, 0.50)
+[who('gt').note(B, 42.48 + 0.11 * i, m, 2.0, 0.48) for i, m in enumerate([45, 52, 57, 61, 64])]; chord(B, 42.48, 1.95, {'vc': [45], 'va': [64], 'vn2': [67]}, curve((0, 0.08), (0.5, 0.36), (1, 0.10)))
 
-# ---- the same thing, every time: two kisses
-K = Time(0.74, 14, lilt=0.0, t0=42.35)
-for b, m, d in [(0, 69, 1), (1, 71, 1), (2, 78, 3), (5, 76, 1), (6, 74, 4)]: who('pn').note(N, K(b), m, K(b + d) - K(b) + 0.9, 0.44)
-for t, m, v in [(43.83, 50, 0.32), (43.83, 57, 0.24), (44.57, 62, 0.20), (45.25, 43, 0.30), (45.25, 55, 0.22), (46.05, 45, 0.30), (46.05, 57, 0.22), (46.79, 50, 0.32), (46.79, 62, 0.24), (47.55, 57, 0.18)]: who('pn').note(N, t, m, 2.4, v)
-for t, d, ps, g in [(43.83, 1.46, {'va': [62], 'vn2': [66], 'vc': [50]}, curve((0, 0.02), (1, 0.24))), (45.25, 0.84, {'va': [62], 'vn2': [67], 'vc': [43], 'vn1': [83]}, curve((0, 0.24), (1, 0.32))), (46.05, 0.78, {'va': [61], 'vn2': [67], 'vc': [45], 'vn1': [81]}, curve((0, 0.32), (1, 0.26))), (46.79, 1.5, {'va': [62], 'vn2': [66], 'vc': [50], 'cb': [38], 'vn1': [81]}, curve((0, 0.26), (1, 0.10))),
-                    (48.25, 1.5, {'va': [59], 'vn2': [67], 'vc': [43], 'vn1': [83]}, curve((0, 0.08), (0.6, 0.18), (1, 0.14))), (49.70, 1.08, {'va': [61], 'vn2': [67], 'vc': [45], 'vn1': [85]}, curve((0, 0.14), (1, 0.30))), (50.75, 2.2, {'va': [62], 'vn2': [66], 'vc': [50], 'cb': [38], 'vn1': [86]}, curve((0, 0.30), (0.2, 0.28), (1, 0.0)))]: chord(N, t, d, ps, g)
-[who('hp').note(N, 45.22 + 0.11 * i, m, 3, 0.27) for i, m in enumerate([55, 59, 62, 66, 71, 74, 78, 83])]; [who('hp').note(N, 50.75 + 0.06 * i, m, 3, 0.30) for i, m in enumerate([50, 57, 62, 66, 69, 74, 78])]; who('box').note(N, 50.78, 90, 3, 0.38)
-
+# ---- the same thing, every time: the end of the poem, and all nine of them at once (the same piece, from there on)
 # ---- three dots. The tune stops one note short, twice; the last note is the reader's
 chord(H, 51.6, 7.3, {'vn1': [81], 'vc': [50], 'cb': [38]}, curve((0, 0.0), (0.3, 0.17), (0.78, 0.15), (1, 0.0)))
 for t, m in [(53.95, 81), (54.42, 83), (57.60, 81), (58.07, 83)]: who('box').note(N, t, m, 3, 0.52)
@@ -125,6 +110,10 @@ for p, m in [('cbp', 38), ('vcp', 50), ('vap', 62), ('vnp', 74), ('vnp', 78), ('
 
 x = N.done(at='studio', room=1.15, hi=3); y = H.done(room=1.05)
 n = max(len(x), len(y)); m = np.zeros((n, 2), np.float32); m[:len(x)] += x; m[:len(y)] += y
+def part(at, a, b, fin, fout, gain=1.0):
+    """the first page's piece from second a to b, where its second 0 falls on `at`"""
+    z = FIRST[int(a * SR):int(b * SR)].copy() * gain; i, o = int(fin * SR), int(fout * SR); z[:i] *= np.sin(np.linspace(0, np.pi / 2, i))[:, None] ** 2; z[-o:] *= np.cos(np.linspace(0, np.pi / 2, o))[:, None] ** 2; s = int((at + a) * SR); m[s:s + len(z)] += z
+part(POEM, 0.0, 24.0, 0.002, 0.9); part(AGAIN, 23.15, 30.75, 0.5, 0.7)
 print('before: %.1f LUFS, peak %.1f dB' % (loud(m), 20 * np.log10(np.abs(m).max())))
 np.save(OUTF, m)
 # after the laugh the music box asks its two notes once more, and leaves the third to you
