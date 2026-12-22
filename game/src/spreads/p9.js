@@ -188,7 +188,7 @@ export const p9 = {
     return {
       roll, dusk: st => LAST[13].say(st, null, LAST[13].K), go: k => { roll.min = 0; roll.max = N + 1; roll.move(k); roll.min = floor(k); roll.max = floor(k) + 1; }, states: { over: () => { roll.min = 0; roll.max = N + 1; roll.move(N + 1); } }, async play(st) {
         for (const c of LAST) { c.K.now = null; c.K.dusk = 0; } st.voice.ready('p9.*'); st.shot(p9.shot, 3.0); await st.wait(1.9); const s0 = st.say('p9.intro', { lines: [0, 5] }); await st.wait(7); st.shot({ p: [0.0, 0.94, 2.55], t: [0.0, 0.24, 0.0], fov: 36, ap: 0.012 }, 14); await s0; await st.wait(0.2); let on = true, bar = null; roll.on = true; const play = k => { bar?.stop(0.8); bar = st.score?.slice('p9', k, { long: 3.9, out: 0.5 }); };      // a bar for every day
-        const BASE = { p: [0.0, 0.82, 2.66], t: [0.0, 0.412, 0.02], fov: 37, ap: 0.012, f: [0, 0.35, 0.10] };
+        const BASE = { p: [0.0, 0.96, 2.74], t: [0.0, 0.358, 0.03], fov: 37, ap: 0.012, f: [0, 0.35, 0.10] };
         for (let k = 0; k <= N; k++) {
           // k: what stands now (0: nothing yet)
           const c = LAST[k - 1], here = () => on && roll.t < k + 0.24, line = k === 0 ? st.say('p9.intro', { lines: [5, 8] }) : c.say.call(c, st, here, c.K); if (c?.still) { roll.on = false; await line; }

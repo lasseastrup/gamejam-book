@@ -24,7 +24,7 @@ export const p2 = {
     const tg = tongs({ n: N, L: SL, w: 0.024 }), G = new THREE.Group(); G.position.set(X + 0.004, y0, -0.020); (M.userData.soft).add(G); G.add(tg); const top = new THREE.Group(); G.add(top);
     const kid = S.person('kid-fly', 0.30, { tint: ink.red }), lean = new THREE.Group(); top.add(lean); kid.position.set(0, -0.13, 0.012); lean.add(kid); lean.position.z = 0.045;
     // ---- the tab in the floor. Red things are yours
-    const st = S.st, ang = t => lerp(lo, hi, t), tab = S.tab(1, { x: 0.60, y: -0.47, len: 0.29, w: 0.19, out: 0.12, drag: [0, 1, 0.42], reach: 0.2, weight: 0.10, stiff: 70, damp: 9.5, rest: 'back' }), g = tab.grab;
+    const st = S.st, ang = t => lerp(lo, hi, t), tab = S.tab(1, { x: 0.60, y: -0.33, len: 0.29, w: 0.19, out: 0.12, drag: [0, 1, 0.42], reach: 0.2, weight: 0.10, stiff: 70, damp: 9.5, rest: 'back' }), g = tab.grab;
     let up = 0, vy = 0, fast2 = 0, bob = 0, hug = 0, tilt = 0, spin = 0, gold = 0, slow = 0, wob = 0; const state = { ride: 0, lift: 1 }, wt = new THREE.Vector3();
     const place = () => { tg.set(ang(up)); top.position.y = tg.top; }; place();
     let aloft = 0, sky = null;
@@ -39,7 +39,7 @@ export const p2 = {
       S.own = { ...LIGHT, sun: LIGHT.sun.map((x, i) => lerp(x, [1.95, 1.36, 0.70][i], gold)), sky: LIGHT.sky.map((x, i) => lerp(x, [0.52, 0.46, 0.42][i], gold)), bloom: 0.055 + 0.10 * gold, expo: 1.04 + 0.05 * gold };
     });
     // ---- the camera goes up with you
-    const LOW = [0.02, 0.60, 2.16, 0.28, 0.41, 0.05, 39], MID = [-0.10, 0.94, 2.10, 0.28, 1.32, 0.05, 42], TOP = [0.02, 3.62, 0.66, 0.30, 2.38, 0.10, 52];
+    const LOW = [0.02, 0.66, 2.36, 0.28, 0.432, 0.05, 39], MID = [-0.10, 0.94, 2.10, 0.28, 1.32, 0.05, 42], TOP = [0.02, 3.62, 0.66, 0.30, 2.38, 0.10, 52];
     const follow = goal => { const a = clamp01(up / 0.42), b = smooth(clamp01((up - 0.36) / 0.60)); for (let i = 0; i < 7; i++) goal[i] = lerp(lerp(LOW[i], MID[i], smooth(a)), TOP[i], b); kid.getWorldPosition(wt); goal[8] = 0.36; goal[9] = wt.y; goal[10] = 0.12; goal[7] = lerp(0.016, 0.022, b); };
     // ---- the secret: under the rug, in the fold where nobody looks, he puts you down
     const rug = S.tent({ l: 0.40, r: 0.40, pl: 0.40, pr: 0.40, z0: 0.30, z1: 0.74 }), rw = 0.395; for (const s of [1, -1]) { const x = s * rw / 2; S.put(s > 0 ? rug.right : rug.left, [cut(rect(rw, 0.44, x, -0.74, 0.004), { t: 0.005, color: 0xefe7da }), ...[-0.70, -0.62, -0.42, -0.34].map(y => cut(rect(rw - 0.02, 0.026, x, y), { z: 0.004, t: 0.003, color: ink.rose })), ...Array.from({ length: 6 }, (_, i) => cut(poly([[s * (0.034 + i * 0.062), -0.52], [s * (0.062 + i * 0.062), -0.548], [s * (0.090 + i * 0.062), -0.52], [s * (0.062 + i * 0.062), -0.492]]), { z: 0.004, t: 0.003, color: ink.rose })), ...Array.from({ length: 15 }, (_, i) => cut(rect(0.006, 0.03, s * (0.014 + i * 0.0268), -0.765), { t: 0.003 })), ...Array.from({ length: 15 }, (_, i) => cut(rect(0.006, 0.03, s * (0.014 + i * 0.0268), -0.31), { t: 0.003 }))]); }
@@ -54,7 +54,7 @@ export const p2 = {
     return {
       tab, tg, K, async play(st) {
         const e = st.eyes, ride = on => { e.follow = on ? follow : null; e.time = on ? 0.5 : e.time; };
-        st.voice.ready('p2.*'); st.wait(0.8).then(() => st.score?.pair('p2', 0.9, 'p2up', 0)); st.shot({ p: [0.0, 0.50, 2.18], t: [0.16, 0.53, 0.0], fov: 37, ap: 0.014 }, 2.4); st.wait(2.2).then(() => st.shot({ p: [0.0, 0.58, 2.14], t: [0.28, 0.49, 0.05], f: [0.42, 0.55, 0.36], fov: 37, ap: 0.016 }, 6)); await st.wait(0.9);
+        st.voice.ready('p2.*'); st.wait(0.8).then(() => st.score?.pair('p2', 0.9, 'p2up', 0)); st.shot({ p: [0.0, 0.84, 2.46], t: [0.18, 0.436, 0.03], fov: 37, ap: 0.014 }, 2.4); st.wait(2.2).then(() => st.shot({ p: [0.05, 0.90, 2.36], t: [0.24, 0.415, 0.05], f: [0.42, 0.55, 0.36], fov: 37, ap: 0.016 }, 6)); await st.wait(0.9);
         await st.say('p2.words'); await st.wait(0.2); st.words.clear();
         await st.yours.say({ mark: '!', loud: true, keep: 'four', actor: 'p2.kid', each: l => { bob = max(bob, l * 1.5); } }); bob = 1;
         // the first time: all the way
@@ -64,7 +64,7 @@ export const p2 = {
         st.time = 1; st.words.clear(); st.tween(0.55, p => { e.spin = PI * (1 + p); }).then(() => { e.spin = 0; }); await fall(); ride(false); st.shot({ p: [0.10, 0.62, 1.44], t: [0.42, 0.705, 0.12], fov: 36, ap: 0.024 }, 0.9);
         await st.say('p2.up', { lines: [11, 13] }); await st.say('p2.dad.catch'); await st.wait(0.2); st.words.clear(); await st.say('p2.dad.last1', { show: true }); await st.wait(0.15); await st.say('p2.lying1'); await st.wait(0.3);
         // again, seen from the table: a lift as tall as the lamp shoots out of the book
-        st.words.clear(); state.lift = 0.12; st.shot({ p: [-0.75, 0.72, 4.7], t: [0.22, 1.22, 0], fov: 38, ap: 0.006 }, 1.6); g.on = true; g.max = 1; let best = 0; await st.until(() => { best = max(best, g.t); return best > 0.9 || (best > 0.35 && !g.held && g.t < best - 0.1); }, { hint: g, auto: () => { g.goal = 1; } }); st.sfx('rise');
+        st.words.clear(); state.lift = 0.12; st.shot({ p: [-0.66, 1.05, 4.95], t: [0.24, 1.02, 0], fov: 38, ap: 0.006 }, 1.6); g.on = true; g.max = 1; let best = 0; await st.until(() => { best = max(best, g.t); return best > 0.9 || (best > 0.35 && !g.held && g.t < best - 0.1); }, { hint: g, auto: () => { g.goal = 1; } }); st.sfx('rise');
         await st.wait(0.7); await fall(); st.shot({ p: [0.10, 0.62, 1.44], t: [0.42, 0.705, 0.12], fov: 36, ap: 0.024 }, 1.5); await st.wait(0.7); await st.say('p2.dad.last2', { show: true }); await st.say('p2.lying2'); await st.wait(0.3); st.words.clear();
         // and with every letter a capital: this one is your voice alone
         await st.say('p2.capital', { lines: [0, 1] }); const r = await st.yours.say({ mark: '!', loud: true, keep: 'capital', actor: 'p2.kid', each: l => { bob = max(bob, l * 1.8); e.shake = max(e.shake, l * 0.7); } });

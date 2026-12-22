@@ -44,7 +44,8 @@ export class Hands {
     const g = this.near(); if (!g) return; this.held = g; g.held = true; g.v = 0; g.t0 = g.t; g.idle = 0; g.goal = null; const h = this.screen(g.at(g.t)); this.off = { x: this.p.x - h.x, y: this.p.y - h.y };
     if (g.centre) { const c = this.screen(g.centre()); this.la = Math.atan2(this.p.y - c.y, this.p.x - c.x); }
     // a pull across the screen always fits in what is left of the screen
-    if (g.drag) { const [dx, dy, L] = g.drag, side = (d, a, b) => d > 0 ? (b - a) / d : d < 0 ? a / -d : Infinity, room = 0.92 * Math.min(side(dx, this.p.x, this.w), side(dy, this.p.y, this.h)); this.len = Math.min(L * this.h, Math.max(room, 0.07 * this.h) / Math.max(0.2, g.max - g.t)); }
+    if (g.drag) { const [dx, dy, L] = g.drag, side = (d, a, b) => d > 0 ? (b - a) / d : d < 0 ? a / -d : Infinity, room = 0.92 * Math.min(side(dx, this.p.x, this.w), side(dy, this.p.y, 0.955 * this.h));      // never all the way to the bottom: that strip belongs to the phone
+      this.len = Math.min(L * this.h, Math.max(room, 0.07 * this.h) / Math.max(0.2, g.max - g.t)); }
     this.cv.style.cursor = 'grabbing'; g.take?.();
   }
   drop() { const g = this.held; if (!g) return; this.held = null; g.held = false; g.goal = typeof g.rest === 'function' ? g.rest(g.t, g.v) : g.rest === 'back' ? g.home ?? g.min : Array.isArray(g.rest) ? settle(g) : null; g.drop?.(g.t, g.v); }
