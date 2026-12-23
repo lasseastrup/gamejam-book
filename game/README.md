@@ -12,7 +12,7 @@ It plays the same with a mouse and on a phone held sideways. Held upright, the s
 - **Drag the cover and the pages.** Take them by the edge and pull them over. They have weight. Let go too early and they fall back.
 - **Everything red is yours to pull.** Tabs, flaps, wheels, a crank, a cord. A thing goes as far as you move it and no further. There is never a right order, never a timing, never something to hold down.
 - **On a phone or a tablet, tilt it,** and you look round the paper; the gold on the cover catches the light. (An iPhone asks whether it may.)
-- **Stuck?** After 30 seconds a soft light shows what the page is waiting for, and which way it goes.
+- **Stuck?** After 30 seconds without getting any further, a soft light shows what the page is waiting for, and which way it goes.
 - **A fox hides on every page.** Tap him. Every fox you find becomes a star on the cover.
 - **Hard to drag?** The space bar does whatever the book is waiting for, every time you press it. The whole book can be read that way. Escape opens the list of pages.
 - **The corner** has the list of pages, the sound and, on a computer, the full screen. While the list is open the story waits. Pick a page, and the book falls open there. (An Android phone fills the screen by itself; on an iPhone, adding the page to the home screen does it.)

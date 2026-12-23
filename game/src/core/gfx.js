@@ -173,7 +173,7 @@ void main() {
 
 const FINAL_FRAG = /* glsl */`
 ${COMMON}
-uniform highp sampler2D uTex, uBloom, uDof; uniform vec4 uGrade; uniform vec3 uShadowTint, uHighTint; uniform vec2 uRes; uniform float uTime, uExpo, uLid, uFade, uBloomK, uSoft, uDream;
+uniform highp sampler2D uTex, uBloom, uDof; uniform vec4 uGrade; uniform vec3 uShadowTint, uHighTint; uniform vec2 uRes; uniform float uTime, uExpo, uLid, uEmber, uFade, uBloomK, uSoft, uDream;
 uniform highp sampler2D uFar, uAir; uniform float uAirK; uniform vec4 uSpecs, uEyes;     // how far down, how big, how tilted, how far apart; how much there is of them, how bad the eyes are without, wet eyes
 varying vec2 vUv;
 float rbox(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
@@ -270,7 +270,9 @@ void main() {
     float x = (vUv.x - 0.5) * 2.0, gap = (1.0 - uLid) * 0.75, y = vUv.y - 0.5;
     float up = gap - 0.18 * x * x * (0.3 + uLid) , lo = -gap * 0.86 + 0.10 * x * x * (0.3 + uLid), f = 0.03 + 0.12 * uLid;
     float o = smoothstep(up + f, up - f, y) * smoothstep(lo - f, lo + f, y);
-    c *= uLid > 0.995 ? 0.0 : mix(1.0, o, smoothstep(0.0, 0.15, uLid));
+    float wake = uLid > 0.995 ? 0.0 : mix(1.0, o, smoothstep(0.0, 0.15, uLid)); c *= wake;
+    // behind shut eyelids it isn't black: a little of the light comes through them, and it is red
+    if (uEmber > 0.0) { vec2 z = (vUv - vec2(0.5, 0.55)) * vec2(1.25, 1.0); float k = uEmber * exp(-dot(z, z) * 5.0); c += (1.0 - wake) * (vec3(0.300, 0.066, 0.030) * k + vec3(0.070, 0.066, 0.026) * k * k); }
   }
   c *= 1.0 - uFade;
   float gr = fract(sin(dot(gl_FragCoord.xy + fract(uTime * 7.13) * 511.0, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
@@ -340,7 +342,7 @@ export class Gfx {
     this.lampCam = new THREE.PerspectiveCamera(100, 1, 0.12, 7); this.lampCam.layers.set(CASTS);
     this.sunAt = new THREE.Vector3(0, 0.3, 0); this.sunWide = 2.15; this.lampAim = new THREE.Vector3(0, 0, 0);
     this.focus = 3; this.aperture = 0; this.nearK = 1; this.time = 0;
-    this.look = { air: 1, expo: 1, sat: 1.04, contrast: 0.22, grain: 0.035, vig: 0.42, bloom: 0.055, shadow: new THREE.Color(0.97, 1.0, 1.05), high: new THREE.Color(1.02, 1.0, 0.97), lid: 0, fade: 0, soft: 0, dream: 0, specs: null, wet: 0, bleed: 1.15, radius: 0.5 };
+    this.look = { air: 1, expo: 1, sat: 1.04, contrast: 0.22, grain: 0.035, vig: 0.42, bloom: 0.055, shadow: new THREE.Color(0.97, 1.0, 1.05), high: new THREE.Color(1.02, 1.0, 0.97), lid: 0, fade: 0, soft: 0, dream: 0, specs: null, wet: 0, bleed: 1.15, radius: 0.5, ember: 0 };
     this.others = [];                  // whoever else looks different in ultra
     this.list = []; this.quadScene = new THREE.Scene(); this.quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false; this.quadScene.add(this.quad);
@@ -356,7 +358,7 @@ export class Gfx {
       far: q(FAR_FRAG, { uTex: null, uPx: V2(), uR: 12 }, { TAPS: 40 }),
       air: q(AIR_FRAG, { uTurn: 0, uProj: V4(), uCamWorld: new THREE.Matrix4() }, { AIR: 12, BLOCK_TAPS: 1, SOFT_TAPS: 1 }),
       tent: q(TENT_FRAG, { uTex: null, uPx: V2() }),
-      final: q(FINAL_FRAG, { uTex: null, uPre: null, uPx: V2(), uBloom: null, uDof: null, uGrade: V4(), uShadowTint: new THREE.Color(), uHighTint: new THREE.Color(), uRes: V2(), uTime: 0, uExpo: 1, uLid: 0, uFade: 0, uBloomK: 0.05, uSoft: 0, uDream: 0, uFar: null, uAir: null, uAirK: 0, uSpecs: new THREE.Vector4(0, 1, 0, 0), uEyes: V4() }),
+      final: q(FINAL_FRAG, { uTex: null, uPre: null, uPx: V2(), uBloom: null, uDof: null, uGrade: V4(), uShadowTint: new THREE.Color(), uHighTint: new THREE.Color(), uRes: V2(), uTime: 0, uExpo: 1, uLid: 0, uEmber: 0, uFade: 0, uBloomK: 0.05, uSoft: 0, uDream: 0, uFar: null, uAir: null, uAirK: 0, uSpecs: new THREE.Vector4(0, 1, 0, 0), uEyes: V4() }),
       fiber: q(FIBER_FRAG, {}),
     }; this.q = q;
     for (const k of ['uSunDir', 'uSunColor', 'uSunVP', 'uSunMap', 'uSunDepth', 'uSunInfo', 'uSunOn', 'uLampPos', 'uLampColor', 'uLampVP', 'uLampMap', 'uLampDepth', 'uLampInfo', 'uLampOn', 'uLampSize', 'uGlowPos', 'uGlowColor', 'uCookie', 'uWin', 'uBall', 'uBallCol', 'uTime', 'uPre', 'uGI', 'uSH', 'uBounce', 'uScreen', 'uGIOn']) this.m.air.uniforms[k] = U[k];
@@ -485,7 +487,7 @@ export class Gfx {
   finish({ tex, bloom, pre, vel, tile, dust, far1, far2, mip, dt }) {
     const L = this.look, M = this.m, F = M.final.uniforms, T = M.tent.uniforms, last = vel ? M.finalU : M.final; if (vel) { const u = last.uniforms; u.uVel.value = vel; u.uTile.value = tile; u.uDust.value = dust; u.uWide.value = this.wide ? 1 : 0; u.uShut.value = dt > 0 && !this.noDrag ? Math.min(1, (this.shutter ?? 1 / 66) / dt) : 0; u.uTurn.value = U.uFrame.value; }
     F.uTex.value = tex; F.uPre.value = pre; F.uPx.value.set(1 / this.W, 1 / this.H); F.uBloom.value = bloom; F.uGrade.value.set(L.sat, L.contrast, L.grain, L.vig);
-    F.uShadowTint.value.copy(L.shadow); F.uHighTint.value.copy(L.high); F.uTime.value = this.time; F.uExpo.value = L.expo; F.uLid.value = L.lid; F.uFade.value = L.fade; F.uBloomK.value = L.bloom; F.uSoft.value = L.soft; F.uDream.value = L.dream;
+    F.uShadowTint.value.copy(L.shadow); F.uHighTint.value.copy(L.high); F.uTime.value = this.time; F.uExpo.value = L.expo; F.uLid.value = L.lid; F.uEmber.value = L.ember; F.uFade.value = L.fade; F.uBloomK.value = L.bloom; F.uSoft.value = L.soft; F.uDream.value = L.dream;
     const G = L.specs, k = G?.k ?? 0; F.uEyes.value.set(k, G?.blur ?? 1, L.wet, 0); if (k > 0) F.uSpecs.value.set(G.y, G.z, G.roll, G.apart); F.uFar.value = far2.texture;
     if (k > 0.001 || L.wet > 0.001) { const W = far1.width, H = far1.height, E = M.far.uniforms; E.uTex.value = mip.texture; E.uPx.value.set(1 / W, 1 / H); E.uR.value = H * 0.046 * (G?.far ?? 1); this.pass(M.far, far1); T.uTex.value = far1.texture; T.uPx.value.set(1 / W, 1 / H); this.pass(M.tent, far2); }
     this.pass(last, null);

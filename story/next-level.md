@@ -19,7 +19,7 @@ And there is one thing it knows from the first page and only shows you on the la
 3. **Turning the page turns the day.** The light swings with the page while you drag it: the sun goes over, night comes, and it stops where you stop.
 4. **You can go inside.** The camera goes from the table right in among the paper, and comes back out for the page turn. It never cuts. It only blinks. On a phone the book is a thing you hold: tilt it, and you look round the paper.
 5. **The real room lives the life too.** A glass of milk and crayons. Headphones and pictures from the pier. Coffee that went cold, twice, and a bottle at body temperature. Reading glasses on top of what they are for. Tea, a flower somebody picked, a picture in a frame. They change between the acts, while you blink, and leave their marks in the wood. On the last morning there is milk again, and new crayons.
-6. **Easy to work, on a phone too.** Big things to take hold of, no order to guess, nothing to time and nothing to hold. Hints after 30 seconds. Whoever can't drag has the space bar: it does whatever the page is waiting for, and the whole book can be read with it. No text printed in the book: words float above it, few at a time. The puzzles get a little richer towards the middle of the life and simple again at the end.
+6. **Easy to work, on a phone too.** Big things to take hold of, no order to guess, nothing to time and nothing to hold. Hints after 30 seconds in which nothing gets any further, however much somebody tries. Whoever can't drag has the space bar: it does whatever the page is waiting for, and the whole book can be read with it. No text printed in the book: words float above it, few at a time. The puzzles get a little richer towards the middle of the life and simple again at the end.
 
 And one habit: **everything red is yours to pull.** From Act III on, the marks between the acts are one strip of red paper. You wind it up into a full stop, a small hand pulls it out into a comma, it lights up as three lanterns, and at the very end it lies down as a heart.
 
@@ -58,7 +58,7 @@ The sounds around it are paper: pages that riffle, card that slides on card, tap
 
 - **Twelve people say the three words,** and never twice in the same way. "You" are one of them, and you get older: four, fourteen, thirty, seventy, each a voice of its own.
 - **The words float up big and red** when somebody says them, each with a note of the waltz. The rest of the poem is small and quiet above the book.
-- **The book remembers.** On page 13 the vow comes back when the poem says *remember what you promised?*, and then the kitchen, the pier, the shed and the pillow, from far away. On page 14 three children say it one after the other, and then it is quiet. The last one of all comes from outside the closed book, small and quick.
+- **The book remembers.** On page 13 the vow comes back when the poem says *remember what you promised?*, and then the kitchen, the pier, the shed and the pillow, from far away. On page 14 three children say it one after the other, and for as long as you go on, somebody asks for one more. The last one of all comes from outside the closed book, small and quick.
 
 ## Words
 
@@ -131,10 +131,14 @@ A red sun on a paper arm, behind an evening hill. Bring it down as slowly as you
 The bed is sewn from everybody's clothes. The hand that has held yours goes across it once more, and under every patch there is a year. Then the wheel: a round blanket, sewn like the quilt, with teeth that catch in a second one across the fold. Turn it, and two heads turn towards each other. Ask. The whole book leans in, and nobody's noses bump.
 
 ### 14 · One More Breath — *the book breathes*
-Two old people under the quilt, and they don't stir any more until the end. What breathes is the book. Open the pages wide and it breathes in: the quilt fills and glows, and the white tree at the head of the bed opens like a pair of lungs. Let go and it breathes out, and everything sinks. With every breath one memory gets up out of its patch, one and no more, and lies down again; whoever is thrown hangs on a folded strip from the hands that throw. Three children say it, one after the other. Then nobody says anything, and you breathe, as many times as you like. When you are ready, you close the book. The two of them turn to each other, it gets dark, and the light under the quilt beats like a heart: the closing is the kiss. A long quiet.
+Two old people under the quilt, and they don't stir any more until the end. What breathes is the book. Open the pages wide and it breathes in: the quilt fills and glows, and the white tree at the head of the bed opens like a pair of lungs. Let go and it breathes out, and everything sinks. With every breath one memory gets up out of its patch, one and no more, and lies down again; whoever is thrown hangs on a folded strip from the hands that throw. Nine breaths, and on the last one everybody who throws stays up. Three children say it, one after the other.
+
+Then it is yours. *Go on. As many as you like.* Pull the pages out, and all three are thrown once more; let go, and they come down into the hands. None of them will ever say *enough*. That word is yours, and it is the hardest thing the book asks of you: nobody else closes it. *So when you're ready — and only when you're ready — close the book.* From then on the pages stir now and then by themselves, a tap makes them stir too, and after a while he asks once more. Nothing is counted, and no clock runs.
+
+The hand that opened every breath now does the opposite. Pull the pages in, and everybody bows and lies down, one after the other, because the pages come up; pull them out again, and they get up again. *The more you close it, the closer the two of you get*: that is simply how the card is folded. They are forehead to forehead, the room has gone dark, and the light under the quilt beats like a heart. A music box runs down. *Close enough.* Then the eyelids get heavy, and the two pages shut in front of the two faces like a pair of hands. Behind closed eyes it is still warm and red for a while. A long quiet.
 
 ### The back cover `!`
-Morning. Small feet. Knock, knock, on the cover, and a child's voice: the three words, from outside the book. A loved book falls open by itself where it has been opened most: a taped fox, and the green wood behind him with the foxes you found.
+Morning. Small feet. Knock, knock, on the cover, and a child's voice: the three words, from outside the book. Small hands get the cover up a little way, and it falls shut again. It takes somebody bigger. A loved book falls open by itself where it has been opened most: a taped fox, and the green wood behind him with the foxes you found.
 
 The next time you take it from the table it has a strip of tape on the spine, and a little less gold.
 

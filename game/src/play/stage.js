@@ -74,28 +74,36 @@ export class Stage {
     this.gfx.nearK += (k - this.gfx.nearK) * (1 - Math.exp(-dt * 2.4));
   }
   // a tap finds the nearest thing on this spread that answers to one
-  tapped(p) { const S = this.here; if (!S || !S.j.g.visible) return; let best = null, bd = 1; for (const x of S.taps) { if (x.when && !x.when()) continue; x.obj.getWorldPosition(gv); if (x.up) gv.y += x.up; const q = this.hands.screen(gv), r = Math.max(40, this.hands.size(gv, x.r)), d = Math.hypot(q.x - p.x, q.y - p.y) / r; if (d < bd) { bd = d; best = x; } } best?.fn(); }
+  tapped(p) { const S = this.here; if (!S || !S.j.g.visible) return; let best = null, bd = 1; for (const x of S.taps) { if (x.when && !x.when()) continue; x.obj.getWorldPosition(gv); if (x.up) gv.y += x.up; const q = this.hands.screen(gv), r = Math.max(40, this.hands.size(gv, x.r)), d = Math.hypot(q.x - p.x, q.y - p.y) / r; if (d < bd) { bd = d; best = x; } } if (best) best.fn(); else S.missed?.(p); }
   // small lights belong to the spread they're on; four can burn at once
   glowing() {
     let n = 0; for (const S of this.sets) { if (!S || !S.j.g.visible) continue; for (const g of S.glows) { if (n > 3) break; const k = g.k * S.open * Math.min(1, S.open * 3); if (k < 0.004) continue; g.obj.getWorldPosition(gv); U.uGlowPos.value[n].set(gv.x, gv.y, gv.z, g.R); U.uGlowColor.value[n].setRGB(g.col[0] * k, g.col[1] * k, g.col[2] * k); n++; } } for (; n < 4; n++) U.uGlowColor.value[n].setRGB(0, 0, 0);
     U.uBall.value.w = 0; for (const S of this.sets) if (S?.ball && S.j.g.visible) { const b = S.ball; b.obj.getWorldPosition(gv); U.uBall.value.set(gv.x, gv.y, gv.z, b.k * Math.max(0, S.open * 2 - 1)); U.uBallCol.value.set(...(b.col ?? [1, 0.93, 0.8]), b.turn ?? 0); }
   }
   draw(dt) { this.gfx.render(dt); this.gfx.work(); this.lure(dt); }
+  // where a thing wants to go
+  aim(g) { return g.lureTo ?? (g.free ? g.t + 0.25 : g.t < g.max - 0.03 * (g.max - g.min) ? g.max : g.min); }
   // the hint: a ring that starts where to take hold and goes where it wants to go
   lure(dt) {
-    let g = null; for (const x of this.hands.grabs) if (x.on && x.lure) g = x; const el = this.ui.lure; if (!g) { if (this.lu) { el.style.opacity = 0; this.lu = 0; } return; } this.lu = (this.lu || 0) + dt; const p = (this.lu % 2.6) / 2.6, k = smooth(clamp01((p - 0.18) / 0.55)), to = g.lureTo ?? (g.free ? g.t + 0.25 : g.t < g.max - 0.03 * (g.max - g.min) ? g.max : g.min), q = this.hands.screen(g.lureAt ? g.lureAt(k) : g.at(g.t + (to - g.t) * k)); el.style.transform = `translate(${q.x}px, ${q.y}px) scale(${1.25 - 0.25 * clamp01(p * 8)})`; el.style.opacity = p < 0.86 ? 1 : 0;
+    let g = null; for (const x of this.hands.grabs) if (x.on && x.lure) g = x; const el = this.ui.lure; if (!g) { if (this.lu) { el.style.opacity = 0; this.lu = 0; } return; } this.lu = (this.lu || 0) + dt; const p = (this.lu % 2.6) / 2.6, k = smooth(clamp01((p - 0.18) / 0.55)), to = this.aim(g), q = this.hands.screen(g.lureAt ? g.lureAt(k) : g.at(g.t + (to - g.t) * k)); el.style.transform = `translate(${q.x}px, ${q.y}px) scale(${1.25 - 0.25 * clamp01(p * 8)})`; el.style.opacity = p < 0.86 ? 1 : 0;
   }
   // run without drawing (for tests)
   async sim(sec, dt = 1 / 30) { for (let t = 0; t < sec; t += dt) { this.tick(dt); await new Promise(r => setTimeout(r, 0)); } }
 
   tween(d, f, e = smooth) { if (d <= 0) { f(1, 1); return Promise.resolve(); } return new Promise(done => this.tweens.add({ t: 0, d, f, e, done })); }
   wait(s) { return this.tween(s, () => {}); }
-  // wait for something the reader does. hint: a Grab or a function, after half a minute
-  until(test, { hint = null, auto = null, after = 0.6 } = {}) { return new Promise(done => this.waits.add({ test, hint, auto, after, t: 0, seen: this.hands.touched, done })); }
+  // wait for something the reader does. hint: a Grab or a function, after half a minute in which nothing gets any further
+  until(test, { hint = null, auto = null, after = 0.6 } = {}) { return new Promise(done => this.waits.add({ test, hint, auto, after, t: 0, calm: 9, seen: this.hands.touched, done })); }
   check(w, dt) {
     w.t += dt; if (w.test()) { this.waits.delete(w); w.stop?.(); if (w.hint?.isGrab) w.hint.lure = 0; w.done(); return; }
     if (this.auto && w.auto && w.t > w.after && !w.did) { w.did = true; w.auto(); }
-    if (this.hands.touched !== w.seen) { w.seen = this.hands.touched; w.t = Math.min(w.t, w.after); if (w.hint?.isGrab) w.hint.lure = 0; } else if (w.t > HINT && w.hint && !w.told) { if (w.hint.isGrab) w.hint.lure = 1; else { w.told = true; w.hint(); } }
+    // whatever gets further in somebody's hand starts the half minute again. Trying in vain, or the wrong way, doesn't push the hint away: it only waits until the finger is gone
+    const H = this.hands, h = H.held, g = w.hint?.isGrab ? w.hint : null; if (H.touched !== w.seen) { w.seen = H.touched; w.calm = 0; } else w.calm += dt; if (!w.hint) return;
+    if (h) {
+      const span = h.free ? 1 : h.max - h.min; let on; if (h === g && !h.free) { const d = Math.abs((w.aim ??= this.aim(g)) - g.t) / span; on = d < 0.1 || d < (w.near ?? 2) - 0.04; if (on) w.near = Math.min(w.near ?? 2, d); }
+      else if (w.of !== h) { w.of = h; w.was = h.t; } else if (Math.abs(h.t - w.was) > 0.05 * span) { w.was = h.t; on = true; } if (on) w.t = Math.min(w.t, w.after);
+    }
+    if (g) g.lure = w.t > HINT && w.calm > 1.2 && !h ? 1 : 0; else if (w.t > HINT && !w.told) { w.told = true; w.hint(); }
   }
   // drive a grab from the outside, as if a hand did it. A real hand that takes hold of it goes first, and so does the next one of these; once it can't be taken hold of any more, this hand lets go of it too.
   // Tells whether it was this hand all the way
@@ -158,7 +166,7 @@ export class Stage {
   // You shut your eyes. When they open, the book lies shut on the table of that age, and it falls open at page k
   async jump(k, scripts) {
     const L = this.gfx.look, e = this.eyes, b = this.book, lid = L.lid ?? 0; this.halt(); await this.tween(0.22, p => { L.lid = lid + (1 - lid) * p; });
-    this.only(); this.every.length = 0; this.ghost?.gone(); this.ghost = null; Object.assign(L, { lid: 1, soft: 0, dream: 0, fade: 0 }); Object.assign(this, { time: 1, over: null, inkDark: undefined, flying: false, blinking: false }); Object.assign(e, { follow: null, face: null, spin: 0, shake: 0 });
+    this.only(); this.every.length = 0; this.ghost?.gone(); this.ghost = null; Object.assign(L, { lid: 1, ember: 0, soft: 0, dream: 0, fade: 0 }); Object.assign(this, { time: 1, over: null, inkDark: undefined, flying: false, blinking: false }); Object.assign(e, { follow: null, face: null, spin: 0, shake: 0 });
     b.squeeze(0); b.set(-1); b.cover.uniforms.uFoilLit.value.setScalar(0); this.ui.end.classList.remove('on'); scripts.title(this);
     if (k < 0) this.restart(); else { this.at = k; this.foley?.to('cover', 1); this.room.year(k, true); await this.life(0, k, 0.01); } await this.wait(0.2);
     const eyes = this.tween(0.5, p => { L.lid = 1 - p; }); if (k < 0) return eyes; await scripts.open(this, k); this.run(k, scripts);

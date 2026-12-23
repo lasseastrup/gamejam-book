@@ -770,8 +770,33 @@ One more.
 ### p14.in9
 [the faintest whisper] In...
 
+### p14.go
+[whispers, smiling] Go on.
+[warm, soft] As many as you like.
+
+### p14.enough
+[tender, close, quietly amused] Not one of them will ever say enough.
+[softly] That word is yours.
+
+[very gently, no hurry at all] So when you're ready...
+[softer still] and only when you're ready...
+
+[whispers, kind] close the book.
+
+### p14.ready
+[whispers, smiling] Ready?
+
+[kind, very soft] Close the book.
+
 ### p14.out
 [a long breath out, whispering] Out.
+
+### p14.closer
+[whispers, full of wonder] The more you close it,
+[slower, tender] the closer the two of you get.
+
+### p14.near
+[barely a whisper, smiling] Close enough.
 
 ### p14.close
 [as close and gentle as can be] Close your eyes.

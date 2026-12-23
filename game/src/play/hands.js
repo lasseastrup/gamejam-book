@@ -9,6 +9,7 @@ export class Grab {
   // at(t): where the handle is (world). spots: other places to take hold of it (default: the handle)
   // drag: [dx, dy, len] in the screen (y down), len a share of its height for the whole way
   // reach: size of the thing in the world. min, max: how far it goes. free: a wheel, no ends
+  // heavy(d): how fast it can go at most (in t a second) in this direction. It follows the finger, but it can't be hurried
   // rest: 'stay' | 'back' (springs home) | array of places it settles at | function(t, speed) -> goal
   // take(hands): somebody takes hold of it. Called before anything is measured, so it can still say on which side, or where along its edge
   constructor(o) { Object.assign(this, { t: 0, min: 0, max: 1, reach: 0.12, rest: 'stay', on: false, weight: 0.09, stiff: 60, damp: 11, v: 0, goal: null, held: false, wide: 1, idle: 0, isGrab: true, lure: 0 }, o); }
@@ -64,7 +65,7 @@ export class Hands {
           this.la = a; g.want = (g.want ?? g.t) + d * (g.sense ?? 1) * (g.gear ?? 1); if (!g.free) g.want = Math.max(g.min, Math.min(g.max, g.want));
         } else if (g.drag) g.want = g.t0 + ((this.p.x - this.sx) * g.drag[0] + (this.p.y - this.sy) * g.drag[1]) / this.len;   // follows the finger's way across the screen, for when the camera goes along
         else g.want = this.solve(g, this.p.x - this.off.x, this.p.y - this.off.y);
-        g.move(g.t + (g.want - g.t) * (1 - Math.exp(-dt / g.weight)));
+        let d = (g.want - g.t) * (1 - Math.exp(-dt / g.weight)); if (g.heavy) { const most = g.heavy(d) * dt; d = Math.max(-most, Math.min(most, d)); } g.move(g.t + d);
         g.v += ((g.t - t0) / Math.max(dt, 1e-3) - g.v) * 0.35;
       } else {
         g.want = undefined;

@@ -1,6 +1,6 @@
 # ONE MORE TIME: Voice script
 
-*Every spoken line in the game, cut into cues: 171 of them, just under twenty minutes.*
+*Every spoken line in the game, cut into cues: 176 of them, just over twenty minutes.*
 
 The narration is the poem from [the story](one-more-time.md). The other lines belong to the people in it, and one of them is "you", who gets older from page to page (`act1.card`, `p1.you`, `p4.you.ask` …). Nobody who plays has to say anything.
 
@@ -842,8 +842,30 @@ The narration is the poem from [the story](one-more-time.md). The other lines be
 ### p14.in9 · narrator · speed 1.3
 - In…
 
+### p14.go · narrator · speed 1.15
+- Go on.
+- As many as you like.
+
+### p14.enough · narrator · speed 1.15 · gap 1.3
+- Not one of them will ever say *enough.*
+- That word is yours.
+- So when you're ready —
+- and only when you're ready —
+- close the book.
+
+### p14.ready · narrator · speed 1.15 · gap 1.3
+- Ready?
+- Close the book.
+
 ### p14.out · narrator · speed 1.15
 - Out.
+
+### p14.closer · narrator · speed 1.15
+- The more you close it,
+- the closer the two of you get.
+
+### p14.near · narrator · speed 1.2
+- Close enough.
 
 ### p14.close · narrator · speed 1.15 · gap 1.3
 - Close your eyes.
