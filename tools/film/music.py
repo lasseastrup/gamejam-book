@@ -54,7 +54,7 @@ for k, (t, m) in enumerate([(42.20, 69), (42.34, 71), (42.48, 73)]): who('ob').n
 [who('gt').note(B, 42.48 + 0.11 * i, m, 2.0, 0.48) for i, m in enumerate([45, 52, 57, 61, 64])]; chord(B, 42.48, 1.95, {'vc': [45], 'va': [64], 'vn2': [67]}, curve((0, 0.08), (0.5, 0.36), (1, 0.10)))
 
 # ---- the same thing, every time: the end of the poem, and all nine of them at once (the same piece, from there on)
-# ---- three dots. The tune stops one note short, twice; the last note is the reader's
+# ---- three dots. The tune stops one note short, twice; the last note comes with the third dot
 chord(H, 51.6, 7.3, {'vn1': [81], 'vc': [50], 'cb': [38]}, curve((0, 0.0), (0.3, 0.17), (0.78, 0.15), (1, 0.0)))
 for t, m in [(53.95, 81), (54.42, 83), (57.60, 81), (58.07, 83)]: who('box').note(N, t, m, 3, 0.52)
 cres(H, 59.17, -19, 0.12)
