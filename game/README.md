@@ -40,6 +40,10 @@ Some switches for working on it, in the address (`?p=p3&q=1`):
 | `fast=6` | six times the speed |
 | `sim` | time stands still until a script calls `game.tick(dt)`; used by the checks below |
 
+### On the web
+
+[`.github/workflows/pages.yml`](../.github/workflows/pages.yml) publishes this folder to https://lasseastrup.github.io/gamejam-book/ whenever a push to the main branch changes something in it, without the notes (`*.md`). Every path in the game is relative, so it runs from any folder of a site as it does from `localhost`. A new version is up a minute or two after the push; a browser may keep the old files for up to ten minutes, and then a reload gets the new ones. To publish by hand: Actions → Publish the game to GitHub Pages → Run workflow.
+
 ## How it is put together
 
 | Folder | What is in it |

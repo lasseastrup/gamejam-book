@@ -1,13 +1,9 @@
-# Publishes the game (the game/ folder) to GitHub Pages every time something
-# in it changes on the default branch or on claude/next-level, the branch the
-# new game is made on. Whichever published last is what the site shows. The
-# site is the game alone: its notes (*.md) are left out.
+# Publishes the game (the game/ folder) to GitHub Pages every time the
+# default branch changes something in it. The site is the game alone: its
+# notes (*.md) are left out.
 #
-# It needs two settings: Settings → Pages → Build and deployment → Source is
-# "GitHub Actions", and Settings → Environments → github-pages → Deployment
-# branches lets claude/next-level in (at first only the default branch may).
-# Run it by hand from the Actions tab with "Run workflow", for either branch:
-# that is also the way back to the version on the default branch.
+# It needs Settings → Pages → Build and deployment → Source set to
+# "GitHub Actions". Run it by hand from the Actions tab with "Run workflow".
 name: Publish the game to GitHub Pages
 
 on:
@@ -29,8 +25,8 @@ concurrency:
 
 jobs:
   build:
-    # Only these two publish; pushes to other branches skip it.
-    if: github.ref_name == github.event.repository.default_branch || github.ref_name == 'claude/next-level'
+    # Only the default branch publishes; pushes to other branches skip it.
+    if: github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5

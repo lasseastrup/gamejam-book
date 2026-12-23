@@ -4,7 +4,7 @@
 
 The story, played on and inside a 3D pop-up book that works like a real one: you drag the cover open and drag each page over, everything stands up because the page opens, and after that only you move things, with pull-tabs, flaps and paper wheels. It covers the whole thing, from the cover to the back cover, in five acts and fourteen pages. How the paper engineering works, spread by spread, is in [story/pop-up-design.md](../story/pop-up-design.md). The narrator of the cover and Act I, and mum in Act I, are ElevenLabs voices. Every other line is still a free Piper placeholder (see [tools/voice](../tools/voice/README.md)).
 
-**Play it:** https://lasseastrup.github.io/gamejam-book/ (GitHub Pages; see [On GitHub Pages](#on-github-pages)).
+**Play it:** from this folder, on your own computer (see [Running it](#running-it)). The public site shows the [new game](../game/README.md) now.
 
 There are no words in the book. What is said floats above it, one or two lines at a time: a line rises into place in pencil and inks in word by word as it is spoken. When the next one comes, the lines scroll up together, and the oldest drifts up and fades out. Characters' lines are in their own colour, and the card of whoever is speaking stirs as they speak.
 
@@ -101,11 +101,7 @@ for r in "cover act2" "act2 act3" "act3 act4" "act4 end"; do node tools/check/fo
 
 ### On GitHub Pages
 
-[`.github/workflows/pages.yml`](../.github/workflows/pages.yml) publishes this folder to https://lasseastrup.github.io/gamejam-book/ whenever a push to the default branch changes something in it. The site is the game alone: `tools/` and the notes (`*.md`) are left out. Every path in the game is relative, so it runs from the site's `/gamejam-book/` folder as it does from `localhost`.
-
-- **Setting:** the repository's Settings → Pages → Build and deployment → Source must be **GitHub Actions**.
-- **Publishing by hand:** Actions → Publish the game to GitHub Pages → Run workflow.
-- **After a push,** the new version is up a minute or two later. Browsers may keep the old files for up to ten minutes; reload to get the new ones.
+This version was at https://lasseastrup.github.io/gamejam-book/ until the new game took its place on 23 December 2026. Every path in it is relative, so it runs from any folder of a site as it does from `localhost`. How the site is published is in [the new game's README](../game/README.md#on-the-web).
 
 ## How it's put together
 

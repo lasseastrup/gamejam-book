@@ -4,7 +4,9 @@
 
 A whole life told in three words, folded out of paper. It is read to you, and everything that happens in it happens in your hands: you pull, turn, lift and fold. It takes about half an hour, in a browser, with a mouse or on a phone held sideways.
 
-**[Watch the film](media/one-more-time.mp4)**, a minute and a half cut from the game itself. Or open the book:
+**[Play it in your browser](https://lasseastrup.github.io/gamejam-book/)**, or **[watch the film](media/one-more-time.mp4)**, a minute and a half cut from the game itself.
+
+To run it on your own computer:
 
 ```sh
 cd game
