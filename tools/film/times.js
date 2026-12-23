@@ -20,7 +20,9 @@ module.exports = {
     { rows: [[...take('cover.3', 82.6, 0), ...take('cover.3', 82.6, 1)]], out: 86.0 },
   ],
   // the three words themselves
-  yours: [{ from: 35.25, to: 44.1, says: [take('act1.card', 35.45), take('act2.card', 37.85), take('act3.card', 40.70), take('act4.card', 42.05).slice(0, 3)], cuts: [37.7, 39.8, 41.9] }, { from: 56.5, to: 60.85, says: [[['one', 59.2, 59.6], ['more', 59.75, 60.15], ['time', 60.3, 60.7]]], cuts: [], apart: [[56.5, 0.255], [60.85, 0.283]] },
+  yours: [{ from: 35.25, to: 44.1, says: [take('act1.card', 35.45), take('act2.card', 37.85), take('act3.card', 40.70), take('act4.card', 42.05).slice(0, 3)], cuts: [37.7, 39.8, 41.9],
+    // they stand in front of the paper mark like the sentence it belongs to: [second, where the last word ends, how high the middle of the letters is], as shares of the picture
+    size: 0.82, spots: [[[35.2, 0.437, 0.726], [35.7, 0.437, 0.762], [36.2, 0.435, 0.782], [36.7, 0.434, 0.792], [37.2, 0.433, 0.818], [37.7, 0.432, 0.830]], [[37.7, 0.512, 0.715], [39.8, 0.512, 0.780]], [[39.8, 0.412, 0.715], [40.2, 0.412, 0.720], [40.6, 0.412, 0.712], [41.0, 0.412, 0.692], [41.4, 0.412, 0.674], [41.9, 0.412, 0.662]], [[41.9, 0.376, 0.43], [44.1, 0.376, 0.43]]] }, { from: 56.5, to: 60.85, says: [[['one', 59.2, 59.6], ['more', 59.75, 60.15], ['time', 60.3, 60.7]]], cuts: [], apart: [[56.5, 0.255], [60.85, 0.283]] },
     // and on the black, after the laugh: the last two notes of the music box say "one" and "more". The third word is left open
     { from: 92.1, to: 95.0, gone: 94.1, card: 1, says: [[['one', 92.60, 93.0], ['more', 93.07, 93.5], ['time', 999, 1000]]], cuts: [] }],
 };
