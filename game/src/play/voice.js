@@ -12,6 +12,8 @@ export class Words {
   lay() { const n = this.lines.length, room = this.el.offsetTop * 0.92; this.lines.forEach((l, i) => { const age = n - 1 - i; l.d.style.transform = `translate(-50%, ${l.y}px)`; if (age >= this.max || (age && l.h - l.y > room)) this.leave(l); else if (age >= 1) l.d.classList.add('old'); }); this.lines = this.lines.filter(l => !l.gone); }
   // where the lines are floating, as parts of the picture: [left, top, right, bottom] of each
   where() { if (!this.lines.length) return null; const o = this.el.offsetParent?.getBoundingClientRect(); if (!o?.width) return null; return this.lines.map(l => { const r = l.d.getBoundingClientRect(); return [(r.left - o.left) / o.width, (r.top - o.top) / o.height, (r.right - o.left) / o.width, (r.bottom - o.top) / o.height]; }); }
+  // on the page that breathes, so do they: a little larger with the air in
+  air(k) { k = Math.round(k * 200) / 200; if (k !== (this.k ?? 0)) { this.k = k; this.el.style.setProperty('--air', k); } }
   leave(l) { if (l.gone) return; l.gone = true; l.d.classList.add('gone'); setTimeout(() => l.d.remove(), 1600); }
   clear() { for (const l of this.lines) this.leave(l); this.lines = []; }
 }

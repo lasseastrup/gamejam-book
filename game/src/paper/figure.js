@@ -129,6 +129,9 @@ function sink(g, w) { const P = g.attributes.position, N = g.attributes.normal; 
 // what is left of it above y, or under it
 function over(g, y, under) { g.translate(0, -y, 0); g.rotateZ(-Math.PI / 2); const r = halves(g)[under ? 0 : 1]; r.rotateZ(Math.PI / 2); r.translate(0, y, 0); return r; }
 
+// what is left of a half above a line that starts at y on the crease and climbs outwards: two pages that come up leave room for no more
+function slant(g, y, a) { g.translate(0, -y, 0); g.rotateZ(-a); const r = over(g, 0); r.rotateZ(a); r.translate(0, y, 0); return r; }
+
 // A place for a figure. It is there at once, and its paper arrives when it has
 // loaded. Local origin: the middle of its bottom edge.
 export function figure(id, h, o = {}) {
@@ -137,7 +140,7 @@ export function figure(id, h, o = {}) {
     // pic: h is the size of the whole picture and [x, y] the point of it that comes to the origin, so
     // pictures made alike line up
     let at = null; if (o.pic) { const b = f.d.box ?? [0, 0, 1, 1], P = h; h = P * (b[3] - b[1]); at = [((o.pic[0] - b[0]) / (b[2] - b[0]) - 0.5) * h * f.d.w * (o.flip ? -1 : 1), (1 - (o.pic[1] - b[1]) / (b[3] - b[1])) * h]; }
-    const geo = card => { const key = `${h}|${!!o.flip}|${card ? 'card' : o.deep ?? 1}|${o.half ?? 0}|${card ? 0 : o.fold ?? 0}|${o.above ?? ''}|${o.below ?? ''}|${o.nip ?? ''}`; if (!f.geos.has(key)) { let q = build(f, h, { ...o, card }); if (o.half) { const [l, r] = halves(q); q = o.half < 0 ? l : r; if (o.fold && !card) { sink(q, o.fold); q.translate(-o.half * 0.0007, 0, 0); } } if (o.above !== undefined) q = over(q, o.above); if (o.below !== undefined) q = over(q, o.below, true); if (o.nip) { const P = q.attributes.position; for (let i = 0; i < P.count; i++) if (P.getY(i) > o.nip) P.setX(i, P.getX(i) * 0.70); } q.computeBoundingSphere(); f.geos.set(key, q); } return f.geos.get(key); };
+    const geo = card => { const key = `${h}|${!!o.flip}|${card ? 'card' : o.deep ?? 1}|${o.half ?? 0}|${card ? 0 : o.fold ?? 0}|${o.above ?? ''}|${o.below ?? ''}|${o.nip ?? ''}|${o.vee ?? ''}`; if (!f.geos.has(key)) { let q = build(f, h, { ...o, card }); if (o.half) { const [l, r] = halves(q); q = o.half < 0 ? l : r; if (o.fold && !card) { sink(q, o.fold); q.translate(-o.half * 0.0007, 0, 0); } } if (o.above !== undefined) q = over(q, o.above); if (o.below !== undefined) q = over(q, o.below, true); if (o.vee && o.half) q = slant(q, o.vee[0], Math.atan(o.vee[1]) * o.half); if (o.nip) { const P = q.attributes.position; for (let i = 0; i < P.count; i++) if (P.getY(i) > o.nip) P.setX(i, P.getX(i) * 0.70); } q.computeBoundingSphere(); f.geos.set(key, q); } return f.geos.get(key); };
     const mat = paper({ art: f.art, artN: f.nrm, thin: o.thin ?? 0.16, grain: 0.8, flip: o.flip, pale: o.pale, crease: !!o.half && !o.fold && !o.pic }), m = new THREE.Mesh(geo(false), mat); g.crease = k => { if (mat.uniforms.uCrease) mat.uniforms.uCrease.value = k; }; m.layers.mask = 1 << SOLID; m.name = id; m.userData.figure = id; g.mesh = m; if (!o.noShadow) { const c = new THREE.Mesh(geo(true), mat); c.layers.mask = 1 << CASTS; c.name = id; c.userData.noCheck = true; m.add(c); } g.w = h * f.d.w; g.h = h; if (at) m.position.set(-at[0], -at[1], 0); g.add(m); g.onReady?.(m); return g;
   }).catch(e => { console.warn(String(e)); const w = h * (o.w ?? 0.62), r = Math.min(w, h) * 0.24, m = piece([cut(poly([[-w * 0.3, 0], [w * 0.3, 0], [w * 0.24, h - r * 1.9], [-w * 0.24, h - r * 1.9]]), { color: o.tint ?? 0xbfb8ae }), cut(circ(r, 0, h - r), { color: ink.white, z: 0.01 })], { mat: paper({}) }); g.mesh = m; g.w = w; g.add(m); g.onReady?.(m); return g; });
   // paper settles flat as the book closes

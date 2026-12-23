@@ -13,7 +13,7 @@ html, body { height: 100%; background: #0d0b0a; overflow: hidden; overscroll-beh
 body.night { --ink: #fff3dc; --halo: 14, 13, 26; }
 
 /* ---- the words */
-#words { position: absolute; left: calc(var(--off, 0px) * -1); right: var(--off, 0px); top: calc(var(--u) * 9.2); pointer-events: none; font-family: Fraunces, Georgia, serif; font-size: max(calc(var(--u) * 2.62), 15px); line-height: 1.34; color: var(--ink); transition: color .9s; }
+#words { position: absolute; left: calc(var(--off, 0px) * -1); right: var(--off, 0px); top: calc(var(--u) * 9.2); pointer-events: none; font-family: Fraunces, Georgia, serif; font-size: max(calc(var(--u) * 2.62), 15px); line-height: 1.34; color: var(--ink); transition: color .9s; transform: scale(calc(1 + var(--air, 0) * .09)); transform-origin: 50% 100%; }
 .line { position: absolute; bottom: 0; left: 50%; width: max-content; max-width: min(calc(var(--u) * 68), max(calc(100% - 290px), 58%)); text-align: center; text-wrap: balance; transform: translate(-50%, 0); transition: transform 1.1s cubic-bezier(.22, .8, .24, 1), opacity 1s ease, filter 1s ease; will-change: transform, opacity; }
 /* a breath of light behind dark ink, a breath of dark behind light ink: one fades into the other */
 .line::before, .line::after { content: ''; position: absolute; inset: -.5em -2.2em; z-index: -1; background: radial-gradient(closest-side, rgba(255, 249, 238, .58), rgba(255, 249, 238, .3) 55%, rgba(255, 249, 238, 0)); transition: opacity .8s ease; }

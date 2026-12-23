@@ -22,11 +22,11 @@ export class Foley {
     fetch(DIR + 'sound.json').then(r => r.json()).then(m => { this.man = m; if (this.id) this.aired(); for (const k of ['rub', 'drag']) this.ring(k); }).catch(() => {});
     fetch(DIR + 'sound.mp3').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(b => { this.tape = b; }).catch(() => {});
   }
-  // one short sound
-  play(name, { vol = 1, rate = 1, pan = 0, wet } = {}) {
+  // one short sound. long: only so many seconds of it
+  play(name, { vol = 1, rate = 1, pan = 0, wet, long } = {}) {
     const st = this.st, ac = st.ac; if (name === 'fox') { this.play('leaf', { vol: 0.7 * vol, rate: 1.35 }); st.score?.box(81, 0.34 * vol, { wet: 0.5 }); st.wait(0.075).then(() => st.score?.box(86, 0.46 * vol, { wet: 0.5 })); return; } if (name === 'chime') { st.score?.box(81, 0.3 * vol, { wet: 0.7 }); return; }
     const T = this.man?.shots[name]; if (!ac || !T || !this.tape || st.fast) return; let i = Math.floor(Math.random() * T.length); if (i === this.last[name]) i = (i + 1) % T.length; this.last[name] = i; const loose = LOOSE.has(name), [at, dur] = T[i], s = ac.createBufferSource(), g = ac.createGain(), t = ac.currentTime + 0.002, r = rate * (loose ? 0.95 + Math.random() * 0.1 : 1);
-    s.buffer = this.tape; s.playbackRate.value = r; g.gain.value = vol * (loose ? 0.84 + Math.random() * 0.3 : 1); s.connect(g); let o = g; const p = pan || (WIDE[name] ?? 0) * (Math.random() * 2 - 1); if (p && ac.createStereoPanner) { const q = ac.createStereoPanner(); q.pan.value = clamp(p, -1, 1); g.connect(q); o = q; } o.connect(this.dry); const w = wet ?? WET[name] ?? 0.14; if (w) { const q = ac.createGain(); q.gain.value = w; o.connect(q); q.connect(st.bus.room); } s.start(t, at, dur + 0.05); return s;
+    s.buffer = this.tape; s.playbackRate.value = r; g.gain.value = vol * (loose ? 0.84 + Math.random() * 0.3 : 1); s.connect(g); let o = g; const p = pan || (WIDE[name] ?? 0) * (Math.random() * 2 - 1); if (p && ac.createStereoPanner) { const q = ac.createStereoPanner(); q.pan.value = clamp(p, -1, 1); g.connect(q); o = q; } o.connect(this.dry); const w = wet ?? WET[name] ?? 0.14; if (w) { const q = ac.createGain(); q.gain.value = w; o.connect(q); q.connect(st.bus.room); } s.start(t, at, long ?? dur + 0.05); return s;
   }
   get(k) { let p = this.buf.get(k); if (!p) { p = fetch(`${DIR}${k}.mp3`).then(r => r.arrayBuffer()).then(b => this.st.ac.decodeAudioData(b)).catch(() => null); this.buf.set(k, p); } return p; }
   // something that goes round. set(volume, seconds, lid over it in hertz, speed)

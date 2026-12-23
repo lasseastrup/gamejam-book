@@ -108,6 +108,19 @@ export class Tent {
   }
 }
 
+// A card right across the gutter that stays upright while the pages breathe. It isn't glued to them, it stands on whatever spans them, and one
+// crease down its middle lets it shut. turn: k -> how far each half has swung towards the reader (radians), high: k -> how high its foot is
+export class Stand {
+  constructor({ z = 0, turn = () => 0, high = () => 0 } = {}) {
+    Object.assign(this, { z, turn, high, a: 0, lift: 1, c: V(0, 1, 0) }); this.g = new THREE.Group(); this.right = new THREE.Group(); this.left = new THREE.Group(); this.stem = new THREE.Group(); this.g.add(this.right, this.left, this.stem);
+    this.right.name = `stand${z}R`; this.left.name = `stand${z}L`; this.stem.name = 'stem'; this.right.userData.fold = this.left.userData.fold = this;
+  }
+  pose(k) {
+    const f = this.f = max(0, min(PI / 2 - 0.004, this.turn(k))), y = this.y = this.high(k), o = V(0, y, this.z), up = V(0, 1, 0); this.lift = min(1, 0.9 * cos(f) / max(1e-4, sin(f)));      // (what stands out of a face has to lie down before the two halves meet)
+    setFrame(this.stem, o, V(1, 0, 0), up); setFrame(this.right, o, V(cos(f), 0, sin(f)), up); setFrame(this.left, o, V(cos(f), 0, -sin(f)), up); this.k = k; this.then?.(k);
+  }
+}
+
 // a crease on any panel: a group that turns about a line. dir: angle of the line in the panel
 export class Hinge {
   constructor(x = 0, y = 0, dir = 0) { this.g = new THREE.Group(); this.g.position.set(x, y, 0); this.g.rotation.order = 'ZXY'; this.g.rotation.z = dir; this.in = new THREE.Group(); this.g.add(this.in); }

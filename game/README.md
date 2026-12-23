@@ -106,6 +106,7 @@ They need the game served on port 8765, and Node with Playwright and a Chromium.
 | `WAY=line node tools/check/reader.js first again` | the same robot, but its finger goes straight from beginning to end instead of the way the thing goes (`BOW=0.12` lets it sag, `BOW=-0.15` goes over the top). Lists the biggest step of every drag, and LEAPT where something ran away from the finger |
 | `node tools/check/eyes.mjs` | the book reads itself, and the camera is watched sixty times a second: lists every jump |
 | `node tools/check/thumbs.js first again` | the same, and says how low on the screen every drag starts |
+| `node tools/check/pad.mjs` | measures the fifteen little leaves on page 9 and lists whatever would look out of the shut pad |
 | `node tools/check/leaves.mjs` | opens, shuts and riffles the big book, and lists pages that go through the cover, the back or each other, or that jump |
 | `node tools/check/keys.mjs` | reads the whole book with nothing but the space bar |
 | `node tools/check/jumps.js 7 14` | picks fourteen pages from the list, each at a random moment of another page, and looks for anything left behind |

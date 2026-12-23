@@ -2,7 +2,7 @@
 // keeps track of what the reader can take hold of, and presses everything flat
 // again when the book is shut.
 import * as THREE from 'three';
-import { VFold, Floor, Tent, OnPage, Hinge, DEG } from '../paper/fold.js';
+import { VFold, Stand, Floor, Tent, OnPage, Hinge, DEG } from '../paper/fold.js';
 import { piece, cut, rect, ink, V3 } from '../paper/sheet.js';
 import { figure, forget } from '../paper/figure.js';
 import { folded, halves, lerp } from '../paper/kit.js';
@@ -33,6 +33,7 @@ export class Set3 {
   // one panel standing by itself on the right (1) or left (-1) page
   card(side, o, what, m) { const v = (o.on ?? this.j).add(new VFold(o)), p = side > 0 ? v.right : v.left; p.fold = v; if (what) this.put(p, what, m); return p; }
   floor(o) { return (o.on ?? this.j).add(new Floor(o)); }
+  stand(o) { return (o.on ?? this.j).add(new Stand(o)); }
   tent(o) { return (o.on ?? this.j).add(new Tent(o)); }
   // a honeycomb standing in the gutter: its leaves lie in the gutter's own plane, and fan out only as far as the two pages let them
   round(m, { z = 0, y = 0, on } = {}) { const o = new THREE.Group(); o.rotation.y = Math.PI / 2; o.position.set(0, y, z); o.add(m); (on ?? this.j).g.add(o); const q = m.slim ?? 1; this.press.push({ press: (s, k) => m.press(Math.min(1, Math.asin(Math.min(1, (q + y * (m.lean ?? 0)) * Math.tan(k.th / 2))) / (Math.PI / 2))) }); return m; }
