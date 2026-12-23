@@ -2,7 +2,7 @@
   "id": "./",
   "name": "One More Time",
   "short_name": "One More Time",
-  "description": "A whole life told in three words, folded out of white paper.",
+  "description": "A whole life told in three words, folded out of paper.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
