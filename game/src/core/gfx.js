@@ -326,6 +326,13 @@ export class Gfx {
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' });
     r.autoClear = false; r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping; r.setPixelRatio(1);
     r.shadowMap.enabled = false; r.sortObjects = true;
+    // A page in the air covers what lies on its far side, point by point, and not only because it is nearer: however thin the paper under it and however rough
+    // the numbers for its distance, nothing of it can show through. hides(eye) says which spread is behind which pages, as bits (veil() in book.js)
+    const gl = r.getContext(), paint = r.renderBufferDirect; this.hides = null; this.veil = null;
+    r.renderBufferDirect = (c, s, g, m, o, q) => {
+      const V = c === this.cam ? this.veil : null, bit = V ? o.userData.veil ?? 0 : 0, n = V && !bit ? Math.round((o.matrixWorld.elements[15] - 1) * 1048576) : 0, under = n > 0 ? V[n - 1] : 0; if (!bit && !under) return paint.call(r, c, s, g, m, o, q);
+      gl.enable(gl.STENCIL_TEST); gl.stencilFunc(bit ? gl.ALWAYS : gl.EQUAL, bit, bit || under); gl.stencilOp(gl.KEEP, gl.KEEP, bit ? gl.REPLACE : gl.KEEP); gl.stencilMask(bit); paint.call(r, c, s, g, m, o, q); gl.disable(gl.STENCIL_TEST); gl.stencilMask(255);
+    };
     this.scene = new THREE.Scene(); this.scene.matrixWorldAutoUpdate = true;
     this.cam = new THREE.PerspectiveCamera(32, 16 / 9, 0.03, 60);
     this.cam.layers.set(SOLID); this.cam.layers.enable(CLEAR);
@@ -409,8 +416,8 @@ export class Gfx {
     this.mips = []; this.ups = []; this.fresh = !this.x || !this.x.t || this.x.W !== W || this.x.H !== H;
     if (this.x) { this.main = this.pre = this.gi1 = this.gi2 = this.dof = this.dof2 = this.far1 = this.far2 = this.air1 = this.air2 = null; const k = this.scale ?? 1, w4 = v => Math.max(4, Math.round(v * k / 4) * 4), w = w4(W), h = w4(H); this.x.size(W, H, w, h, this.t.msaa); U.uScreen.value.set(w, h, w >> 1, h >> 1); U.uMip.value = Math.log2(w / W) - 0.4; return; } U.uMip.value = 0;
     const rt = (w, h, o = {}) => new THREE.WebGLRenderTarget(w, h, { type: HALF, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, generateMipmaps: false, ...o });
-    this.main = rt(W, H, { depthBuffer: true, samples: this.t.msaa });
-    this.pre = rt(hw, hh, { depthBuffer: true, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+    this.main = rt(W, H, { depthBuffer: true, stencilBuffer: true, resolveDepthBuffer: false, resolveStencilBuffer: false, samples: this.t.msaa });
+    this.pre = rt(hw, hh, { depthBuffer: true, stencilBuffer: true, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
     this.gi1 = rt(hw, hh); this.gi2 = rt(hw, hh); this.dof = rt(hw, hh); this.dof2 = rt(hw, hh);
     this.far1 = rt(hw >> 1, hh >> 1); this.far2 = rt(hw >> 1, hh >> 1); this.air1 = rt(hw >> 1, hh >> 1); this.air2 = rt(hw >> 1, hh >> 1);
     for (let i = 0, a = hw, b = hh; i < 6 && b >= 4; i++, a >>= 1, b >>= 1) { this.mips.push(rt(a, b)); this.ups.push(rt(a, b)); }
@@ -437,7 +444,7 @@ export class Gfx {
   render(dt = 0) {
     const r = this.r, s = this.scene, c = this.cam, L = this.look, M = this.m; this.time += dt;
     if (this.firsts) { this.firsts.forEach(f => f()); this.firsts = null; } s.updateMatrixWorld(); c.updateMatrixWorld(); c.updateProjectionMatrix();
-    this.list.length = 0;
+    this.list.length = 0; this.veil = this.hides?.(c.position) ?? null;
     s.traverseVisible(o => { if (o.isMesh && o.material.userData?.pair) this.list.push([o, o.material]); });
     if (this.x) { this.x.render(dt); this.fresh = false; return; }
     if (U.uSunOn.value > 0.5) this.sunPass(this.sunCam, this.sunAt, this.sunWide, this.sunRT, U.uSunVP.value, U.uSunInfo.value);

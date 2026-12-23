@@ -1,5 +1,5 @@
 // node tools/check/eyes.mjs [from] [to]: the book reads itself (pages by name, cover, end), and the reader's eyes are watched sixty times a second. They may go fast, but they must never jump from one picture to the next
-// (needs a web server for game/ : BASE=http://127.0.0.1:8765/). LIMIT: how far the picture may shift beside where it was going anyway, as a share of its height. What happens behind closed eyes doesn't count, and neither do shakes
+// (needs a web server for game/ : BASE=http://127.0.0.1:8765/). LIMIT: how far the picture may shift beside where it was going anyway, as a share of its height. What happens behind closed eyes or in the dark doesn't count, and neither do shakes
 import { createRequire } from 'node:module';
 import { PAGES, nr } from '../../game/src/play/pages.js';
 const { chromium } = createRequire(import.meta.url)('playwright'), base = process.env.BASE ?? 'http://127.0.0.1:8765/', from = process.argv[2] ?? 'cover', to = process.argv[3] ?? 'end', LIMIT = +(process.env.LIMIT ?? 0.03), END = to === 'end' ? PAGES.length : isNaN(to) ? nr(to) : +to;
@@ -12,7 +12,7 @@ await p.evaluate(() => {
 });
 for (;;) {
   const r = await p.evaluate(async LIMIT => {
-    const L = [], t0 = performance.now(), on = id => document.getElementById(id).classList.contains('on'); while (performance.now() - t0 < 1500) { for (let i = 0; i < 4; i++) { game.tick(1 / 60); watch.t += 1 / 60; const j = watch.look(); if (j > LIMIT && (game.gfx.look.lid ?? 0) < 0.95) L.push([watch.t.toFixed(1), Math.round(j * 100), game.book.at.toFixed(2)]); } await watch.nap(); }
+    const L = [], t0 = performance.now(), on = id => document.getElementById(id).classList.contains('on'); while (performance.now() - t0 < 1500) { for (let i = 0; i < 4; i++) { game.tick(1 / 60); watch.t += 1 / 60; const j = watch.look(); const l = game.gfx.look; if (j > LIMIT && Math.max(l.lid ?? 0, l.fade ?? 0) < 0.95) L.push([watch.t.toFixed(1), Math.round(j * 100), game.book.at.toFixed(2)]); } await watch.nap(); }
     return { L, at: game.at ?? -1, t: watch.t, over: on('title') && watch.t > 60 };
   }, LIMIT);
   if (r.at !== now) { now = r.at; console.log(`${PAGES[now] ?? 'cover'} (${Math.round(r.t)} s)`); } for (const [t, j, at] of r.L) { bad++; console.log(`   JUMP at ${t} s, by ${j} % of the picture, the book at ${at}`); }

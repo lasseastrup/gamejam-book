@@ -27,7 +27,7 @@ export class Stage {
     this.hands.taps.push(p => this.tapped(p)); this.waits = new Set(); this.tweens = new Set(); this.t = 0; this.ts = 0; this.time = 1; this.sets = []; this.hour = 6.6; this.own = null; this.lit = blankLight(); this.la = blankLight(); this.lb = blankLight(); this.talking = false; this.quiet = 0; this.every = []; this.era = 0;
   }
   async load(spreads, title) {
-    const [sh] = await Promise.all([loadRoom('assets/room/room.jpg'), this.gfx.view?.ready]); this.light = new Light(this.gfx, sh); this.room = new Room(this.gfx, this); this.dust = new Dust(this.gfx); this.spreads = spreads; this.book = new Book(this.gfx, spreads.length, { title });
+    const [sh] = await Promise.all([loadRoom('assets/room/room.jpg'), this.gfx.view?.ready]); this.light = new Light(this.gfx, sh); this.room = new Room(this.gfx, this); this.dust = new Dust(this.gfx); this.spreads = spreads; this.book = new Book(this.gfx, spreads.length, { title }); this.gfx.hides = eye => this.book.veil(eye);
     await this.voice.load('assets/voice/manifest.json');
   }
   // sound needs a touch first

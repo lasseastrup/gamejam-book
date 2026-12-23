@@ -45,7 +45,7 @@ export class Book {
     this.spine = mk(boardGeo(this.total + BOARD * 2, bh, 0.02), plain);
     // leaves
     reseed(11); this.leaves = []; const lm = paper({ thin: 0.2, leaf: true }), geos = [0, 1, 2].map(() => leafGeo());
-    for (let i = 0; i < L; i++) { const m = piece(geos[i % 3].clone(), { mat: lm }); m.name = 'leaf'; this.g.add(m); this.leaves.push(m); m.userData.off = [rr(-0.0035, 0.0035), rr(-0.0035, 0.0035)]; }
+    for (let i = 0; i < L; i++) { const m = piece(geos[i % 3].clone(), { mat: lm }); m.name = 'leaf'; m.renderOrder = -5; this.g.add(m); this.leaves.push(m); m.userData.off = [rr(-0.0035, 0.0035), rr(-0.0035, 0.0035)]; }
     this.joints = Array.from({ length: K }, (_, i) => { const j = new Joint('spread' + i); j.g.position.y = this.gut; j.g.visible = false; j.i = i; mark(j.g, i); this.g.add(j.g); return j; });
     this.set(-1);
   }
@@ -103,6 +103,12 @@ export class Book {
     }
     U.uGut.value.set(G, PW, PH / 2, LEAF / 2); for (const v of U.uAir.value) v.z = 0; fly.forEach((a, j) => { if (a !== null) U.uAir.value[j & 7].set(Math.cos(a), Math.sin(a), j + 1, Math.max(0.25, Math.min(1, Math.abs(Math.cos(a)) * 4))); });      // the pages in the air press what is under them
     this.k = k; this.p = p; this.psi = psi; if (this.sq > 1e-4) this.fold(ang);
+  }
+  // What the pages in the air hide from somebody who looks from here: for every spread, the pages that lie in front of it, as bits. A page hides everything on its far side (see gfx.js)
+  veil(eye) {
+    const V = this.veils ??= new Uint8Array(this.K), g = U.uGut.value.x; V.fill(0); let any = false; for (const m of this.leaves) m.userData.veil = 0;
+    for (const a of U.uAir.value) if (a.z) { const j = a.z - 1, bit = 1 << (j & 7), left = a.x * (eye.y - g) - a.y * eye.x > 0; this.leaves[j].userData.veil = bit; for (let i = left ? j : 0; i < (left ? this.K : j); i++) V[i] |= bit; any = true; }
+    return any ? V : null;
   }
   // Close the open book a little, both halves at once, the way two hands do it. e: how far each side comes up
   squeeze(e) { this.sq = Math.max(0, e); this.set(this.at); }
