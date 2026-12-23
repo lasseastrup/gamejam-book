@@ -58,6 +58,8 @@ export const p4 = {
     for (const j of JUMP) { j.T = (j.vy + sqrt(j.vy ** 2 + 2 * GRAV * (j.y - DEEP))) / GRAV; j.te = (j.x0 - j.xe) / (j.x0 - j.xs); if (!j.c.userData.soft) S.put(j.c, new THREE.Group()); }
     const LEGS = [[0, 0], [1, 1], [1, 0], [2, 1], [2, 0], [1, 1], [1, 0]], DAY = [0, 0.22, 0.30, 0.50, 0.57, 0.78, 0.90, 1];      // out, back, out, back, out ... and with every one of them it gets a little later
     let n = 0, steps = 0, wet = 1; const pv = new THREE.Vector3(), splash = crown(); splash.v = 0;
+    // he is two cards, back to back, and their outlines differ. Only the one that faces you is there: the blank back of the other would stick out behind him
+    const nz = new THREE.Vector3(), away = new THREE.Vector3(), sides = () => { turn.updateWorldMatrix(true, false); nz.setFromMatrixColumn(turn.matrixWorld, 2); run.visible = nz.dot(away.setFromMatrixPosition(turn.matrixWorld).sub(st.gfx.cam.position)) <= 0; back.visible = !run.visible; };
     const path = (j, up, t, o) => {
       if (!up) { const x = lerp(j.x0, j.xs, t); if (t <= j.te) return o.set(x, j.y, 0.05); const u = (t - j.te) / (1 - j.te) * j.T; return o.set(x, j.y + j.vy * u - GRAV / 2 * u * u, 0.05); }
       const q = 1 - t, x1 = j.xs + 0.05; if (q < 0.11) return o.set(lerp(j.xs, x1, q / 0.11), lerp(DEEP, j.swim, smooth(q / 0.11)), 0.05);
@@ -67,7 +69,7 @@ export const p4 = {
     const place = t => {
       const [k, up] = LEGS[n], j = JUMP[k], air = !up && t > j.te, u = air ? clamp01((t - j.te) / (1 - j.te)) : 0, wade = up && 1 - t < 0.40; path(j, up, t, pv); const y = min(pv.y, lerp(0.57 - j.c.fold.z, 3, clamp01((S.j.th - 1.0) / 1.4))); boy.position.set(pv.x, y + HIP, pv.z);      // (a book that shuts pushes his stick down)
       turn.rotation.y = air ? PI * (k === 2 ? 3 : 1) * smooth(clamp01(u * 1.6)) : 0; turn.rotation.z = air ? lerp(0.05, 0.60, u) * (k === 2 ? 1 + u * 1.4 : 1) : wade ? 0.10 * sin(t * 40) : sin(steps) * 0.05; turn.position.y = air || wade ? 0 : abs(sin(steps)) * 0.014;
-      boy.visible = y > -0.33; rod.visible = y + HIP > 0.03; rod.scale.y = max(0.02, y + HIP);
+      boy.visible = y > -0.33; rod.visible = y + HIP > 0.03; rod.scale.y = max(0.02, y + HIP); sides();
     };
     const onto = k => { for (const m of [boy, splash]) JUMP[k].c.userData.soft.add(m); }; onto(0);
     // ---- the lifebuoy, in a slot along the crest of the last wave but one. It goes where he goes
