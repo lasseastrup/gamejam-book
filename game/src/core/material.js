@@ -69,16 +69,23 @@ void bendSheet(inout vec3 p, inout vec3 n) {
 const PRESS = /* glsl */`
 uniform vec4 uAir[8];     // a page in the air: which way it points from the gutter (cos, sin), its number + 1 (0: it isn't in the air), how deep it dips into the fold
 uniform vec4 uGut;        // the height of the gutter, how wide a page is, half of how high, half of how thick
+float room = 1.0;         // how much room the last point has under a page that lies between it and the eye
 vec4 pressed(vec4 q) {
-  vec3 w = q.xyz; int n = int(floor((modelMatrix[3][3] - 1.0) * 1048576.0 + 0.5));
+  vec3 w = q.xyz; room = 1.0; int n = int(floor((modelMatrix[3][3] - 1.0) * 1048576.0 + 0.5));
   if (n > 0) for (int s = 0; s < 2; s++) {
     int j = n - 1 + s; vec4 A = uAir[j & 7]; if (int(A.z + 0.5) != j + 1) continue;      // the page on its left, the page on its right
     vec2 m = s == 0 ? vec2(A.y, -A.x) : vec2(-A.y, A.x), p = w.xy - vec2(0.0, uGut.x); float x = dot(p, A.xy); bool on = m.y < 0.0; if (x < (on ? -0.3 : -0.012) || x > uGut.y + (on ? 0.1 : 0.0) || abs(w.z) > uGut.z + (on ? 0.1 : 0.0)) continue;      // what lies on top presses a little further than its own edges: nothing may lap over them
     float d = 1.0 - clamp(x / 0.075, 0.0, 1.0), mid = uGut.w * A.x * A.x + 0.0105 * d * d * A.w;
-    w.xy += m * (on ? 1.0 : clamp(A.y * 6.0 - 0.2, 0.0, 1.0)) * max((on ? mid : -mid) + uGut.w - 0.0005 - dot(p, m), 0.0);      // what lies under a thing lifts it only once it is up itself
+    float gap = dot(p, m) - (on ? mid : -mid) - uGut.w + 0.0005; w.xy -= m * (on ? 1.0 : clamp(A.y * 6.0 - 0.2, 0.0, 1.0)) * min(gap, 0.0);      // what lies under a thing lifts it only once it is up itself
+    if (dot(cameraPosition.xy - vec2(0.0, uGut.x), m) < 0.0) room = min(room, gap);
   }
   return vec4(w, 1.0);
 }
+`;
+// Paper that is seen exactly from its side is a line without any width: every cut edge now and then, and whatever stands up in a spread while a page lies down on it. How far away
+// such a line is can come out wildly wrong, and single points of it would show through the page on top. Nobody can see it, so it steps back: not on the picture, only in depth
+const SLIVER = /* glsl */`
+void sliver(float edge, vec3 w, vec3 n) { gl_Position.z += projectionMatrix[3][2] * projectionMatrix[2][3] * 0.06 * max(edge > 0.5 ? 1.0 - smoothstep(0.02, 0.10, abs(dot(normalize(w - cameraPosition), normalize(n)))) : 0.0, 1.0 - smoothstep(0.02, 0.04, room)); }
 `;
 
 // how a normal turns with paper that is pressed flat or slanted, not only moved
@@ -117,7 +124,7 @@ varying vec4 vLeaf;         // a page of the book: where this would be if it did
 varying vec3 vP, vN;
 varying vec4 vC;
 varying vec2 vU;
-${BEND}${CREASE}${TURN}${PRESS}
+${BEND}${CREASE}${TURN}${PRESS}${SLIVER}
 void main() {
   vec3 p = position, n = normal;
   crease(p, n); bendSheet(p, n);
@@ -139,6 +146,11 @@ void main() {
   { float q = 1.0 - min(position.x / 0.075, 1.0); vec3 f = position + vec3(0.0, 0.0, 0.0105 * q * q), fn = vec3(0.0, 0.0, 1.0); bendSheet(f, fn); vLeaf = vec4((modelMatrix * vec4(f, 1.0)).xyz, position.x); }
 #endif
   gl_Position = projectionMatrix * viewMatrix * w;
+#ifdef EDGE
+  sliver(aEdge, vP, vN);
+#else
+  sliver(0.0, vP, vN);
+#endif
 }`;
 
 const PAPER_FRAG = /* glsl */`
@@ -315,11 +327,11 @@ void main() {
 const SOLID_VERT = /* glsl */`
 varying vec3 vP, vN, vT;
 varying vec2 vU;
-${TURN}${PRESS}
+${TURN}${PRESS}${SLIVER}
 void main() {
   vec4 w = pressed(modelMatrix * vec4(position, 1.0));
   vP = w.xyz; vN = turnN(normal); vU = uv;
-  gl_Position = projectionMatrix * viewMatrix * w;
+  gl_Position = projectionMatrix * viewMatrix * w; sliver(0.0, vP, vN);
 }`;
 
 const SOLID_FRAG = /* glsl */`
@@ -445,11 +457,11 @@ const DEPTH_VERT = /* glsl */`
 #ifdef RELIEF
 attribute vec2 aArt;
 #endif
-varying vec3 vN; varying float vZ;
+attribute float aEdge; varying vec3 vN; varying float vZ;
 #ifdef SLICE
 varying vec2 vU;
 #endif
-${BEND}${CREASE}${TURN}${PRESS}
+${BEND}${CREASE}${TURN}${PRESS}${SLIVER}
 void main() {
 #ifdef SLICE
   vU = uv;
@@ -458,9 +470,9 @@ void main() {
 #ifdef CARD
   p.z = min(p.z, 0.003);            // a relief throws its shadow as the flat card it is, and never onto itself
 #endif
-  vec4 mv = viewMatrix * pressed(modelMatrix * vec4(p, 1.0));
-  vN = mat3(viewMatrix) * turnN(n); vZ = -mv.z;
-  gl_Position = projectionMatrix * mv;
+  vec4 w = pressed(modelMatrix * vec4(p, 1.0)), mv = viewMatrix * w; n = turnN(n);
+  vN = mat3(viewMatrix) * n; vZ = -mv.z;
+  gl_Position = projectionMatrix * mv; sliver(aEdge, w.xyz, n);
 }`;
 const SLICE = /* glsl */`
 #ifdef SLICE
@@ -471,20 +483,20 @@ void slice() {}
 #endif
 `;
 // Where a point was one picture ago: the same work again, with last time's numbers. Needed to carry the light that was gathered so far along with the paper
-const before = s => [['uBend', 'uBend0'], ['bendSheet', 'bendSheet0'], ['uAir', 'uAir0'], ['uGut', 'uGut0'], ['pressed', 'pressed0'], ['modelMatrix', 'uPM'], ['uCrease', 'uCrease0'], ['crease', 'crease0']].reduce((t, [a, b]) => t.replace(new RegExp(`\\b${a}\\b`, 'g'), b), s);
+const before = s => [['uBend', 'uBend0'], ['bendSheet', 'bendSheet0'], ['uAir', 'uAir0'], ['uGut', 'uGut0'], ['pressed', 'pressed0'], ['room', 'room0'], ['modelMatrix', 'uPM'], ['uCrease', 'uCrease0'], ['crease', 'crease0']].reduce((t, [a, b]) => t.replace(new RegExp(`\\b${a}\\b`, 'g'), b), s);
 const VEL_VERT = /* glsl */`
-varying vec3 vN; varying float vZ; varying vec4 vA, vB; uniform mat4 uPM, uVP0, uVP1;
+attribute float aEdge; varying vec3 vN; varying float vZ; varying vec4 vA, vB; uniform mat4 uPM, uVP0, uVP1;
 #ifdef SLICE
 varying vec2 vU;
 #endif
-${BEND}${CREASE}${TURN}${PRESS}${before(BEND)}${before(CREASE)}${before(PRESS)}
+${BEND}${CREASE}${TURN}${PRESS}${SLIVER}${before(BEND)}${before(CREASE)}${before(PRESS)}
 void main() {
 #ifdef SLICE
   vU = uv;
 #endif
   vec3 p = position, n = normal; crease(p, n); bendSheet(p, n); vec4 w = pressed(modelMatrix * vec4(p, 1.0)), mv = viewMatrix * w; vA = uVP1 * w;
-  p = position; vN = mat3(viewMatrix) * turnN(n); n = normal; crease0(p, n); bendSheet0(p, n); vB = uVP0 * pressed0(uPM * vec4(p, 1.0));
-  vZ = -mv.z; gl_Position = projectionMatrix * mv;
+  vec3 N = turnN(n); p = position; vN = mat3(viewMatrix) * N; n = normal; crease0(p, n); bendSheet0(p, n); vB = uVP0 * pressed0(uPM * vec4(p, 1.0));
+  vZ = -mv.z; gl_Position = projectionMatrix * mv; sliver(aEdge, w.xyz, N);
 }`;
 const VEL_FRAG = /* glsl */`
 layout(location = 0) out highp vec4 o0; layout(location = 1) out highp vec4 o1;
@@ -581,8 +593,9 @@ function depthPair(defines, uniforms) {
     depth: new THREE.ShaderMaterial({ vertexShader: DEPTH_VERT, fragmentShader: DEPTH_FRAG, uniforms: u, defines: d.RELIEF !== undefined ? { ...d, CARD: '' } : { ...d }, side: THREE.DoubleSide }),
     pre: new THREE.ShaderMaterial({ vertexShader: DEPTH_VERT, fragmentShader: PRE_FRAG, uniforms: u, defines: { ...d }, side: THREE.DoubleSide }),
   };
+  for (const m of [pair.depth, pair.pre]) m.defaultAttributeValues.aEdge = [0];      // the table and the like have no cut edges
   // made when they are first asked for: only ultra does
-  let vel = null; Object.defineProperty(pair, 'vel', { get: () => { if (vel) return vel; const v = { ...u, uAir0: U.uAir0, uGut0: U.uGut0, uVP0: U.uVP0, uVP1: U.uVP1, uVS: U.uVS, uPM: { value: new THREE.Matrix4() }, uReact: { value: 0 } }; for (const k of ['uBend', 'uCrease']) if (uniforms[k]) v[k + '0'] = uniforms[k + '0']; vel = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VEL_VERT, fragmentShader: VEL_FRAG, uniforms: v, defines: { ...d }, side: THREE.DoubleSide }); vel.userData.vel = true; return vel; } });
+  let vel = null; Object.defineProperty(pair, 'vel', { get: () => { if (vel) return vel; const v = { ...u, uAir0: U.uAir0, uGut0: U.uGut0, uVP0: U.uVP0, uVP1: U.uVP1, uVS: U.uVS, uPM: { value: new THREE.Matrix4() }, uReact: { value: 0 } }; for (const k of ['uBend', 'uCrease']) if (uniforms[k]) v[k + '0'] = uniforms[k + '0']; vel = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VEL_VERT, fragmentShader: VEL_FRAG, uniforms: v, defines: { ...d }, side: THREE.DoubleSide }); vel.userData.vel = true; vel.defaultAttributeValues.aEdge = [0]; return vel; } });
   if (!own) depthCache.set(key, pair);
   return pair;
 }

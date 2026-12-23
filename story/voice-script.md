@@ -1,8 +1,8 @@
 # ONE MORE TIME: Voice script
 
-*Every spoken line in the game, cut into cues: 172 of them, just under twenty minutes.*
+*Every spoken line in the game, cut into cues: 171 of them, just under twenty minutes.*
 
-The narration is the poem from [the story](one-more-time.md). The other lines belong to the people in it. Three words of the book are yours: when it is your turn to say them, no cue plays, the game listens. The cues of the reader's own part (`act1.card`, `p1.you`, `p4.you.ask` …) are only heard when somebody would rather tap than talk.
+The narration is the poem from [the story](one-more-time.md). The other lines belong to the people in it, and one of them is "you", who gets older from page to page (`act1.card`, `p1.you`, `p4.you.ask` …). Nobody who plays has to say anything.
 
 ## How this file works
 
@@ -22,10 +22,6 @@ The narration is the poem from [the story](one-more-time.md). The other lines be
 ### cover.1 · narrator
 - Everybody tells you about three little words.
 - Nobody tells you about these three.
-
-### cover.yours · narrator
-- Most of this book is mine to read.
-- Three words of it are yours.
 
 ### cover.3 · narrator
 - Ready?

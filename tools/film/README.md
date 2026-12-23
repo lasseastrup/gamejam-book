@@ -18,6 +18,7 @@ OUT=/tmp/film PLAYERS=~/instruments sh tools/film/make.sh
 | `words.js` | the floating words, as transparent pictures |
 | `music.py` | the film's own score, played by the same orchestra as the game's (`../music`); under the poem it is the game's own piece for the first page |
 | `mix.py` | voices, paper, the air in the room, and the music, which steps back for whoever is speaking |
+| `lines.py`, `lines/` | what the narrator says in the film and nowhere in the book, with the time of every word |
 | `cast.py`, `voice/` | twelve people saying the three words one at a time, and a laugh |
 | `assemble.py` | lays it all on top of each other. `SIZE=480x270 FPS=12` for a small, rough version |
 

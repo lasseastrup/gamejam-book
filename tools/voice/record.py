@@ -198,4 +198,4 @@ def main():
     if new and not ear.MODEL: print("Now run words.py --write, so that every word floats up when it is really said.")
 
 
-main()
+if __name__ == "__main__": main()

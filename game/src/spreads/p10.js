@@ -52,7 +52,7 @@ export const p10 = {
     // ---- your eyes go up with them
     const LOW = [0.0, 1.08, 2.50, 0.0, 0.332, 0.14, 42], TOP = [0.0, 0.56, 1.50, 0.0, 0.88, 0.16, 46], pov = goal => { const k = smooth(now.up); for (let i = 0; i < 7; i++) goal[i] = lerp(LOW[i], TOP[i], k); goal[7] = 0.016; goal[8] = 0; goal[9] = lerp(0.45, 0.95, k); goal[10] = 0.32; };
     const hv = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], spots = () => [S.w(arms.both[0].g, 0, -0.05, 0.05), S.w(arms.both[1].g, 0, -0.05, 0.05), S.w(kb, 0, HK * 0.55, 0.06)]; void hv;
-    const push = S.grab({ min: 0, max: 1, t: 0, rest: 'stay', reach: 0.24, wide: 1.2, weight: 0.20, stiff: 60, damp: 13, drag: [0, -1, 0.40], at: () => spots()[2], spots, set: t => { g.move(lerp(T1, 1, t)); } }), sync = () => { if (!push.held) push.t = clamp01((g.t - T1) / (1 - T1)); }; S.every.push(sync);
+    const push = S.grab({ min: 0, max: 1, t: 0, rest: 'stay', reach: 0.24, wide: 1.2, weight: 0.20, stiff: 60, damp: 13, drag: [0, -1, 0.40], at: () => spots()[1], spots, set: t => { g.move(lerp(T1, 1, t)); } }), sync = () => { if (!push.held) push.t = clamp01((g.t - T1) / (1 - T1)); }; S.every.push(sync);
     const held = () => g.held || push.held;
     const wind = k => { lampV += k; };
     return {

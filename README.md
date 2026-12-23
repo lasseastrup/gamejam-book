@@ -2,7 +2,7 @@
 
 [![Two people dancing at two in the morning, in a pop-up book on a wooden table](media/one-more-time.jpg)](media/one-more-time.mp4)
 
-A whole life told in three words, folded out of white paper. You open the book with your hands and read it with your own voice. It takes about half an hour, in a browser, with a mouse or on a phone held sideways.
+A whole life told in three words, folded out of paper. It is read to you, and everything that happens in it happens in your hands: you pull, turn, lift and fold. It takes about half an hour, in a browser, with a mouse or on a phone held sideways.
 
 **[Watch the film](media/one-more-time.mp4)**, a minute and a half cut from the game itself. Or open the book:
 

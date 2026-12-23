@@ -1,6 +1,6 @@
 # One More Time
 
-A whole life told in three words, folded out of white paper. A voiced, poetic pop-up book for the browser that you work with your hands and, if you like, with your own voice. It plays from the cover to the back cover, a first page and then five acts with fourteen pages, in about half an hour.
+A whole life told in three words, folded out of paper. A voiced, poetic pop-up book for the browser that you work with your hands. It plays from the cover to the back cover, a first page and then five acts with fourteen pages, in about half an hour.
 
 What the game is about, and why every page does what it does, is in [story/next-level.md](../story/next-level.md). This file is about running it and taking it apart.
 
@@ -8,14 +8,14 @@ What the game is about, and why every page does what it does, is in [story/next-
 
 It plays the same with a mouse and on a phone held sideways. Held upright, the story waits.
 
-- **Read it with your voice, or tap.** The book asks once, at the start. Whenever it is your turn, three words float up: say them, any way you like, or tap them. The microphone is only listened to at those moments, nothing is uploaded, and what it heard is gone when the tab is closed.
+- **Press *Read it to me*** and turn the sound up. The poem is spoken, and its words float above the book as you hear them. When the voice waits, it is waiting for your hands.
 - **Drag the cover and the pages.** Take them by the edge and pull them over. They have weight. Let go too early and they fall back.
 - **Everything red is yours to pull.** Tabs, flaps, wheels, a crank, a cord. A thing goes as far as you move it and no further. There is never a right order, never a timing, never something to hold down.
 - **On a phone or a tablet, tilt it,** and you look round the paper; the gold on the cover catches the light. (An iPhone asks whether it may.)
 - **Stuck?** After 30 seconds a soft light shows what the page is waiting for, and which way it goes.
 - **A fox hides on every page.** Tap him. Every fox you find becomes a star on the cover.
 - **Hard to drag?** The space bar does whatever the book is waiting for, every time you press it. The whole book can be read that way. Escape opens the list of pages.
-- **The corner** has the list of pages, your microphone, the sound and, on a computer, the full screen. While the list is open the story waits. Pick a page, and the book falls open there. (An Android phone fills the screen by itself; on an iPhone, adding the page to the home screen does it.)
+- **The corner** has the list of pages, the sound and, on a computer, the full screen. While the list is open the story waits. Pick a page, and the book falls open there. (An Android phone fills the screen by itself; on an iPhone, adding the page to the home screen does it.)
 - **Stop whenever you like.** The next time, the book falls open where you stopped.
 
 ## Running it
@@ -28,7 +28,7 @@ python3 -m http.server 8765
 # then open http://localhost:8765
 ```
 
-Opening `index.html` straight from the disk does not work: browsers don't load modules and sounds that way. The microphone needs `https://` or `localhost`.
+Opening `index.html` straight from the disk does not work: browsers don't load modules and sounds that way.
 
 Some switches for working on it, in the address (`?p=p3&q=1`):
 
@@ -49,7 +49,7 @@ Some switches for working on it, in the address (`?p=p3&q=1`):
 | `src/paper/` | how paper behaves. `fold.js` works out every fold from the angle between two pages; `sheet.js` are the scissors, `kit.js` is the box of cut shapes; `figure.js` the paper people; then ribbons, tape, quilts, lazy tongs, kirigami, honeycomb, light in the fold |
 | `src/core/` | the picture: one paper material, one for everything else, soft shadows from sun and lamp, light that bounces between pages and shines through them, the air (beams from the window, with dust in them), the lens, the hours of the day. `ultra.js` and `view.js` are what the highest quality does differently: light gathered over many pictures, and the room with its window and garden |
 | `src/room/` | the table by the window, and the things a family leaves on it over eighty years |
-| `src/play/` | the stage (`stage.js`: what a page's script can say), the workbench a page is built on (`set.js`), the reader's hands, the camera, the voices, your voice, the music, the sounds, the foxes. `pace.js` finds out what a computer can draw. `pages.js` has the names of the pages in the order they are bound: everything that belongs to a page goes by its name, so a new one can be bound in anywhere |
+| `src/play/` | the stage (`stage.js`: what a page's script can say), the workbench a page is built on (`set.js`), the reader's hands, the camera, the voices, the music, the sounds, the foxes. `pace.js` finds out what a computer can draw. `pages.js` has the names of the pages in the order they are bound: everything that belongs to a page goes by its name, so a new one can be bound in anywhere |
 | `src/spreads/` | the book itself, one file per page. `cover.js` is the beginning and the end, `first.js` the page with the red line, `acts.js` the five cards between the acts, `index.js` puts them in order |
 | `assets/` | figures (colour, relief and outline of each; the five parts of mum's face in one file), voices, music, sounds, the table's wood, the room |
 | `vendor/` | three.js and the two typefaces |
@@ -114,7 +114,7 @@ They need the game served on port 8765, and Node with Playwright and a Chromium.
 ## Making things
 
 - **The words** are in [story/voice-script.md](../story/voice-script.md), how they are said in [story/performance.md](../story/performance.md), and how they are recorded in [tools/voice/README.md](../tools/voice/README.md).
-- **A paper person** starts as one picture of a paper figure on a plain background. `python tools/figures/make.py OUT picture.png` cuts it out, works out how far every layer stands out, takes the baked shadows down and writes the three files the game needs; the file's name is the figure's name. For ultra, `big.py` makes larger pictures of those who ever come near (`assets/figures/big1.json` …), out of originals that an enlarging network made larger first. `relief.py` rounds and calms the relief (`make.py` does that by itself), `hands.py` draws the backs of hands, `faces.py` makes your mother on page 1: a head with a window along her fringe and her jaw, and the faces that turn past behind it. They always come together, so they travel in one file (`pack.py`). A prompt for making such pictures in an image tool is in [story/art-prompt.md](../story/art-prompt.md).
+- **A paper person** starts as one picture of a paper figure on a plain background. `python tools/figures/make.py OUT picture.png` cuts it out, works out how far every layer stands out, takes the baked shadows down and writes the three files the game needs; the file's name is the figure's name. For ultra, `big.py` makes larger pictures of those who ever come near (`assets/figures/big1.json` …), out of originals that an enlarging network made larger first. `relief.py` rounds and calms the relief (`make.py` does that by itself), `hands.py` draws the backs of hands, `faces.py` makes your mother on page 1: a head with a window along her fringe and her jaw, and the faces that turn past behind it. They always come together, so they travel in one file (`pack.py`). `tint.py` paints white furniture pictures (the armchair, the bookshelf, the lamps) by outlines written down in it, and `patchwork.py` turns the white blanket under the two old people into the quilt of page 13. A prompt for making such pictures in an image tool is in [story/art-prompt.md](../story/art-prompt.md).
 - **The music** is a score in code, performed by recorded instruments: `tools/music` (see its [CREDITS.md](../tools/music/CREDITS.md)).
 - **The sounds** are cut and mixed by `tools/sound/build.py` (see its [CREDITS.md](../tools/sound/CREDITS.md)).
 - **The room behind the book**, as ultra shows it, is cut out of a photo by `tools/room/view.py`.

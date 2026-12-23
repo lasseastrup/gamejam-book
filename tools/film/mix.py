@@ -21,7 +21,7 @@ T = json.loads(subprocess.run(['node', '-e', "const {voices, POEM, AGAIN, F} = r
 # ---- voices
 V, VH, W = new(), new(), new()                                  # near; in the hall; shouts on top of the orchestra
 for id_, t, *r in T['voices']:
-    x = dec(A + f'voice/{id_}.mp3'); a, b = (r + [0, 1e9])[:2] if r else (0, 1e9); x = x[int(a * SR):int(min(b, len(x) / SR) * SR)]; lay(V, x, t, {'act1.card': 1.25, 'back.kid': 1.2}.get(id_, 1.0), fin=0.01, fout=0.06)
+    own = f'{HERE}/lines/{id_}.mp3'; x = dec(own if os.path.exists(own) else A + f'voice/{id_}.mp3'); a, b = (r + [0, 1e9])[:2] if r else (0, 1e9); x = x[int(a * SR):int(min(b, len(x) / SR) * SR)]; lay(V, x, t, {'act1.card': 1.25, 'back.kid': 1.2}.get(id_, 1.0), fin=0.01, fout=0.06)
 V *= db(np.interp(U, [28.25, 28.38, 29.3, 29.5], [0, 2.0, 2.0, 0])).astype(np.float32)[:, None]    # "on a pillow" is nearly a breath
 # everybody: three words, one lamp each
 import glob

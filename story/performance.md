@@ -6,10 +6,6 @@
 [warm, close to the microphone, unhurried] Everybody tells you about three little words.
 [a small smile] Nobody tells you about these three.
 
-### cover.yours
-[quietly, like a secret] Most of this book is mine to read.
-[warmly] Three words of it are yours.
-
 ### cover.3
 [grinning] Ready?
 Open the book.
